@@ -37,7 +37,6 @@ export function BetaHero({ onOpenSection }) {
   const bio =
     heroData?.bio ||
     t('hero.bio', 'Building responsive web apps and IoT solutions with modern tech stacks.');
-  const techStack = heroData?.techStack || ['React 19', 'Node.js', 'Python', 'ESP32', 'KiCad', 'Sanity CMS'];
 
   useLayoutEffect(() => {
     if (!heroRef.current || hasAnimatedRef.current) return;
@@ -106,41 +105,29 @@ export function BetaHero({ onOpenSection }) {
       }}
     >
       <div className="beta-container">
-        {/* Monospace Eyebrow + Live Coordinate Bar */}
+        {/* Monospace Eyebrow */}
         <div
           className="beta-hero-anim"
           style={{
             display: 'flex',
-            justifyContent: 'space-between',
             alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '12px',
-            marginBottom: 'var(--space-xl)'
+            gap: '10px',
+            marginBottom: 'var(--space-lg)'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span className="beta-pulse-dot" />
-            <span className="beta-mono-label">{greeting}</span>
-          </div>
-
-          <div className="beta-mono-dim">
-            {t('hero.base', 'BASE: KERALA, IN')} • 2026 // WORLDWIDE
-          </div>
+          <span className="beta-pulse-dot" />
+          <span className="beta-mono-label">{greeting}</span>
         </div>
 
         {/* Non-Overlapping Swiss Hero Grid */}
-        <div className="beta-hero-grid" style={{ marginBottom: 'var(--space-2xl)' }}>
+        <div className="beta-hero-grid">
           {/* Left: Interactive GSAP Editorial Typography */}
           <div style={{ position: 'relative', zIndex: 2 }}>
-            <div className="beta-hero-anim" style={{ marginBottom: '18px' }}>
-              <span className="beta-tape-badge">NOT A TEMPLATE.</span>
-            </div>
-
             <h1
               className="beta-display-hero beta-hero-anim"
               style={{ marginBottom: '22px', cursor: 'default' }}
             >
-              <span style={{ display: 'inline-block' }}>
+              <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
                 {firstName.split('').map((ch, idx) => (
                   <span
                     key={`f-${idx}`}
@@ -161,7 +148,7 @@ export function BetaHero({ onOpenSection }) {
                   gap: '16px'
                 }}
               >
-                <span className="beta-accent-word">
+                <span className="beta-accent-word" style={{ whiteSpace: 'nowrap' }}>
                   {restName.split('').map((ch, idx) => (
                     <span
                       key={`r-${idx}`}
@@ -312,26 +299,6 @@ export function BetaHero({ onOpenSection }) {
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Minimal Stack Credits Bar */}
-        <div
-          className="beta-hero-anim"
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '16px',
-            borderTop: '1px solid var(--beta-surface-border)',
-            paddingTop: '18px',
-            fontFamily: 'var(--font-accent)',
-            fontSize: '0.72rem',
-            color: 'var(--beta-text-dim)'
-          }}
-        >
-          <span>STACK: {techStack.slice(0, 5).join(' · ')}</span>
-          <span style={{ color: 'var(--beta-orange)' }}>SCROLL OR EXPAND SECTIONS BELOW ↓</span>
         </div>
       </div>
     </section>

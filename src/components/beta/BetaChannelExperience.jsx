@@ -47,6 +47,15 @@ export default function BetaChannelExperience() {
   // Minimal by default: all sections start collapsed and expand on click or nav jump
   const [openSections, setOpenSections] = useState({});
   const deckRef = useRef(null);
+  const rootRef = useRef(null);
+
+  const handlePointerMove = useCallback((e) => {
+    if (!rootRef.current) return;
+    const x = `${e.clientX}px`;
+    const y = `${e.clientY}px`;
+    rootRef.current.style.setProperty('--mx', x);
+    rootRef.current.style.setProperty('--my', y);
+  }, []);
 
   const handleToggleTheme = () => {
     setIsLightMode((prev) => {
@@ -166,7 +175,11 @@ export default function BetaChannelExperience() {
   }, []);
 
   return (
-    <div className={`beta-root ${isLightMode ? 'beta-theme-light' : ''}`}>
+    <div
+      ref={rootRef}
+      onPointerMove={handlePointerMove}
+      className={`beta-root ${isLightMode ? 'beta-theme-light' : ''}`}
+    >
       {/* Sticky Minimalist Top Navbar */}
       <BetaNavbar
         onToggleTheme={handleToggleTheme}
