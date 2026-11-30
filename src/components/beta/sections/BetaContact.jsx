@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import emailjs from 'emailjs-com';
 import { FiMail, FiLinkedin, FiGithub, FiInstagram, FiCopy, FiCheck, FiSend, FiCheckCircle } from 'react-icons/fi';
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
 import { CREATOR_PROFILE } from '../data/betaData';
@@ -26,20 +27,22 @@ export function BetaContact() {
     setIsSubmitting(true);
 
     try {
-      // Send to contact handler
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
-      });
+      const templateParams = {
+        from_name: formData.name,
+        user_name: formData.name,
+        reply_to: formData.email,
+        user_email: formData.email,
+        subject: `Beta Portfolio Inquiry from ${formData.name}`,
+        message: `Sender Details:\nName: ${formData.name}\nEmail: ${formData.email}\n\nOriginal Message:\n${formData.message}`
+      };
 
-      if (res.ok) {
-        setSubmitted(true);
-      } else {
-        // Fallback email client launch
-        window.location.href = `mailto:${CREATOR_PROFILE.email}?subject=Project Inquiry from ${encodeURIComponent(formData.name)}&body=${encodeURIComponent(formData.message)}`;
-        setSubmitted(true);
-      }
+      await emailjs.send(
+        'service_25wh03l',
+        'template_hdpyibu',
+        templateParams,
+        'dcGuY9_4lV1xSr5zN'
+      );
+      setSubmitted(true);
     } catch {
       window.location.href = `mailto:${CREATOR_PROFILE.email}?subject=Project Inquiry from ${encodeURIComponent(formData.name)}&body=${encodeURIComponent(formData.message)}`;
       setSubmitted(true);

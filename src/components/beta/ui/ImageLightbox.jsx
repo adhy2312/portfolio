@@ -1,11 +1,23 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { FiX, FiCamera } from 'react-icons/fi';
 
 export function ImageLightbox({ item, onClose }) {
+  useEffect(() => {
+    if (!item) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [item, onClose]);
+
   if (!item) return null;
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={item.title}
       style={{
         position: 'fixed',
         inset: 0,

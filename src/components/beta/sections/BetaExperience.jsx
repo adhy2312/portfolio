@@ -21,15 +21,12 @@ export function BetaExperience() {
           {VERIFIED_EXPERIENCE.map((exp, i) => (
             <div
               key={i}
+              className="beta-experience-row"
               style={{
                 background: 'var(--beta-ink)',
                 border: '1px solid var(--beta-surface-border)',
                 borderRadius: '2px',
                 padding: 'clamp(24px, 3vw, 32px)',
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                gap: '24px',
-                alignItems: 'start',
                 transition: 'all var(--beta-duration-normal) var(--beta-ease-out)'
               }}
               onMouseEnter={(e) => {
@@ -59,7 +56,7 @@ export function BetaExperience() {
               </div>
 
               {/* Role & Description */}
-              <div style={{ gridColumn: 'span 2' }}>
+              <div>
                 <div
                   style={{
                     fontSize: '1.1rem',

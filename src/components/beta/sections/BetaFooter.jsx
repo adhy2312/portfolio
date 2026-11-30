@@ -14,10 +14,10 @@ export function BetaFooter() {
     <footer
       style={{
         background: '#090b09',
-        borderTop: '1px solid var(--beta-surface-border-strong)',
+        borderTop: '1px solid rgba(255, 255, 255, 0.14)',
         paddingTop: 'clamp(48px, 8vw, 84px)',
         paddingBottom: '36px',
-        color: 'var(--beta-text)',
+        color: '#F1F0E9',
         position: 'relative',
         zIndex: 2
       }}
@@ -29,7 +29,7 @@ export function BetaFooter() {
             style={{
               fontFamily: 'var(--font-accent)',
               fontSize: '0.74rem',
-              color: 'var(--beta-neon)',
+              color: '#C4FF00',
               letterSpacing: '0.12em',
               textTransform: 'uppercase',
               marginBottom: '16px'
@@ -46,24 +46,25 @@ export function BetaFooter() {
               textTransform: 'uppercase',
               letterSpacing: '-0.04em',
               margin: '0 0 16px 0',
-              lineHeight: 0.95
+              lineHeight: 0.95,
+              color: '#F1F0E9'
             }}
           >
-            ADHY<span style={{ color: 'var(--beta-orange)' }}>.TECH</span>
+            ADHY<span style={{ color: '#E65100' }}>.TECH</span>
           </h2>
 
           <p
             style={{
               fontFamily: 'var(--font-display)',
               fontSize: 'clamp(1.1rem, 1.8vw, 1.6rem)',
-              color: 'var(--beta-text-dim)',
+              color: '#B0B4B0',
               maxWidth: '680px',
               margin: 0,
               lineHeight: 1.3
             }}
           >
             Distinctive by design.{' '}
-            <span style={{ color: 'var(--beta-orange)' }}>Exceptional by engineering.</span>
+            <span style={{ color: '#E65100' }}>Exceptional by engineering.</span>
           </p>
         </div>
 
@@ -73,60 +74,60 @@ export function BetaFooter() {
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
             gap: '36px',
-            borderTop: '1px solid var(--beta-surface-border)',
+            borderTop: '1px solid rgba(255, 255, 255, 0.1)',
             paddingTop: 'var(--space-2xl)',
             marginBottom: 'var(--space-3xl)'
           }}
         >
           {/* Col 01: Work */}
           <div>
-            <span className="beta-mono-dim" style={{ color: 'var(--beta-orange)' }}>
+            <span className="beta-mono-dim" style={{ color: '#E65100' }}>
               01 / WORK
             </span>
             <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <li><a href="#engineering" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>Mini-Adhy AI</a></li>
-              <li><a href="#engineering" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>ISTE Enterprise Portal</a></li>
-              <li><a href="#engineering" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>KiCad - Odoo Sync</a></li>
-              <li><a href="#engineering" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>Lumina Studio IoT</a></li>
+              <li><a href="#engineering" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Mini-Adhy AI</a></li>
+              <li><a href="#engineering" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>ISTE Enterprise Portal</a></li>
+              <li><a href="#engineering" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>KiCad - Odoo Sync</a></li>
+              <li><a href="#engineering" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Lumina Studio IoT</a></li>
             </ul>
           </div>
 
           {/* Col 02: Creative */}
           <div>
-            <span className="beta-mono-dim" style={{ color: 'var(--beta-orange)' }}>
+            <span className="beta-mono-dim" style={{ color: '#E65100' }}>
               02 / CREATIVE
             </span>
             <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <li><a href="#creative" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>Architecture Street</a></li>
-              <li><a href="#creative" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>Documentary Portraits</a></li>
-              <li><a href="#creative" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>Typography &amp; Posters</a></li>
-              <li><a href={CREATOR_PROFILE.instagram} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>@zoomout_frames [↗]</a></li>
+              <li><a href="#creative" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Architecture Street</a></li>
+              <li><a href="#creative" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Documentary Portraits</a></li>
+              <li><a href="#creative" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Typography &amp; Posters</a></li>
+              <li><a href={CREATOR_PROFILE.instagram} target="_blank" rel="noopener noreferrer" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>@zoomout_frames [↗]</a></li>
             </ul>
           </div>
 
           {/* Col 03: Trajectory */}
           <div>
-            <span className="beta-mono-dim" style={{ color: 'var(--beta-orange)' }}>
+            <span className="beta-mono-dim" style={{ color: '#E65100' }}>
               03 / TRAJECTORY
             </span>
             <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <li><a href="#experience" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>MBCET Senate</a></li>
-              <li><a href="#experience" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>Finance Club MBCET</a></li>
-              <li><a href="#experience" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>ISTE SC Leadership</a></li>
-              <li><a href="#experience" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>Socius Global Brains</a></li>
+              <li><a href="#experience" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>MBCET Senate</a></li>
+              <li><a href="#experience" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Finance Club MBCET</a></li>
+              <li><a href="#experience" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>ISTE SC Leadership</a></li>
+              <li><a href="#experience" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Socius Global Brains</a></li>
             </ul>
           </div>
 
           {/* Col 04: Connect */}
           <div>
-            <span className="beta-mono-dim" style={{ color: 'var(--beta-orange)' }}>
+            <span className="beta-mono-dim" style={{ color: '#E65100' }}>
               04 / CONNECT
             </span>
             <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <li><a href={`mailto:${CREATOR_PROFILE.email}`} style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>Official Email</a></li>
-              <li><a href={CREATOR_PROFILE.linkedin} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>LinkedIn [↗]</a></li>
-              <li><a href={CREATOR_PROFILE.github} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>GitHub [↗]</a></li>
-              <li><a href={CREATOR_PROFILE.instagram} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--beta-text-dim)', textDecoration: 'none', fontSize: '0.9rem' }}>Instagram [↗]</a></li>
+              <li><a href={`mailto:${CREATOR_PROFILE.email}`} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Official Email</a></li>
+              <li><a href={CREATOR_PROFILE.linkedin} target="_blank" rel="noopener noreferrer" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>LinkedIn [↗]</a></li>
+              <li><a href={CREATOR_PROFILE.github} target="_blank" rel="noopener noreferrer" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>GitHub [↗]</a></li>
+              <li><a href={CREATOR_PROFILE.instagram} target="_blank" rel="noopener noreferrer" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Instagram [↗]</a></li>
             </ul>
           </div>
         </div>
@@ -134,7 +135,7 @@ export function BetaFooter() {
         {/* Bottom Technical Bar (Matching decocode.cz screenshot #6) */}
         <div
           style={{
-            borderTop: '1px solid var(--beta-surface-border)',
+            borderTop: '1px solid rgba(255, 255, 255, 0.1)',
             paddingTop: '20px',
             display: 'flex',
             justifyContent: 'space-between',
@@ -143,14 +144,14 @@ export function BetaFooter() {
             gap: '16px',
             fontFamily: 'var(--font-accent)',
             fontSize: '0.72rem',
-            color: 'var(--beta-text-muted)'
+            color: '#888D88'
           }}
         >
           <div>
             © 2026 ADHITHYA MOHAN S • DESIGN AND CODE, ONE PERSON
           </div>
 
-          <div style={{ color: 'var(--beta-neon)' }}>
+          <div style={{ color: '#C4FF00' }}>
             WCAG 2.2 AA VERIFIED // ZERO TRACKING COOKIES
           </div>
 
@@ -161,7 +162,7 @@ export function BetaFooter() {
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: 'var(--beta-orange)',
+                color: '#E65100',
                 cursor: 'pointer',
                 fontFamily: 'inherit',
                 fontSize: 'inherit',
@@ -176,8 +177,8 @@ export function BetaFooter() {
               onClick={scrollToTop}
               style={{
                 background: 'transparent',
-                border: '1px solid var(--beta-surface-border)',
-                color: 'var(--beta-text)',
+                border: '1px solid rgba(255, 255, 255, 0.18)',
+                color: '#F1F0E9',
                 padding: '6px 12px',
                 cursor: 'pointer',
                 borderRadius: '2px',

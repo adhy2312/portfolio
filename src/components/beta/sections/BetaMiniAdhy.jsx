@@ -262,7 +262,7 @@ export function BetaMiniAdhy() {
                   background: 'transparent',
                   border: 'none',
                   padding: '14px 18px',
-                  color: '#ffffff',
+                  color: 'var(--beta-text)',
                   fontFamily: 'var(--font-accent)',
                   fontSize: '0.82rem',
                   outline: 'none'

@@ -34,14 +34,7 @@ export function BetaProcess() {
             </span>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-              gap: 'var(--space-xl)',
-              alignItems: 'start'
-            }}
-          >
+          <div className="beta-split-asymmetric">
             {/* Left Column: Sub-tag */}
             <div>
               <div
@@ -71,7 +64,7 @@ export function BetaProcess() {
             </div>
 
             {/* Right Column: Statement & Editorial Body */}
-            <div style={{ gridColumn: 'span 2' }}>
+            <div>
               <h2
                 className="beta-display-h1"
                 style={{

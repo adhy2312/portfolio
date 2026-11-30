@@ -14,7 +14,7 @@ export const CREATOR_PROFILE = {
   email: 'adhithyamohan2312@gmail.com',
   github: 'https://github.com/adhy2312',
   linkedin: 'https://www.linkedin.com/in/adhithya-mohan-s',
-  instagram: 'https://instagram.com/adhy.px',
+  instagram: 'https://www.instagram.com/zoomout_frames',
   stats: [
     { value: '300+', label: 'Members Led in ISTE' },
     { value: '10', label: 'Specialist AI Agents' },

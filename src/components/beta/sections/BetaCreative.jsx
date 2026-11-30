@@ -1,11 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { FiCamera, FiMaximize2, FiInstagram } from 'react-icons/fi';
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
 import { CREATIVE_WORKS, CREATOR_PROFILE } from '../data/betaData';
 import { ImageLightbox } from '../ui/ImageLightbox';
+import { IMAGEKIT_PHOTOS, getImageKitThumb, getImageKitMaster } from '../../../data/imagekitMedia';
+import photo1 from '../../../assets/photo1.jpg';
+import photo2 from '../../../assets/photo2.jpg';
+
+const FALLBACK_ASSETS = [photo1, photo2];
 
 export function BetaCreative() {
   const [selectedImage, setSelectedImage] = useState(null);
+  const [failedImages, setFailedImages] = useState({});
+
+  const enrichedWorks = useMemo(() => {
+    return CREATIVE_WORKS.map((work, index) => {
+      const ikItem = IMAGEKIT_PHOTOS?.[index];
+      const thumbUrl = ikItem?.path ? getImageKitThumb(ikItem.path) : FALLBACK_ASSETS[index % FALLBACK_ASSETS.length];
+      const masterUrl = ikItem?.path ? getImageKitMaster(ikItem.path) : FALLBACK_ASSETS[index % FALLBACK_ASSETS.length];
+      return {
+        ...work,
+        thumbUrl: work.imageUrl || thumbUrl,
+        imageUrl: work.imageUrl || masterUrl
+      };
+    });
+  }, []);
 
   return (
     <section id="creative" className="beta-section" style={{ background: 'var(--beta-surface)' }}>
@@ -28,7 +47,9 @@ export function BetaCreative() {
             marginBottom: 'var(--space-2xl)'
           }}
         >
-          {CREATIVE_WORKS.map((work) => (
+          {enrichedWorks.map((work) => {
+            const hasFailed = !!failedImages[work.id];
+            return (
             <div
               key={work.id}
               onClick={() => setSelectedImage(work)}
@@ -61,35 +82,51 @@ export function BetaCreative() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   position: 'relative',
+                  overflow: 'hidden',
                   borderBottom: '1px solid var(--beta-surface-border)'
                 }}
               >
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '10px',
-                    color: 'var(--beta-text-muted)',
-                    textAlign: 'center',
-                    padding: '24px'
-                  }}
-                >
-                  <FiCamera size={36} color="var(--beta-orange)" />
-                  <span
+                {!hasFailed && work.thumbUrl ? (
+                  <img
+                    src={work.thumbUrl}
+                    alt={work.title}
+                    loading="lazy"
+                    onError={() => setFailedImages((prev) => ({ ...prev, [work.id]: true }))}
                     style={{
-                      fontFamily: 'var(--font-accent)',
-                      fontSize: '0.8rem',
-                      letterSpacing: '0.1em',
-                      color: 'var(--beta-text)'
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      display: 'block'
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '10px',
+                      color: 'var(--beta-text-muted)',
+                      textAlign: 'center',
+                      padding: '24px'
                     }}
                   >
-                    {work.title}
-                  </span>
-                  <span className="beta-mono-dim" style={{ color: 'var(--beta-neon)' }}>
-                    CLICK TO VIEW HIGH-RES LIGHTBOX
-                  </span>
-                </div>
+                    <FiCamera size={36} color="var(--beta-orange)" />
+                    <span
+                      style={{
+                        fontFamily: 'var(--font-accent)',
+                        fontSize: '0.8rem',
+                        letterSpacing: '0.1em',
+                        color: 'var(--beta-text)'
+                      }}
+                    >
+                      {work.title}
+                    </span>
+                    <span className="beta-mono-dim" style={{ color: 'var(--beta-neon)' }}>
+                      CLICK TO VIEW HIGH-RES LIGHTBOX
+                    </span>
+                  </div>
+                )}
 
                 <div
                   style={{
@@ -139,7 +176,8 @@ export function BetaCreative() {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Photography Callout */}

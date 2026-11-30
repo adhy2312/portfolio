@@ -1,11 +1,23 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { FiX, FiGithub, FiExternalLink, FiCheckCircle } from 'react-icons/fi';
 
 export function ProjectModal({ project, onClose }) {
+  useEffect(() => {
+    if (!project) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [project, onClose]);
+
   if (!project) return null;
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={project.title}
       style={{
         position: 'fixed',
         inset: 0,
