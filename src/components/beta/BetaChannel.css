@@ -67,6 +67,7 @@
   letter-spacing: -0.035em;
   text-transform: uppercase;
   margin: 0;
+  color: var(--beta-text);
 }
 
 .beta-display-h1 {
@@ -76,6 +77,7 @@
   line-height: 1.02;
   letter-spacing: -0.03em;
   margin: 0;
+  color: var(--beta-text);
 }
 
 .beta-display-h2 {
@@ -85,6 +87,14 @@
   line-height: 1.1;
   letter-spacing: -0.025em;
   margin: 0;
+  color: var(--beta-text);
+}
+
+.beta-root h1,
+.beta-root h2,
+.beta-root h3,
+.beta-root h4 {
+  color: var(--beta-text);
 }
 
 .beta-accent-word {
@@ -221,6 +231,22 @@
   box-shadow: 0 6px 20px rgba(196, 255, 0, 0.3);
 }
 
+.beta-theme-light .beta-btn--neon {
+  background-color: #425E00;
+  color: #ffffff;
+  border-color: #425E00;
+}
+
+.beta-theme-light .beta-btn--neon:hover {
+  background-color: #344B00;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(66, 94, 0, 0.25);
+}
+
+.beta-theme-light .beta-btn--outline:hover {
+  background-color: rgba(16, 18, 16, 0.06);
+}
+
 /* ── Live Pulse Indicators ── */
 .beta-pulse-dot {
   width: 8px;
@@ -337,10 +363,28 @@
   border-top: 2px solid #E65100;
 }
 
-.beta-stack-card--paper .beta-display-h2,
-.beta-stack-card--paper .beta-display-h1,
-.beta-stack-card--paper .beta-collapse-pill {
-  color: #101210;
+.beta-root .beta-stack-card--paper,
+.beta-root .beta-stack-card--paper h1,
+.beta-root .beta-stack-card--paper h2,
+.beta-root .beta-stack-card--paper h3,
+.beta-root .beta-stack-card--paper h4,
+.beta-root .beta-stack-card--paper .beta-display-h1,
+.beta-root .beta-stack-card--paper .beta-display-h2,
+.beta-root .beta-stack-card--paper .beta-collapse-pill {
+  color: #101210 !important;
+}
+
+.beta-root .beta-stack-card--paper p {
+  color: #2E332E !important;
+}
+
+.beta-root .beta-stack-card--paper .beta-accent-word,
+.beta-root .beta-stack-card--paper .beta-mono-label {
+  color: #C94200 !important;
+}
+
+.beta-root .beta-stack-card--paper .beta-mono-dim {
+  color: #4A4E4A !important;
 }
 
 .beta-stack-card--paper .beta-collapse-pill {

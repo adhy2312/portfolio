@@ -64,12 +64,12 @@
   --beta-surface: #EFECE4;
   --beta-surface-raised: #E5E1D6;
   --beta-surface-card: #FFFFFF;
-  --beta-surface-border: rgba(16, 18, 16, 0.09);
-  --beta-surface-border-strong: rgba(16, 18, 16, 0.18);
+  --beta-surface-border: rgba(16, 18, 16, 0.14);
+  --beta-surface-border-strong: rgba(16, 18, 16, 0.24);
   --beta-text: #101210;
-  --beta-text-dim: #4B504B;
-  --beta-text-muted: #7E837E;
+  --beta-text-dim: #2C302C;
+  --beta-text-muted: #4A4F4A;
   --beta-orange: #C93B00;
   --beta-orange-bright: #D84315;
-  --beta-neon: #6E8B00;
+  --beta-neon: #425E00;
 }
