@@ -492,3 +492,51 @@ body.mode-beta .np-status-tag--live {
   color: #101210 !important;
   border-color: #C4FF00 !important;
 }
+
+/* ── Swiss Beta Theme Overrides for Embedded Photography & Design Media Player ── */
+body.mode-beta .beta-photography-embed .photography {
+  padding: 0 !important;
+  background: transparent !important;
+  min-height: auto !important;
+}
+
+body.mode-beta .beta-photography-embed .photography .container {
+  max-width: 100% !important;
+  padding: 0 !important;
+}
+
+body.mode-beta .beta-photography-embed .photo-header {
+  display: none !important;
+}
+
+body.mode-beta .beta-photography-embed .camera-chassis {
+  background: #101210 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 2px !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.mode-beta .beta-photography-embed .camera-top-deck,
+body.mode-beta .beta-photography-embed .camera-instrument-cluster,
+body.mode-beta .beta-photography-embed .film-contact-strip {
+  background: #171a17 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+body.mode-beta .beta-photography-embed .mode-toggle-btn.active,
+body.mode-beta .beta-photography-embed .mechanical-shutter-btn {
+  background: #E65100 !important;
+  border-color: #E65100 !important;
+  color: #ffffff !important;
+}
+
+body.mode-beta .beta-photography-embed .film-frame-thumb.active-frame {
+  border-color: #E65100 !important;
+}
+
+body.mode-beta .beta-photography-embed .instagram-direct-btn {
+  border-radius: 2px !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  background: #171a17 !important;
+  color: #F1F0E9 !important;
+}
