@@ -32,6 +32,38 @@ export default function BetaChannelExperience() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+
+    // Register optional local @font-face rules at runtime so CRA webpack
+    // builds cleanly before licensed .woff2 files are placed in public/fonts/
+    const styleId = 'beta-runtime-fonts';
+    if (!document.getElementById(styleId)) {
+      const style = document.createElement('style');
+      style.id = styleId;
+      style.textContent = `
+        @font-face {
+          font-family: 'Pillar Regular';
+          src: url('/fonts/pillar-regular.woff2') format('woff2');
+          font-weight: 400 700;
+          font-style: normal;
+          font-display: swap;
+        }
+        @font-face {
+          font-family: 'Akkordeon';
+          src: url('/fonts/akkordeon.woff2') format('woff2');
+          font-weight: 300 700;
+          font-style: normal;
+          font-display: swap;
+        }
+        @font-face {
+          font-family: 'Octo Squares';
+          src: url('/fonts/octo-squares.woff2') format('woff2');
+          font-weight: 400 700;
+          font-style: normal;
+          font-display: swap;
+        }
+      `;
+      document.head.appendChild(style);
+    }
   }, []);
 
   return (
