@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useRef, useEffect } from 'react';
 import { FiPlus, FiMinus } from 'react-icons/fi';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 export function BetaCollapsibleSection({
   id,
@@ -14,6 +15,15 @@ export function BetaCollapsibleSection({
   onToggle,
   children
 }) {
+  const bodyRef = useRef(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 460);
+    return () => clearTimeout(timer);
+  }, [isOpen]);
+
   const variantClass =
     variant === 'paper'
       ? 'beta-stack-card--paper'
@@ -88,20 +98,27 @@ export function BetaCollapsibleSection({
           </span>
         </button>
 
-        {isOpen && (
-          <div
-            id={`${id}-panel`}
-            style={{
-              paddingBottom: 'clamp(40px, 6vw, 72px)',
-              borderTop: isPaper
-                ? '1px solid rgba(16, 18, 16, 0.12)'
-                : '1px solid var(--beta-surface-border)',
-              paddingTop: 'clamp(28px, 4vw, 44px)'
-            }}
-          >
-            {children}
+        <div
+          id={`${id}-panel`}
+          ref={bodyRef}
+          className={`beta-collapse-body ${isOpen ? 'beta-collapse-body--open' : ''}`}
+          aria-hidden={!isOpen}
+        >
+          <div className="beta-collapse-inner">
+            <div
+              className="beta-collapse-content"
+              style={{
+                paddingBottom: 'clamp(40px, 6vw, 72px)',
+                borderTop: isPaper
+                  ? '1px solid rgba(16, 18, 16, 0.12)'
+                  : '1px solid var(--beta-surface-border)',
+                paddingTop: 'clamp(28px, 4vw, 44px)'
+              }}
+            >
+              {children}
+            </div>
           </div>
-        )}
+        </div>
       </div>
     </section>
   );

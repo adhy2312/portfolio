@@ -367,6 +367,35 @@
   color: var(--beta-paper-ink);
 }
 
+/* ── Smooth Accordion Expand / Collapse (60fps CSS Grid Row + Opacity) ── */
+.beta-collapse-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.44s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.32s ease;
+}
+
+.beta-collapse-body--open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.beta-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.beta-collapse-content {
+  transform: translateY(10px);
+  transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.beta-collapse-body--open .beta-collapse-content {
+  transform: translateY(0);
+}
+
 /* ══════════════════════════════════════════════════════════════════
    SWISS THEME OVERRIDES FOR MINI-ADHY & NOW PLAYING (BETA MODE ONLY)
    Scoped strictly to body.mode-beta — Default Mode is 100% untouched

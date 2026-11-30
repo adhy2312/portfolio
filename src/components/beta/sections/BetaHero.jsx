@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { FiArrowRight, FiMessageSquare, FiZap } from 'react-icons/fi';
 import gsap from 'gsap';
 import { useSanityQuery } from '../../../hooks/useSanityQuery';
@@ -23,12 +23,7 @@ export function BetaHero({ onOpenSection }) {
   const { t } = useSiteMode();
 
   const heroRef = useRef(null);
-  const firstWordRef = useRef(null);
-  const secondWordRef = useRef(null);
-  const portraitRef = useRef(null);
-  const quickFirstX = useRef(null);
-  const quickSecondX = useRef(null);
-  const quickPortraitY = useRef(null);
+  const hasAnimatedRef = useRef(false);
 
   const name = heroData?.name || 'Adhithya Mohan';
   const nameParts = name.trim().split(' ');
@@ -44,51 +39,49 @@ export function BetaHero({ onOpenSection }) {
     t('hero.bio', 'Building responsive web apps and IoT solutions with modern tech stacks.');
   const techStack = heroData?.techStack || ['React 19', 'Node.js', 'Python', 'ESP32', 'KiCad', 'Sanity CMS'];
 
-  useEffect(() => {
-    if (!heroRef.current) return;
+  useLayoutEffect(() => {
+    if (!heroRef.current || hasAnimatedRef.current) return;
+    hasAnimatedRef.current = true;
+
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
-      gsap.from('.beta-hero-stagger', {
-        y: 34,
-        opacity: 0,
-        duration: 0.85,
-        stagger: 0.08,
-        ease: 'power3.out',
-        clearProps: 'transform'
-      });
-
-      if (firstWordRef.current && secondWordRef.current) {
-        quickFirstX.current = gsap.quickTo(firstWordRef.current, 'x', { duration: 0.55, ease: 'power3.out' });
-        quickSecondX.current = gsap.quickTo(secondWordRef.current, 'x', { duration: 0.55, ease: 'power3.out' });
-      }
-      if (portraitRef.current) {
-        quickPortraitY.current = gsap.quickTo(portraitRef.current, 'y', { duration: 0.7, ease: 'power3.out' });
-      }
+      gsap.fromTo(
+        '.beta-hero-anim',
+        { y: 20, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.65,
+          stagger: 0.045,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity'
+        }
+      );
     }, heroRef);
 
     return () => ctx.revert();
   }, []);
 
-  const handleHeroMouseMove = (e) => {
-    if (!heroRef.current || !quickFirstX.current || !quickSecondX.current) return;
-    const rect = heroRef.current.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    quickFirstX.current(nx * 18);
-    quickSecondX.current(nx * -18);
-    if (quickPortraitY.current) {
-      quickPortraitY.current(ny * 14);
-    }
+  const handleCharEnter = (e) => {
+    gsap.to(e.currentTarget, {
+      y: -8,
+      duration: 0.22,
+      ease: 'power2.out',
+      overwrite: 'auto'
+    });
   };
 
-  const handleHeroMouseLeave = () => {
-    if (quickFirstX.current) quickFirstX.current(0);
-    if (quickSecondX.current) quickSecondX.current(0);
-    if (quickPortraitY.current) quickPortraitY.current(0);
+  const handleCharLeave = (e) => {
+    gsap.to(e.currentTarget, {
+      y: 0,
+      duration: 0.45,
+      ease: 'elastic.out(1, 0.5)',
+      overwrite: 'auto'
+    });
   };
 
   const handleAskMiniAdhy = () => {
@@ -105,8 +98,6 @@ export function BetaHero({ onOpenSection }) {
     <section
       id="hero"
       ref={heroRef}
-      onMouseMove={handleHeroMouseMove}
-      onMouseLeave={handleHeroMouseLeave}
       className="beta-section"
       style={{
         paddingTop: 'clamp(32px, 5vw, 64px)',
@@ -117,7 +108,7 @@ export function BetaHero({ onOpenSection }) {
       <div className="beta-container">
         {/* Monospace Eyebrow + Live Coordinate Bar */}
         <div
-          className="beta-hero-stagger"
+          className="beta-hero-anim"
           style={{
             display: 'flex',
             justifyContent: 'space-between',
@@ -141,32 +132,47 @@ export function BetaHero({ onOpenSection }) {
         <div className="beta-hero-grid" style={{ marginBottom: 'var(--space-2xl)' }}>
           {/* Left: Interactive GSAP Editorial Typography */}
           <div style={{ position: 'relative', zIndex: 2 }}>
-            <div className="beta-hero-stagger" style={{ marginBottom: '18px' }}>
+            <div className="beta-hero-anim" style={{ marginBottom: '18px' }}>
               <span className="beta-tape-badge">NOT A TEMPLATE.</span>
             </div>
 
             <h1
-              className="beta-display-hero beta-hero-stagger"
+              className="beta-display-hero beta-hero-anim"
               style={{ marginBottom: '22px', cursor: 'default' }}
             >
-              <span
-                ref={firstWordRef}
-                style={{ display: 'inline-block', willChange: 'transform' }}
-              >
-                {firstName}
+              <span style={{ display: 'inline-block' }}>
+                {firstName.split('').map((ch, idx) => (
+                  <span
+                    key={`f-${idx}`}
+                    onMouseEnter={handleCharEnter}
+                    onMouseLeave={handleCharLeave}
+                    style={{ display: 'inline-block', willChange: 'transform' }}
+                  >
+                    {ch}
+                  </span>
+                ))}
               </span>
               <br />
               <span
-                ref={secondWordRef}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   width: '100%',
-                  gap: '16px',
-                  willChange: 'transform'
+                  gap: '16px'
                 }}
               >
-                <span className="beta-accent-word">{restName}</span>
+                <span className="beta-accent-word">
+                  {restName.split('').map((ch, idx) => (
+                    <span
+                      key={`r-${idx}`}
+                      onMouseEnter={handleCharEnter}
+                      onMouseLeave={handleCharLeave}
+                      style={{ display: 'inline-block', willChange: 'transform' }}
+                    >
+                      {ch === ' ' ? '\u00A0' : ch}
+                    </span>
+                  ))}
+                </span>
                 <span
                   style={{
                     flex: 1,
@@ -180,7 +186,7 @@ export function BetaHero({ onOpenSection }) {
             </h1>
 
             <p
-              className="beta-hero-stagger"
+              className="beta-hero-anim"
               style={{
                 fontFamily: 'var(--font-accent)',
                 fontSize: 'clamp(0.74rem, 0.95vw, 0.86rem)',
@@ -195,7 +201,7 @@ export function BetaHero({ onOpenSection }) {
             </p>
 
             <p
-              className="beta-hero-stagger"
+              className="beta-hero-anim"
               style={{
                 fontSize: 'clamp(0.98rem, 1.25vw, 1.15rem)',
                 color: 'var(--beta-text-dim)',
@@ -209,7 +215,7 @@ export function BetaHero({ onOpenSection }) {
 
             {/* Primary CTAs */}
             <div
-              className="beta-hero-stagger"
+              className="beta-hero-anim"
               style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}
             >
               <button
@@ -243,7 +249,7 @@ export function BetaHero({ onOpenSection }) {
 
           {/* Right: Bounded Portrait Frame (Never Overlaps Text) */}
           <div
-            className="beta-hero-stagger"
+            className="beta-hero-anim"
             style={{
               position: 'relative',
               zIndex: 2,
@@ -253,7 +259,6 @@ export function BetaHero({ onOpenSection }) {
             }}
           >
             <div
-              ref={portraitRef}
               style={{
                 position: 'relative',
                 width: '100%',
@@ -263,8 +268,7 @@ export function BetaHero({ onOpenSection }) {
                   'radial-gradient(circle at 50% 35%, rgba(230, 81, 0, 0.16) 0%, var(--beta-surface) 68%)',
                 border: '1px solid var(--beta-surface-border-strong)',
                 borderRadius: '2px',
-                overflow: 'hidden',
-                willChange: 'transform'
+                overflow: 'hidden'
               }}
             >
               <img
@@ -312,7 +316,7 @@ export function BetaHero({ onOpenSection }) {
 
         {/* Minimal Stack Credits Bar */}
         <div
-          className="beta-hero-stagger"
+          className="beta-hero-anim"
           style={{
             display: 'flex',
             justifyContent: 'space-between',

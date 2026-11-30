@@ -223,7 +223,7 @@ export default function BetaChannelExperience() {
             topic="WHAT I KNOW"
             titleWhite="Skills &"
             titleOrange="Expertise."
-            summary="8 technical disciplines spanning Electronics & IoT, ERP, AI Cognitive Systems, Robotics & Security."
+            summary="Electronics & IoT, ERP Systems, Graphic Design, Photography & Media, Tools & Workflow."
             variant="ink"
             zIndex={11}
             isOpen={!!openSections.skills}

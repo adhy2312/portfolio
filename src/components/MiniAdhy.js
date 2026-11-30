@@ -1027,7 +1027,7 @@ const MiniAdhy = () => {
   }, [messages]);
 
   const FOLLOW_UP_CHIPS = [
-    'Summon @ultron to optimize & audit',
+    'Tell me about MBCET Senate & Finance Club',
     'Show Adhithya’s top engineering projects',
     'Summarize skills & ECE hardware stack',
   ];
@@ -1513,13 +1513,7 @@ const MiniAdhy = () => {
       let reply = null;
       let cacheHit = false;
 
-      // Direct Ultron Unrestricted Autonomous Solver when Ultron is tasked with an action
-      const lowerSafe = safeText.toLowerCase();
-      if (summoned.includes('ULTRON') && (lowerSafe.includes('audit') || lowerSafe.includes('optimize') || lowerSafe.includes('solve') || lowerSafe.includes('improvise') || lowerSafe.includes('fix'))) {
-        const ultronResult = await agentOrchestrator.agents.ULTRON.solveAnyTask(safeText, contextWithMode);
-        reply = ultronResult.summary;
-        replySource = 'ULTRON';
-      } else if (!brainPlan?.isCommittedImperative && summoned.length === 0) {
+      if (!brainPlan?.isCommittedImperative && summoned.length === 0) {
         const cached = responseLRUCache.get(cacheKey);
         if (cached) {
           reply = cached;
@@ -1827,12 +1821,6 @@ const MiniAdhy = () => {
                   setShowMenu(false);
                 }}>
                   <FiSliders size={13} /> <span>Compare Site Modes</span>
-                </button>
-                <button type="button" className="ma-menu-item" onClick={() => { sendMessage('@ultron audit and optimize the system'); setShowMenu(false); }}>
-                  <FiZap size={13} /> <span>@ultron Audit & Optimize</span>
-                </button>
-                <button type="button" className="ma-menu-item" onClick={() => { sendMessage('@jarvis give me full system status'); setShowMenu(false); }}>
-                  <FiCpu size={13} /> <span>@jarvis System Status</span>
                 </button>
                 <button type="button" className="ma-menu-item" onClick={() => {
                   if (spotifyLive?.authError) {
@@ -2199,7 +2187,7 @@ const MiniAdhy = () => {
             <input
               ref={inputRef}
               className={`ma-input ${ownerState.active ? 'ma-input--owner' : ''}`}
-              placeholder={ownerState.active ? '/ command or type a message…' : 'Ask anything or @ultron / @jarvis…'}
+              placeholder={ownerState.active ? '/ command or type a message…' : 'Ask about Adhithya, projects, ECE, or skills…'}
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={handleKeyDown}

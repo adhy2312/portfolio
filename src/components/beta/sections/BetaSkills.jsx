@@ -75,50 +75,6 @@ const CANONICAL_SKILL_CATEGORIES = [
       { name: 'Vercel', level: 88 },
       { name: 'Wokwi', level: 85 }
     ]
-  },
-  {
-    title: 'AI & Cognitive Systems',
-    color: '#E65100',
-    skills: [
-      { name: 'Artificial Intelligence & AGI', level: 88 },
-      { name: 'Multimodal Foundation Models', level: 86 },
-      { name: 'Vision-Language-Action (VLA)', level: 82 },
-      { name: 'Agentic AI & Multi-Agent Systems', level: 92 },
-      { name: 'Cognitive Architecture & World Models', level: 85 },
-      { name: 'Spiking Neural Networks (SNNs)', level: 80 },
-      { name: 'Natural Language Processing & UI', level: 88 },
-      { name: 'Reinforcement & Transfer Learning', level: 82 },
-      { name: 'Computer Vision & Predictive Modeling', level: 86 },
-      { name: 'AI Alignment & Guardrails', level: 90 }
-    ]
-  },
-  {
-    title: 'Computing & Neuromorphic Hardware',
-    color: '#06b6d4',
-    skills: [
-      { name: 'Neuromorphic Computing & Processors', level: 80 },
-      { name: 'Artificial Neurons & Synaptic Plasticity', level: 78 },
-      { name: 'In-Memory Computing & Memristors', level: 78 },
-      { name: 'High-Performance & Distributed Computing', level: 84 },
-      { name: 'Edge AI & Low-Latency Streaming Inference', level: 88 },
-      { name: 'Memory Architecture & Data Denoising', level: 85 },
-      { name: 'Quantum Computing', level: 74 }
-    ]
-  },
-  {
-    title: 'Robotics, Control & Security',
-    color: '#C4FF00',
-    skills: [
-      { name: 'Embodied AI & Physical AI', level: 84 },
-      { name: 'Humanoid & Swarm Robotics', level: 80 },
-      { name: 'Closed-Loop Control & Kinematic Modeling', level: 85 },
-      { name: 'Sensor Fusion, LiDAR & SLAM', level: 82 },
-      { name: 'Dynamic Vision Sensors & Spatial Computing', level: 78 },
-      { name: 'Human-Machine & Brain-Computer Interfaces', level: 78 },
-      { name: 'Zero-Trust Architecture & Sandboxing', level: 88 },
-      { name: 'Communication & Safety Protocols', level: 86 },
-      { name: 'Cryptanalysis & Code Decryption', level: 78 }
-    ]
   }
 ];
 
@@ -129,14 +85,12 @@ const LEARNING_GOALS = [
 ];
 
 export function BetaSkills({ embedded = false }) {
-  const { data: sanitySkills } = useSanityQuery('*[_type == "skill"] | order(order asc)');
+  const { data: sanitySkills } = useSanityQuery('*[_type == "skillCategory"] | order(order asc)');
   const [activeIndex, setActiveIndex] = useState(0);
 
   const categories = useMemo(() => {
     if (Array.isArray(sanitySkills) && sanitySkills.length > 0) {
-      const seen = new Set(sanitySkills.map((s) => s.title?.toLowerCase()));
-      const extra = CANONICAL_SKILL_CATEGORIES.filter((c) => !seen.has(c.title.toLowerCase()));
-      return [...sanitySkills, ...extra];
+      return sanitySkills;
     }
     return CANONICAL_SKILL_CATEGORIES;
   }, [sanitySkills]);
@@ -338,6 +292,21 @@ export function BetaSkills({ embedded = false }) {
             ))}
           </div>
         </div>
+
+        {/* Humble Footer Note */}
+        <p
+          style={{
+            margin: '20px 0 0 0',
+            fontFamily: 'var(--font-accent)',
+            fontSize: '0.78rem',
+            fontStyle: 'italic',
+            color: 'var(--beta-text-muted)',
+            textAlign: 'right',
+            letterSpacing: '0.04em'
+          }}
+        >
+          “I'm just a beginner in everything, not an expert.”
+        </p>
     </>
   );
 
