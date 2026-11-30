@@ -1,0 +1,96 @@
+/* ══════════════════════════════════════════════════════════════════
+   BETA CHANNEL DESIGN SYSTEM TOKENS
+   Inspired by Swiss editorial minimalism & decocode.cz
+   ══════════════════════════════════════════════════════════════════ */
+
+/* @font-face configuration for the strict typography system */
+@font-face {
+  font-family: 'Pillar Regular';
+  src: url('/fonts/pillar-regular.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Akkordeon';
+  src: url('/fonts/akkordeon.woff2') format('woff2');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Octo Squares';
+  src: url('/fonts/octo-squares.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Core Colors */
+  --beta-ink: #101210;
+  --beta-surface: #171a17;
+  --beta-surface-raised: #1f241f;
+  --beta-surface-card: #151815;
+  --beta-surface-border: rgba(255, 255, 255, 0.08);
+  --beta-surface-border-strong: rgba(255, 255, 255, 0.16);
+  --beta-paper: #F1F0E9;
+  --beta-paper-dark: #e2dfd2;
+  --beta-paper-ink: #101210;
+  --beta-paper-muted: #5a5e5a;
+  --beta-sage: #A4B49B;
+  --beta-neon: #C4FF00;
+  --beta-orange: #E65100;
+  --beta-orange-bright: #FF5722;
+  --beta-terracotta: #D84315;
+  --beta-muted-accent: #C4A47A;
+  
+  /* Text Colors */
+  --beta-text: #F1F0E9;
+  --beta-text-dim: #A8ACA8;
+  --beta-text-muted: #6B706B;
+
+  /* Typography Stacks (with graceful fallbacks) */
+  --font-display: 'Pillar Regular', 'Bodoni Moda', 'Playfair Display', Georgia, serif;
+  --font-body: 'Akkordeon', 'Space Grotesk', 'DM Sans', -apple-system, sans-serif;
+  --font-accent: 'Octo Squares', 'Fira Code', 'Space Grotesk', monospace;
+
+  /* Spacing Scale */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+
+  /* Layout */
+  --beta-max-width: 1480px;
+  --beta-container-padding: clamp(1.25rem, 4vw, 3.5rem);
+
+  /* Transitions */
+  --beta-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --beta-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --beta-duration-fast: 160ms;
+  --beta-duration-normal: 260ms;
+  --beta-duration-slow: 420ms;
+}
+
+/* Light Theme Variables */
+.beta-theme-light {
+  --beta-ink: #F7F6F2;
+  --beta-surface: #EFECE4;
+  --beta-surface-raised: #E5E1D6;
+  --beta-surface-card: #FFFFFF;
+  --beta-surface-border: rgba(16, 18, 16, 0.09);
+  --beta-surface-border-strong: rgba(16, 18, 16, 0.18);
+  --beta-text: #101210;
+  --beta-text-dim: #4B504B;
+  --beta-text-muted: #7E837E;
+  --beta-orange: #C93B00;
+  --beta-orange-bright: #D84315;
+  --beta-neon: #6E8B00;
+}

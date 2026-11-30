@@ -34,12 +34,7 @@ const MiniAdhy = lazy(() => import('./components/MiniAdhy'));
 const StatsBento = lazy(() => import('./components/StatsBento'));
 const CameraViewfinder = lazy(() => import('./components/CameraViewfinder'));
 const ExperimentalLabSuite = lazy(() => import('./components/experimental/ExperimentalLabSuite'));
-const BetaLabSuite = lazy(() => import('./components/beta/BetaLabSuite'));
-const BetaFeedbackSection = lazy(() => import('./components/beta/BetaLabSuite').then(m => ({ default: m.BetaFeedbackSection })));
-const BetaProofBar = lazy(() => import('./components/beta/BetaSections').then(m => ({ default: m.BetaProofBar })));
-const BetaCareerRail = lazy(() => import('./components/beta/BetaSections').then(m => ({ default: m.BetaCareerRail })));
-const BetaInquiryStudio = lazy(() => import('./components/beta/BetaSections').then(m => ({ default: m.BetaInquiryStudio })));
-const BetaAmbientController = lazy(() => import('./components/beta/BetaAmbientController'));
+const BetaChannelExperience = lazy(() => import('./components/beta/BetaChannelExperience'));
 const NotFoundTerminal = lazy(() => import('./components/NotFoundTerminal'));
 
 // const CreativeLab = lazy(() => import('./components/CreativeLab'));
@@ -417,6 +412,21 @@ function AppContent() {
     setTimeout(() => setActiveEgg(null), duration);
   };
 
+  /* ══════════════════════════════════════════════════════════════════
+     BETA CHANNEL — Completely Isolated Master Redesign Experience
+     (Default Mode remains 100% untouched below)
+     ══════════════════════════════════════════════════════════════════ */
+  if (mode === 'beta') {
+    return (
+      <>
+        <SiteModeSwitcher />
+        <Suspense fallback={<PageLoader onDone={() => {}} />}>
+          <BetaChannelExperience />
+        </Suspense>
+      </>
+    );
+  }
+
   return (
     <>
       {dreamState && <DreamStateLoader onAwake={() => setDreamState(false)} />}
@@ -436,19 +446,10 @@ function AppContent() {
           </Suspense>
         )}
 
-        {/* Beta Channel — Isolated sandbox for upcoming upgrades */}
-        {mode === 'beta' && (
-          <Suspense fallback={<div className="lazy-loading-skeleton" style={{ minHeight: '220px' }} />}>
-            <BetaLabSuite />
-            <BetaProofBar />
-          </Suspense>
-        )}
-
         {/* Lazy load sections ONLY when near viewport to save LCP/FCP */}
         {pageData && pageData.sections && pageData.sections.length > 0 ? (
           pageData.sections.map((section, index) => {
             if (section._type === 'hero') return null;
-            if (mode === 'beta' && section._type === 'footerSection') return null;
             const Component = SANITY_COMPONENT_MAP[section._type];
             if (!Component) return null;
             return (
@@ -479,18 +480,8 @@ function AppContent() {
             <LazySection name="Contact"><Contact /></LazySection>
             <LazySection name="StackVisualizer"><StackVisualizer /></LazySection>
             <LazySection name="KineticMarquee" className="lazy-section-auto"><KineticMarquee /></LazySection>
-            {mode !== 'beta' && <LazySection name="Footer" className="lazy-section-auto"><Footer /></LazySection>}
+            <LazySection name="Footer" className="lazy-section-auto"><Footer /></LazySection>
           </>
-        )}
-
-        {mode === 'beta' && (
-          <Suspense fallback={null}>
-            <BetaAmbientController />
-            <BetaCareerRail />
-            <BetaFeedbackSection />
-            <BetaInquiryStudio />
-            <Footer />
-          </Suspense>
         )}
 
       </div>

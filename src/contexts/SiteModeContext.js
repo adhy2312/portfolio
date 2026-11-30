@@ -36,7 +36,16 @@ export function SiteModeProvider({ children }) {
   }, []);
 
   const [mode, setModeState] = useState(() => {
-    try { return localStorage.getItem('portfolio-mode') || MODES.NORMAL; }
+    try {
+      if (typeof window !== 'undefined') {
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlMode = urlParams.get('mode');
+        if (urlMode && Object.values(MODES).includes(urlMode)) {
+          return urlMode;
+        }
+      }
+      return localStorage.getItem('portfolio-mode') || MODES.NORMAL;
+    }
     catch { return MODES.NORMAL; }
   });
 
