@@ -3,30 +3,9 @@
    Inspired by Swiss editorial minimalism & decocode.cz
    ══════════════════════════════════════════════════════════════════ */
 
-/* @font-face configuration for the strict typography system */
-@font-face {
-  font-family: 'Pillar Regular';
-  src: url('/fonts/pillar-regular.woff2') format('woff2');
-  font-weight: 400 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Akkordeon';
-  src: url('/fonts/akkordeon.woff2') format('woff2');
-  font-weight: 300 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Octo Squares';
-  src: url('/fonts/octo-squares.woff2') format('woff2');
-  font-weight: 400 700;
-  font-style: normal;
-  font-display: swap;
-}
+/* @font-face rules for '/fonts/*.woff2' are registered at runtime in
+   BetaChannelExperience.jsx so CRA/webpack builds cleanly even before
+   licensed .woff2 files are placed into public/fonts/. */
 
 :root {
   /* Core Colors */
