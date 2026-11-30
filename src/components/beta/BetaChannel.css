@@ -12,7 +12,7 @@
   font-size: 16px;
   line-height: 1.6;
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color var(--beta-duration-normal) var(--beta-ease-out),
               color var(--beta-duration-normal) var(--beta-ease-out);
 }
@@ -303,6 +303,7 @@
 
 .beta-stack-card {
   position: relative;
+  scroll-margin-top: 88px;
   background-color: var(--beta-ink);
   border-top: 1px solid var(--beta-surface-border-strong);
   box-shadow: 0 -20px 52px rgba(0, 0, 0, 0.48);

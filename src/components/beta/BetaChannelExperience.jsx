@@ -65,13 +65,16 @@ export default function BetaChannelExperience() {
 
   const openAndScrollTo = useCallback((id) => {
     setOpenSections((prev) => ({ ...prev, [id]: true }));
-    setTimeout(() => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-      ScrollTrigger.refresh();
-    }, 80);
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) {
+          const top = el.getBoundingClientRect().top + window.scrollY - 84;
+          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        }
+        setTimeout(() => ScrollTrigger.refresh(), 460);
+      }, 60);
+    });
   }, []);
 
   const anyOpen = SECTION_IDS.some((id) => openSections[id]);
