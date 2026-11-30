@@ -13,7 +13,7 @@ const DEFAULT_STATS = [
   { value: '10+', label: 'Tech Stacks' }
 ];
 
-export function BetaAbout() {
+export function BetaAbout({ embedded = false }) {
   const { data: aboutData } = useSanityQuery('*[_type == "about"][0]');
   const { lang, t } = useSiteMode();
 
@@ -35,19 +35,8 @@ export function BetaAbout() {
   const profileImage = aboutData?.profileImage ? urlFor(aboutData.profileImage).url() : dp;
   const resumeHref = aboutData?.resumeUrl || '/resume.pdf';
 
-  return (
-    <section id="about" className="beta-section" style={{ background: 'var(--beta-surface)' }}>
-      <div className="beta-container">
-        <BetaSectionHeading
-          index="01"
-          topic="WHO I AM"
-          rule={`${aboutData?.experienceYears || '2+'} YEARS BUILDING`}
-          titleWhite="About"
-          titleOrange="Me."
-          subtitle="Engineer, Media Secretary, Co-Founder, and Visual Storyteller."
-        />
-
-        <div className="beta-split-asymmetric">
+  const body = (
+    <div className="beta-split-asymmetric">
           {/* Left: Portrait & Location */}
           <div>
             <div
@@ -164,6 +153,22 @@ export function BetaAbout() {
             </div>
           </div>
         </div>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <section id="about" className="beta-section" style={{ background: 'var(--beta-surface)' }}>
+      <div className="beta-container">
+        <BetaSectionHeading
+          index="01"
+          topic="WHO I AM"
+          rule={`${aboutData?.experienceYears || '2+'} YEARS BUILDING`}
+          titleWhite="About"
+          titleOrange="Me."
+          subtitle="Engineer, Media Secretary, Co-Founder, and Visual Storyteller."
+        />
+        {body}
       </div>
     </section>
   );

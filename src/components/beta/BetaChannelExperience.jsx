@@ -1,6 +1,9 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import './BetaChannel.css';
 import { BetaNavbar } from './ui/BetaNavbar';
+import { BetaCollapsibleSection } from './ui/BetaCollapsibleSection';
 import { BetaHero } from './sections/BetaHero';
 import { BetaAbout } from './sections/BetaAbout';
 import { BetaSkills } from './sections/BetaSkills';
@@ -13,9 +16,23 @@ import { BetaSocialProof } from './sections/BetaSocialProof';
 import { BetaContact } from './sections/BetaContact';
 import { BetaFooter } from './sections/BetaFooter';
 
+gsap.registerPlugin(ScrollTrigger);
+
 // Floating Docks identical to Default Mode (Mini-Adhy is a dock, NOT a page section)
 const MiniAdhy = lazy(() => import('../MiniAdhy'));
 const NowPlaying = lazy(() => import('../NowPlaying'));
+
+const SECTION_IDS = [
+  'about',
+  'skills',
+  'experience',
+  'works',
+  'process',
+  'timeline',
+  'creative',
+  'recognition',
+  'contact'
+];
 
 export default function BetaChannelExperience() {
   const [isLightMode, setIsLightMode] = useState(() => {
@@ -27,6 +44,10 @@ export default function BetaChannelExperience() {
   });
   const [loadWidgets, setLoadWidgets] = useState(false);
 
+  // Minimal by default: all sections start collapsed and expand on click or nav jump
+  const [openSections, setOpenSections] = useState({});
+  const deckRef = useRef(null);
+
   const handleToggleTheme = () => {
     setIsLightMode((prev) => {
       const next = !prev;
@@ -35,6 +56,37 @@ export default function BetaChannelExperience() {
       } catch {}
       return next;
     });
+  };
+
+  const toggleSection = useCallback((id) => {
+    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
+    setTimeout(() => ScrollTrigger.refresh(), 120);
+  }, []);
+
+  const openAndScrollTo = useCallback((id) => {
+    setOpenSections((prev) => ({ ...prev, [id]: true }));
+    setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      ScrollTrigger.refresh();
+    }, 80);
+  }, []);
+
+  const anyOpen = SECTION_IDS.some((id) => openSections[id]);
+
+  const handleToggleAll = () => {
+    if (anyOpen) {
+      setOpenSections({});
+    } else {
+      const all = {};
+      SECTION_IDS.forEach((id) => {
+        all[id] = true;
+      });
+      setOpenSections(all);
+    }
+    setTimeout(() => ScrollTrigger.refresh(), 150);
   };
 
   useEffect(() => {
@@ -76,47 +128,221 @@ export default function BetaChannelExperience() {
     return () => clearTimeout(timer);
   }, []);
 
+  // GSAP ScrollTrigger Overlapping Card-Stack Animations
+  useEffect(() => {
+    if (!deckRef.current) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      const cards = gsap.utils.toArray('[data-stack-card]');
+      cards.forEach((card) => {
+        gsap.fromTo(
+          card,
+          { y: 42, scale: 0.985, opacity: 0.85 },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.65,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: card,
+              start: 'top 92%',
+              end: 'top 62%',
+              scrub: 0.45
+            }
+          }
+        );
+      });
+    }, deckRef);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
     <div className={`beta-root ${isLightMode ? 'beta-theme-light' : ''}`}>
       {/* Sticky Minimalist Top Navbar */}
-      <BetaNavbar onToggleTheme={handleToggleTheme} isLightMode={isLightMode} />
+      <BetaNavbar
+        onToggleTheme={handleToggleTheme}
+        isLightMode={isLightMode}
+        onSelectSection={openAndScrollTo}
+      />
 
       <main>
-        {/* 00: Hero with Default Mode Content, Portrait Cutout & Ask Mini-Adhy Dock Trigger */}
-        <BetaHero />
+        {/* 00: Hero with Non-Overlapping Portrait & Interactive GSAP Typography */}
+        <BetaHero onOpenSection={openAndScrollTo} />
 
-        {/* 01: About Me (Sanity + Default Bio, Portrait, Stats, Resume) */}
-        <BetaAbout />
+        {/* Minimal Index Bar: Expand / Collapse All */}
+        <div
+          className="beta-container"
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            paddingBottom: '16px',
+            flexWrap: 'wrap',
+            gap: '12px'
+          }}
+        >
+          <span className="beta-mono-dim">
+            09 SECTIONS // CLICK ANY CARD TO EXPAND
+          </span>
+          <button
+            type="button"
+            onClick={handleToggleAll}
+            className="beta-btn beta-btn--outline"
+            style={{ padding: '6px 14px', fontSize: '0.7rem' }}
+          >
+            {anyOpen ? 'COLLAPSE ALL [−]' : 'EXPAND ALL [+]'}
+          </button>
+        </div>
 
-        {/* 02: Skills & Expertise (All Categories + 60+ Advanced Capabilities) */}
-        <BetaSkills />
+        {/* Overlapping Card-Stack Deck */}
+        <div ref={deckRef} className="beta-stack-deck">
+          <BetaCollapsibleSection
+            id="about"
+            index="01"
+            topic="WHO I AM"
+            titleWhite="About"
+            titleOrange="Me."
+            summary="ECE engineer, MBCET Senate Media Secretary, Finance Club Co-Founder, and photographer."
+            variant="surface"
+            zIndex={10}
+            isOpen={!!openSections.about}
+            onToggle={() => toggleSection('about')}
+          >
+            <BetaAbout embedded />
+          </BetaCollapsibleSection>
 
-        {/* 03: Experience & Leadership (Sanity + Logos + Multi-Role Timelines) */}
-        <BetaExperience />
+          <BetaCollapsibleSection
+            id="skills"
+            index="02"
+            topic="WHAT I KNOW"
+            titleWhite="Skills &"
+            titleOrange="Expertise."
+            summary="8 technical disciplines spanning Electronics & IoT, ERP, AI Cognitive Systems, Robotics & Security."
+            variant="ink"
+            zIndex={11}
+            isOpen={!!openSections.skills}
+            onToggle={() => toggleSection('skills')}
+          >
+            <BetaSkills embedded />
+          </BetaCollapsibleSection>
 
-        {/* 04: Featured Projects (All Default Mode + Sanity Works with Category Filter) */}
-        <BetaEngineering />
+          <BetaCollapsibleSection
+            id="experience"
+            index="03"
+            topic="VERIFIED TRAJECTORY"
+            titleWhite="Experience &"
+            titleOrange="Leadership."
+            summary="MBCET Senate, Finance Club, ISTE SC (300+ members), FRAMES & Socius Global Brains."
+            variant="surface"
+            zIndex={12}
+            isOpen={!!openSections.experience}
+            onToggle={() => toggleSection('experience')}
+          >
+            <BetaExperience embedded />
+          </BetaCollapsibleSection>
 
-        {/* 05: Engineering Philosophy & Process (High-Contrast Paper Section) */}
-        <BetaProcess />
+          <BetaCollapsibleSection
+            id="works"
+            index="04"
+            topic="WHAT I'VE BUILT"
+            titleWhite="Featured"
+            titleOrange="Projects."
+            summary="7+ systems across Full-Stack, Electronics/IoT, KiCad-Odoo ERP, Design & Photography."
+            variant="ink"
+            zIndex={13}
+            isOpen={!!openSections.works}
+            onToggle={() => toggleSection('works')}
+          >
+            <BetaEngineering embedded />
+          </BetaCollapsibleSection>
 
-        {/* 06: Journey Timeline (2024 – Present Milestones) */}
-        <BetaTimeline />
+          <BetaCollapsibleSection
+            id="process"
+            index="05"
+            topic="METHODOLOGY"
+            titleWhite="How a project"
+            titleOrange="actually runs."
+            summary="First-principles manifesto and 4-stage execution workflow (Understand, Design, Engineer, Evolve)."
+            variant="paper"
+            zIndex={14}
+            isOpen={!!openSections.process}
+            onToggle={() => toggleSection('process')}
+          >
+            <BetaProcess embedded />
+          </BetaCollapsibleSection>
 
-        {/* 07: Photography & Creative Direction (ImageKit / Local Assets + Lightbox) */}
-        <BetaCreative />
+          <BetaCollapsibleSection
+            id="timeline"
+            index="06"
+            topic="CHRONOLOGY"
+            titleWhite="The"
+            titleOrange="Journey."
+            summary="10+ milestones from 2024 MBCET onboarding and NEXORA 26' to Senate governance."
+            variant="ink"
+            zIndex={15}
+            isOpen={!!openSections.timeline}
+            onToggle={() => toggleSection('timeline')}
+          >
+            <BetaTimeline embedded />
+          </BetaCollapsibleSection>
 
-        {/* 08: Achievements, Trusted By & Testimonials */}
-        <BetaSocialProof />
+          <BetaCollapsibleSection
+            id="creative"
+            index="07"
+            topic="CREATIVE DIRECTION"
+            titleWhite="Photography &"
+            titleOrange="Design."
+            summary="Street, portrait & architectural frames with EXIF metadata and full-screen lightbox."
+            variant="surface"
+            zIndex={16}
+            isOpen={!!openSections.creative}
+            onToggle={() => toggleSection('creative')}
+          >
+            <BetaCreative embedded />
+          </BetaCollapsibleSection>
 
-        {/* 09: Contact & EmailJS Form */}
-        <BetaContact />
+          <BetaCollapsibleSection
+            id="recognition"
+            index="08"
+            topic="RECOGNITION & ENDORSEMENTS"
+            titleWhite="Verified"
+            titleOrange="Impact."
+            summary="Achievements, partner organizations, and testimonials from faculty & mentors."
+            variant="ink"
+            zIndex={17}
+            isOpen={!!openSections.recognition}
+            onToggle={() => toggleSection('recognition')}
+          >
+            <BetaSocialProof embedded />
+          </BetaCollapsibleSection>
+
+          <BetaCollapsibleSection
+            id="contact"
+            index="09"
+            topic="INITIATE CONVERSATION"
+            titleWhite="Let's build something"
+            titleOrange="distinctive."
+            summary="Direct email copy, verified channels, and instant EmailJS inquiry dispatch."
+            variant="surface"
+            zIndex={18}
+            isOpen={!!openSections.contact}
+            onToggle={() => toggleSection('contact')}
+          >
+            <BetaContact embedded />
+          </BetaCollapsibleSection>
+        </div>
       </main>
 
       {/* Swiss Editorial Footer */}
       <BetaFooter />
 
-      {/* Floating Mini-Adhy & Spotify Docks (Same dock behavior as Default Mode) */}
+      {/* Floating Mini-Adhy & Spotify Docks (Swiss-themed via body.mode-beta) */}
       {loadWidgets && (
         <Suspense fallback={null}>
           <NowPlaying />

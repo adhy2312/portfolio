@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { FiArrowRight, FiMessageSquare, FiZap } from 'react-icons/fi';
+import gsap from 'gsap';
 import { useSanityQuery } from '../../../hooks/useSanityQuery';
 import { useSiteMode } from '../../../contexts/SiteModeContext';
 import betaHeroPortrait from '../../../assets/beta-hero-cutout.png';
@@ -17,9 +18,17 @@ function getTimeGreeting(t) {
   }
 }
 
-export function BetaHero() {
+export function BetaHero({ onOpenSection }) {
   const { data: heroData } = useSanityQuery('*[_type == "hero"][0]');
   const { t } = useSiteMode();
+
+  const heroRef = useRef(null);
+  const firstWordRef = useRef(null);
+  const secondWordRef = useRef(null);
+  const portraitRef = useRef(null);
+  const quickFirstX = useRef(null);
+  const quickSecondX = useRef(null);
+  const quickPortraitY = useRef(null);
 
   const name = heroData?.name || 'Adhithya Mohan';
   const nameParts = name.trim().split(' ');
@@ -35,6 +44,53 @@ export function BetaHero() {
     t('hero.bio', 'Building responsive web apps and IoT solutions with modern tech stacks.');
   const techStack = heroData?.techStack || ['React 19', 'Node.js', 'Python', 'ESP32', 'KiCad', 'Sanity CMS'];
 
+  useEffect(() => {
+    if (!heroRef.current) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('.beta-hero-stagger', {
+        y: 34,
+        opacity: 0,
+        duration: 0.85,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform'
+      });
+
+      if (firstWordRef.current && secondWordRef.current) {
+        quickFirstX.current = gsap.quickTo(firstWordRef.current, 'x', { duration: 0.55, ease: 'power3.out' });
+        quickSecondX.current = gsap.quickTo(secondWordRef.current, 'x', { duration: 0.55, ease: 'power3.out' });
+      }
+      if (portraitRef.current) {
+        quickPortraitY.current = gsap.quickTo(portraitRef.current, 'y', { duration: 0.7, ease: 'power3.out' });
+      }
+    }, heroRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  const handleHeroMouseMove = (e) => {
+    if (!heroRef.current || !quickFirstX.current || !quickSecondX.current) return;
+    const rect = heroRef.current.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    quickFirstX.current(nx * 18);
+    quickSecondX.current(nx * -18);
+    if (quickPortraitY.current) {
+      quickPortraitY.current(ny * 14);
+    }
+  };
+
+  const handleHeroMouseLeave = () => {
+    if (quickFirstX.current) quickFirstX.current(0);
+    if (quickSecondX.current) quickSecondX.current(0);
+    if (quickPortraitY.current) quickPortraitY.current(0);
+  };
+
   const handleAskMiniAdhy = () => {
     window.dispatchEvent(
       new CustomEvent('miniadhy:ask', {
@@ -48,12 +104,20 @@ export function BetaHero() {
   return (
     <section
       id="hero"
+      ref={heroRef}
+      onMouseMove={handleHeroMouseMove}
+      onMouseLeave={handleHeroMouseLeave}
       className="beta-section"
-      style={{ paddingTop: 'clamp(36px, 6vw, 72px)', paddingBottom: 'clamp(48px, 7vw, 90px)' }}
+      style={{
+        paddingTop: 'clamp(32px, 5vw, 64px)',
+        paddingBottom: 'clamp(48px, 7vw, 84px)',
+        overflow: 'hidden'
+      }}
     >
       <div className="beta-container">
         {/* Monospace Eyebrow + Live Coordinate Bar */}
         <div
+          className="beta-hero-stagger"
           style={{
             display: 'flex',
             justifyContent: 'space-between',
@@ -73,42 +137,35 @@ export function BetaHero() {
           </div>
         </div>
 
-        {/* Hero Split: Giant Decocode Headline + Portrait Cutout */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: 'var(--space-2xl)',
-            alignItems: 'center',
-            position: 'relative',
-            marginBottom: 'var(--space-2xl)'
-          }}
-        >
-          {/* Architectural Background Arc */}
-          <div
-            style={{
-              position: 'absolute',
-              top: '-40px',
-              right: '-6%',
-              width: 'clamp(280px, 42vw, 560px)',
-              height: 'clamp(280px, 42vw, 560px)',
-              borderRadius: '50%',
-              border: '1px solid var(--beta-surface-border)',
-              pointerEvents: 'none',
-              zIndex: 1
-            }}
-          />
-
-          {/* Left: Giant Editorial Typography */}
+        {/* Non-Overlapping Swiss Hero Grid */}
+        <div className="beta-hero-grid" style={{ marginBottom: 'var(--space-2xl)' }}>
+          {/* Left: Interactive GSAP Editorial Typography */}
           <div style={{ position: 'relative', zIndex: 2 }}>
-            <div style={{ marginBottom: '18px' }}>
+            <div className="beta-hero-stagger" style={{ marginBottom: '18px' }}>
               <span className="beta-tape-badge">NOT A TEMPLATE.</span>
             </div>
 
-            <h1 className="beta-display-hero" style={{ marginBottom: '20px' }}>
-              {firstName}
+            <h1
+              className="beta-display-hero beta-hero-stagger"
+              style={{ marginBottom: '22px', cursor: 'default' }}
+            >
+              <span
+                ref={firstWordRef}
+                style={{ display: 'inline-block', willChange: 'transform' }}
+              >
+                {firstName}
+              </span>
               <br />
-              <span style={{ display: 'inline-flex', alignItems: 'center', width: '100%', gap: '18px' }}>
+              <span
+                ref={secondWordRef}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  width: '100%',
+                  gap: '16px',
+                  willChange: 'transform'
+                }}
+              >
                 <span className="beta-accent-word">{restName}</span>
                 <span
                   style={{
@@ -123,13 +180,14 @@ export function BetaHero() {
             </h1>
 
             <p
+              className="beta-hero-stagger"
               style={{
                 fontFamily: 'var(--font-accent)',
-                fontSize: 'clamp(0.76rem, 1vw, 0.88rem)',
+                fontSize: 'clamp(0.74rem, 0.95vw, 0.86rem)',
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
                 color: 'var(--beta-neon)',
-                margin: '0 0 14px 0',
+                margin: '0 0 12px 0',
                 lineHeight: 1.5
               }}
             >
@@ -137,28 +195,40 @@ export function BetaHero() {
             </p>
 
             <p
+              className="beta-hero-stagger"
               style={{
-                fontSize: 'clamp(1rem, 1.35vw, 1.2rem)',
+                fontSize: 'clamp(0.98rem, 1.25vw, 1.15rem)',
                 color: 'var(--beta-text-dim)',
                 lineHeight: 1.65,
-                maxWidth: '620px',
-                margin: '0 0 28px 0'
+                maxWidth: '580px',
+                margin: '0 0 26px 0'
               }}
             >
               {bio}
             </p>
 
-            {/* Default Mode's 3 Primary CTAs in Swiss Beta Style */}
-            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <a href="#works" className="beta-btn beta-btn--primary">
+            {/* Primary CTAs */}
+            <div
+              className="beta-hero-stagger"
+              style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}
+            >
+              <button
+                type="button"
+                onClick={() => onOpenSection && onOpenSection('works')}
+                className="beta-btn beta-btn--primary"
+              >
                 <span>{t('hero.exploreWorks', 'Explore Selected Works')}</span>
                 <FiArrowRight size={15} />
-              </a>
+              </button>
 
-              <a href="#contact" className="beta-btn beta-btn--outline">
+              <button
+                type="button"
+                onClick={() => onOpenSection && onOpenSection('contact')}
+                className="beta-btn beta-btn--outline"
+              >
                 <FiMessageSquare size={14} />
                 <span>{t('hero.startConvo', 'Start a Conversation')}</span>
-              </a>
+              </button>
 
               <button
                 type="button"
@@ -171,28 +241,30 @@ export function BetaHero() {
             </div>
           </div>
 
-          {/* Right: Real Portrait Cutout in Swiss Architectural Frame */}
+          {/* Right: Bounded Portrait Frame (Never Overlaps Text) */}
           <div
+            className="beta-hero-stagger"
             style={{
               position: 'relative',
               zIndex: 2,
               display: 'flex',
-              justifyContent: 'center'
+              justifyContent: 'center',
+              width: '100%'
             }}
           >
             <div
+              ref={portraitRef}
               style={{
                 position: 'relative',
                 width: '100%',
-                maxWidth: '410px',
+                maxWidth: '380px',
                 aspectRatio: '4 / 5',
-                background: 'radial-gradient(circle at 50% 35%, rgba(230, 81, 0, 0.16) 0%, var(--beta-surface) 68%)',
+                background:
+                  'radial-gradient(circle at 50% 35%, rgba(230, 81, 0, 0.16) 0%, var(--beta-surface) 68%)',
                 border: '1px solid var(--beta-surface-border-strong)',
                 borderRadius: '2px',
                 overflow: 'hidden',
-                display: 'flex',
-                alignItems: 'flex-end',
-                justifyContent: 'center'
+                willChange: 'transform'
               }}
             >
               <img
@@ -206,7 +278,6 @@ export function BetaHero() {
                   display: 'block'
                 }}
               />
-              {/* Bottom gradient fade & index tag */}
               <div
                 style={{
                   position: 'absolute',
@@ -225,7 +296,7 @@ export function BetaHero() {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   fontFamily: 'var(--font-accent)',
-                  fontSize: '0.7rem',
+                  fontSize: '0.68rem',
                   color: '#F1F0E9'
                 }}
               >
@@ -233,69 +304,30 @@ export function BetaHero() {
                   <span className="beta-pulse-dot" />
                   <span>ADHY.TECH // 00</span>
                 </span>
-                <span style={{ color: '#C4FF00' }}>ECE + FULL-STACK + PHOTO</span>
+                <span style={{ color: '#C4FF00' }}>ECE + FULL-STACK</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Stack Credits & Key Stats Bar */}
+        {/* Minimal Stack Credits Bar */}
         <div
+          className="beta-hero-stagger"
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: '20px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '16px',
             borderTop: '1px solid var(--beta-surface-border)',
-            paddingTop: 'var(--space-lg)'
+            paddingTop: '18px',
+            fontFamily: 'var(--font-accent)',
+            fontSize: '0.72rem',
+            color: 'var(--beta-text-dim)'
           }}
         >
-          <div>
-            <div
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(1.8rem, 3vw, 2.5rem)',
-                fontWeight: 700,
-                color: 'var(--beta-orange)'
-              }}
-            >
-              300+
-            </div>
-            <div className="beta-mono-dim">MEMBERS LED (ISTE SC)</div>
-          </div>
-          <div>
-            <div
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(1.8rem, 3vw, 2.5rem)',
-                fontWeight: 700,
-                color: 'var(--beta-text)'
-              }}
-            >
-              10
-            </div>
-            <div className="beta-mono-dim">SPECIALIST AI AGENTS</div>
-          </div>
-          <div>
-            <div
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(1.8rem, 3vw, 2.5rem)',
-                fontWeight: 700,
-                color: 'var(--beta-text)'
-              }}
-            >
-              60+
-            </div>
-            <div className="beta-mono-dim">SYSTEM COMPETENCIES</div>
-          </div>
-          <div>
-            <div className="beta-mono-dim" style={{ color: 'var(--beta-neon)', marginBottom: '6px' }}>
-              CORE STACK
-            </div>
-            <div style={{ fontFamily: 'var(--font-accent)', fontSize: '0.74rem', color: 'var(--beta-text-dim)' }}>
-              {techStack.slice(0, 5).join(' · ')}
-            </div>
-          </div>
+          <span>STACK: {techStack.slice(0, 5).join(' · ')}</span>
+          <span style={{ color: 'var(--beta-orange)' }}>SCROLL OR EXPAND SECTIONS BELOW ↓</span>
         </div>
       </div>
     </section>

@@ -42,7 +42,7 @@ const DEFAULT_BRANDS = [
   { name: 'SOCIUS GLOBAL BRAINS' }
 ];
 
-export function BetaSocialProof() {
+export function BetaSocialProof({ embedded = false }) {
   const { data: sanityAch } = useSanityQuery('*[_type == "achievement"] | order(order asc)');
   const { data: sanityTestimonials } = useSanityQuery('*[_type == "testimonial"] | order(order asc)');
   const { data: sanityBrands } = useSanityQuery('*[_type == "trustedBy"] | order(order asc)');
@@ -62,18 +62,8 @@ export function BetaSocialProof() {
     [sanityBrands]
   );
 
-  return (
-    <section id="recognition" className="beta-section" style={{ background: 'var(--beta-surface)' }}>
-      <div className="beta-container">
-        <BetaSectionHeading
-          index="08"
-          topic="RECOGNITION & ENDORSEMENTS"
-          rule="ACHIEVEMENTS · PARTNERS · TESTIMONIALS"
-          titleWhite="Verified"
-          titleOrange="Impact."
-          subtitle="Institutional roles, partner organizations, and words from faculty mentors and technical leaders."
-        />
-
+  const body = (
+    <>
         {/* Achievements Grid */}
         <div
           style={{
@@ -195,6 +185,23 @@ export function BetaSocialProof() {
             </div>
           ))}
         </div>
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <section id="recognition" className="beta-section" style={{ background: 'var(--beta-surface)' }}>
+      <div className="beta-container">
+        <BetaSectionHeading
+          index="08"
+          topic="RECOGNITION & ENDORSEMENTS"
+          rule="ACHIEVEMENTS · PARTNERS · TESTIMONIALS"
+          titleWhite="Verified"
+          titleOrange="Impact."
+          subtitle="Institutional roles, partner organizations, and words from faculty mentors and technical leaders."
+        />
+        {body}
       </div>
     </section>
   );

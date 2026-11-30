@@ -9,7 +9,7 @@ import photo2 from '../../../assets/photo2.jpg';
 
 const FALLBACK_ASSETS = [photo1, photo2];
 
-export function BetaCreative() {
+export function BetaCreative({ embedded = false }) {
   const [selectedImage, setSelectedImage] = useState(null);
   const [failedImages, setFailedImages] = useState({});
 
@@ -26,18 +26,8 @@ export function BetaCreative() {
     });
   }, []);
 
-  return (
-    <section id="creative" className="beta-section" style={{ background: 'var(--beta-surface)' }}>
-      <div className="beta-container">
-        <BetaSectionHeading
-          index="03"
-          topic="CREATIVE DIRECTION"
-          rule="PHOTOGRAPHY & VISUAL STORYTELLING"
-          titleWhite="Visual clarity,"
-          titleOrange="deliberate observation."
-          subtitle="A photographer's eye anchors every interface. Capturing architectural textures, natural light physics, and authentic moments across Kerala."
-        />
-
+  const body = (
+    <>
         {/* Large Editorial Gallery Grid */}
         <div
           style={{
@@ -214,7 +204,6 @@ export function BetaCreative() {
             <span>@ZOOMOUT_FRAMES [↗]</span>
           </a>
         </div>
-      </div>
 
       {/* Lightbox Modal */}
       {selectedImage && (
@@ -223,6 +212,24 @@ export function BetaCreative() {
           onClose={() => setSelectedImage(null)}
         />
       )}
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <section id="creative" className="beta-section" style={{ background: 'var(--beta-surface)' }}>
+      <div className="beta-container">
+        <BetaSectionHeading
+          index="03"
+          topic="CREATIVE DIRECTION"
+          rule="PHOTOGRAPHY & VISUAL STORYTELLING"
+          titleWhite="Visual clarity,"
+          titleOrange="deliberate observation."
+          subtitle="A photographer's eye anchors every interface. Capturing architectural textures, natural light physics, and authentic moments across Kerala."
+        />
+        {body}
+      </div>
     </section>
   );
 }

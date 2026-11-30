@@ -1,10 +1,9 @@
 import React from 'react';
 import { HOW_A_PROJECT_RUNS } from '../data/betaData';
 
-export function BetaProcess() {
-  return (
-    <section id="process" className="beta-section--paper">
-      <div className="beta-container">
+export function BetaProcess({ embedded = false }) {
+  const body = (
+    <>
         {/* ── MANIFESTO (Inspired by decocode.cz screenshot #3: 'WHAT I THINK') ── */}
         <div style={{ marginBottom: 'clamp(48px, 6vw, 84px)' }}>
           {/* Monospace Eyebrow Bar */}
@@ -214,6 +213,15 @@ export function BetaProcess() {
             ))}
           </div>
         </div>
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <section id="process" className="beta-section--paper">
+      <div className="beta-container">
+        {body}
       </div>
     </section>
   );

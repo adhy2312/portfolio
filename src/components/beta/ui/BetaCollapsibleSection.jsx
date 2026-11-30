@@ -1,0 +1,108 @@
+import React from 'react';
+import { FiPlus, FiMinus } from 'react-icons/fi';
+
+export function BetaCollapsibleSection({
+  id,
+  index,
+  topic,
+  titleWhite,
+  titleOrange,
+  summary,
+  variant = 'ink',
+  zIndex = 10,
+  isOpen,
+  onToggle,
+  children
+}) {
+  const variantClass =
+    variant === 'paper'
+      ? 'beta-stack-card--paper'
+      : variant === 'surface'
+      ? 'beta-stack-card--surface'
+      : '';
+
+  const isPaper = variant === 'paper';
+
+  return (
+    <section
+      id={id}
+      data-stack-card
+      className={`beta-stack-card ${variantClass}`}
+      style={{ zIndex }}
+    >
+      <div className="beta-container">
+        <button
+          type="button"
+          className="beta-collapse-trigger"
+          aria-expanded={isOpen}
+          aria-controls={`${id}-panel`}
+          onClick={onToggle}
+        >
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+              <span
+                className="beta-mono-label"
+                style={{ color: isPaper ? 'var(--beta-orange)' : 'var(--beta-neon)' }}
+              >
+                {index}
+              </span>
+              <span
+                className="beta-mono-dim"
+                style={{ color: isPaper ? 'rgba(16, 18, 16, 0.4)' : undefined }}
+              >
+                /
+              </span>
+              <span
+                className="beta-mono-label"
+                style={{ color: isPaper ? 'var(--beta-paper-ink)' : 'var(--beta-text-dim)' }}
+              >
+                {topic}
+              </span>
+            </div>
+
+            <h2
+              className="beta-display-h2"
+              style={{ color: isPaper ? 'var(--beta-paper-ink)' : 'var(--beta-text)' }}
+            >
+              {titleWhite}{' '}
+              {titleOrange && <span className="beta-accent-word">{titleOrange}</span>}
+            </h2>
+
+            {!isOpen && summary && (
+              <p
+                style={{
+                  margin: '8px 0 0 0',
+                  fontSize: '0.9rem',
+                  color: isPaper ? 'var(--beta-paper-muted)' : 'var(--beta-text-dim)',
+                  maxWidth: '640px'
+                }}
+              >
+                {summary}
+              </p>
+            )}
+          </div>
+
+          <span className="beta-collapse-pill">
+            {isOpen ? <FiMinus size={13} /> : <FiPlus size={13} />}
+            <span>{isOpen ? 'COLLAPSE' : 'EXPAND'}</span>
+          </span>
+        </button>
+
+        {isOpen && (
+          <div
+            id={`${id}-panel`}
+            style={{
+              paddingBottom: 'clamp(40px, 6vw, 72px)',
+              borderTop: isPaper
+                ? '1px solid rgba(16, 18, 16, 0.12)'
+                : '1px solid var(--beta-surface-border)',
+              paddingTop: 'clamp(28px, 4vw, 44px)'
+            }}
+          >
+            {children}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -4,7 +4,7 @@ import { FiMail, FiLinkedin, FiGithub, FiInstagram, FiCopy, FiCheck, FiSend, FiC
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
 import { CREATOR_PROFILE } from '../data/betaData';
 
-export function BetaContact() {
+export function BetaContact({ embedded = false }) {
   const [copied, setCopied] = useState(false);
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -51,26 +51,15 @@ export function BetaContact() {
     }
   };
 
-  return (
-    <section id="contact" className="beta-section">
-      <div className="beta-container">
-        <BetaSectionHeading
-          index="07"
-          topic="INITIATE CONVERSATION"
-          rule="ENGINEERING &amp; CREATIVE COLLABORATION"
-          titleWhite="Let's build something"
-          titleOrange="distinctive."
-          subtitle="Open for engineering roles, research opportunities (ISRO/VSSC), technical advisory, and creative collaborations."
-        />
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: 'var(--space-2xl)',
-            alignItems: 'start'
-          }}
-        >
+  const body = (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+        gap: 'var(--space-2xl)',
+        alignItems: 'start'
+      }}
+    >
           {/* Direct Coordinates */}
           <div>
             <span className="beta-mono-dim" style={{ textTransform: 'uppercase' }}>
@@ -318,6 +307,22 @@ export function BetaContact() {
             )}
           </div>
         </div>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <section id="contact" className="beta-section">
+      <div className="beta-container">
+        <BetaSectionHeading
+          index="07"
+          topic="INITIATE CONVERSATION"
+          rule="ENGINEERING &amp; CREATIVE COLLABORATION"
+          titleWhite="Let's build something"
+          titleOrange="distinctive."
+          subtitle="Open for engineering roles, research opportunities (ISRO/VSSC), technical advisory, and creative collaborations."
+        />
+        {body}
       </div>
     </section>
   );

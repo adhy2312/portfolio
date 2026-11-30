@@ -110,7 +110,7 @@ function resolveOrgLogo(logo) {
   return null;
 }
 
-export function BetaExperience() {
+export function BetaExperience({ embedded = false }) {
   const { data: sanityExp } = useSanityQuery('*[_type == "experience"] | order(order asc)');
 
   const experiences = useMemo(() => {
@@ -118,19 +118,8 @@ export function BetaExperience() {
     return DEFAULT_EXPERIENCES;
   }, [sanityExp]);
 
-  return (
-    <section id="experience" className="beta-section" style={{ background: 'var(--beta-surface)' }}>
-      <div className="beta-container">
-        <BetaSectionHeading
-          index="03"
-          topic="VERIFIED TRAJECTORY"
-          rule="LEADERSHIP, GOVERNANCE & INDUSTRY"
-          titleWhite="Experience &"
-          titleOrange="Leadership."
-          subtitle="From MBCET Senate Media Secretary and Finance Club Co-Founder to leading 300+ engineers at ISTE SC and industry hardware AI."
-        />
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+  const body = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {experiences.map((exp, idx) => {
             const logoUrl = resolveOrgLogo(exp.logo);
             const roles = exp.roles && exp.roles.length > 0
@@ -231,6 +220,22 @@ export function BetaExperience() {
             );
           })}
         </div>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <section id="experience" className="beta-section" style={{ background: 'var(--beta-surface)' }}>
+      <div className="beta-container">
+        <BetaSectionHeading
+          index="03"
+          topic="VERIFIED TRAJECTORY"
+          rule="LEADERSHIP, GOVERNANCE & INDUSTRY"
+          titleWhite="Experience &"
+          titleOrange="Leadership."
+          subtitle="From MBCET Senate Media Secretary and Finance Club Co-Founder to leading 300+ engineers at ISTE SC and industry hardware AI."
+        />
+        {body}
       </div>
     </section>
   );

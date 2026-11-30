@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { FiX, FiGithub, FiExternalLink, FiCheckCircle } from 'react-icons/fi';
+import { FiX, FiGithub, FiExternalLink } from 'react-icons/fi';
 
 export function ProjectModal({ project, onClose }) {
   useEffect(() => {

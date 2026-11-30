@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { FiArrowUpRight, FiMoon, FiSun, FiActivity, FiMenu, FiX } from 'react-icons/fi';
+import { FiMoon, FiSun, FiMenu, FiX } from 'react-icons/fi';
 import { useSiteMode } from '../../../contexts/SiteModeContext';
 
-export function BetaNavbar({ onToggleTheme, isLightMode }) {
+export function BetaNavbar({ onToggleTheme, isLightMode, onSelectSection }) {
   const { setMode } = useSiteMode();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -135,6 +135,12 @@ export function BetaNavbar({ onToggleTheme, isLightMode }) {
             <a
               key={link.label}
               href={link.href}
+              onClick={(e) => {
+                if (onSelectSection && link.href.startsWith('#')) {
+                  e.preventDefault();
+                  onSelectSection(link.href.slice(1));
+                }
+              }}
               style={{
                 fontFamily: 'var(--font-body)',
                 fontSize: '0.78rem',
@@ -245,7 +251,13 @@ export function BetaNavbar({ onToggleTheme, isLightMode }) {
             <a
               key={link.label}
               href={link.href}
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={(e) => {
+                setMobileMenuOpen(false);
+                if (onSelectSection && link.href.startsWith('#')) {
+                  e.preventDefault();
+                  onSelectSection(link.href.slice(1));
+                }
+              }}
               style={{
                 fontFamily: 'var(--font-display)',
                 fontSize: '1.4rem',

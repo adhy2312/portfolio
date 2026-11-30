@@ -128,7 +128,7 @@ const LEARNING_GOALS = [
   { title: 'Cybersecurity', domain: 'Offensive & Defensive Security Systems', tags: ['AppSec', 'Threat Modeling', 'Packet Analysis'] }
 ];
 
-export function BetaSkills() {
+export function BetaSkills({ embedded = false }) {
   const { data: sanitySkills } = useSanityQuery('*[_type == "skill"] | order(order asc)');
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -141,18 +141,8 @@ export function BetaSkills() {
     return CANONICAL_SKILL_CATEGORIES;
   }, [sanitySkills]);
 
-  return (
-    <section id="skills" className="beta-section">
-      <div className="beta-container">
-        <BetaSectionHeading
-          index="02"
-          topic="WHAT I KNOW"
-          rule={`${categories.length} DISCIPLINES // FULL STACK TO SILICON`}
-          titleWhite="Skills &"
-          titleOrange="Expertise."
-          subtitle="Spanning embedded electronics, cognitive AI architectures, full-stack software, ERP automation, and creative direction."
-        />
-
+  const body = (
+    <>
         {/* Tabular Decocode-Style Expandable Discipline Rows */}
         <div
           style={{
@@ -348,6 +338,23 @@ export function BetaSkills() {
             ))}
           </div>
         </div>
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <section id="skills" className="beta-section">
+      <div className="beta-container">
+        <BetaSectionHeading
+          index="02"
+          topic="WHAT I KNOW"
+          rule={`${categories.length} DISCIPLINES // FULL STACK TO SILICON`}
+          titleWhite="Skills &"
+          titleOrange="Expertise."
+          subtitle="Spanning embedded electronics, cognitive AI architectures, full-stack software, ERP automation, and creative direction."
+        />
+        {body}
       </div>
     </section>
   );

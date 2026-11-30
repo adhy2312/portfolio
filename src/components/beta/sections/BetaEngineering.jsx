@@ -134,7 +134,7 @@ const FILTERS = [
   { key: 'photography', label: 'PHOTOGRAPHY' }
 ];
 
-export function BetaEngineering() {
+export function BetaEngineering({ embedded = false }) {
   const { data: sanityProjects } = useSanityQuery('*[_type == "project"] | order(order asc)');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedProject, setSelectedProject] = useState(null);
@@ -164,18 +164,8 @@ export function BetaEngineering() {
     return projects.filter((p) => p.category === selectedCategory);
   }, [projects, selectedCategory]);
 
-  return (
-    <section id="works" className="beta-section">
-      <div className="beta-container">
-        <BetaSectionHeading
-          index="04"
-          topic="WHAT I'VE BUILT"
-          rule={`${projects.length} PROJECTS // NO SHARED TEMPLATE`}
-          titleWhite="Featured"
-          titleOrange="Projects."
-          subtitle="A selection of projects spanning full-stack web applications, embedded hardware prototypes, UI design systems, and creative photography."
-        />
-
+  const body = (
+    <>
         {/* Swiss Filter Tabs */}
         <div
           style={{
@@ -375,11 +365,28 @@ export function BetaEngineering() {
             </div>
           ))}
         </div>
-      </div>
 
       {selectedProject && (
         <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
       )}
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <section id="works" className="beta-section">
+      <div className="beta-container">
+        <BetaSectionHeading
+          index="04"
+          topic="WHAT I'VE BUILT"
+          rule={`${projects.length} PROJECTS // NO SHARED TEMPLATE`}
+          titleWhite="Featured"
+          titleOrange="Projects."
+          subtitle="A selection of projects spanning full-stack web applications, embedded hardware prototypes, UI design systems, and creative photography."
+        />
+        {body}
+      </div>
     </section>
   );
 }

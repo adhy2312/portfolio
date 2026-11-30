@@ -15,7 +15,7 @@ const DEFAULT_MILESTONES = [
   { year: '2026', title: 'Co-Founder, Finance Club MBCET', description: 'Co-founded the Finance Club and serving as Director of External Affairs.', memory: '"Connecting engineering talent with financial literacy & industry."' }
 ];
 
-export function BetaTimeline() {
+export function BetaTimeline({ embedded = false }) {
   const { data: sanityTimeline } = useSanityQuery('*[_type == "timeline"] | order(order asc)');
 
   const items = useMemo(() => {
@@ -23,25 +23,14 @@ export function BetaTimeline() {
     return DEFAULT_MILESTONES;
   }, [sanityTimeline]);
 
-  return (
-    <section id="timeline" className="beta-section">
-      <div className="beta-container">
-        <BetaSectionHeading
-          index="06"
-          topic="CHRONOLOGY"
-          rule={`${items.length} MILESTONES // 2024 – PRESENT`}
-          titleWhite="The"
-          titleOrange="Journey."
-          subtitle="Key engineering, creative, and leadership milestones from first blinking LED to institutional governance."
-        />
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-            gap: '16px'
-          }}
-        >
+  const body = (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+        gap: '16px'
+      }}
+    >
           {items.map((item, idx) => (
             <div
               key={item._id || idx}
@@ -98,6 +87,22 @@ export function BetaTimeline() {
             </div>
           ))}
         </div>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <section id="timeline" className="beta-section">
+      <div className="beta-container">
+        <BetaSectionHeading
+          index="06"
+          topic="CHRONOLOGY"
+          rule={`${items.length} MILESTONES // 2024 – PRESENT`}
+          titleWhite="The"
+          titleOrange="Journey."
+          subtitle="Key engineering, creative, and leadership milestones from first blinking LED to institutional governance."
+        />
+        {body}
       </div>
     </section>
   );
