@@ -316,10 +316,42 @@
 }
 
 .beta-stack-card--paper {
-  background-color: var(--beta-paper);
-  color: var(--beta-paper-ink);
-  border-top: 2px solid var(--beta-orange);
+  background-color: #F1F0E9;
+  color: #101210;
+  border-top: 2px solid #E65100;
 }
+
+.beta-stack-card--paper .beta-display-h2,
+.beta-stack-card--paper .beta-display-h1,
+.beta-stack-card--paper .beta-collapse-pill {
+  color: #101210;
+}
+
+.beta-stack-card--paper .beta-collapse-pill {
+  border-color: rgba(16, 18, 16, 0.26);
+}
+
+/* ── Refined, Minimal Muted Editorial Tints Per Section ── */
+#about.beta-stack-card      { background-color: #141916; border-top-color: rgba(164, 180, 155, 0.22); }
+#skills.beta-stack-card     { background-color: #101210; border-top-color: rgba(196, 255, 0, 0.16); }
+#experience.beta-stack-card { background-color: #181613; border-top-color: rgba(196, 164, 122, 0.22); }
+#works.beta-stack-card      { background-color: #121518; border-top-color: rgba(56, 189, 248, 0.18); }
+#process.beta-stack-card    { background-color: #F1F0E9; color: #101210; }
+#timeline.beta-stack-card   { background-color: #151814; border-top-color: rgba(164, 180, 155, 0.2); }
+#creative.beta-stack-card   { background-color: #121114; border-top-color: rgba(230, 81, 0, 0.25); }
+#recognition.beta-stack-card{ background-color: #171513; border-top-color: rgba(196, 164, 122, 0.22); }
+#contact.beta-stack-card    { background-color: #131715; border-top-color: rgba(196, 255, 0, 0.2); }
+
+/* Soft Light-Mode Muted Tints */
+.beta-theme-light #about.beta-stack-card      { background-color: #EBF0EA; }
+.beta-theme-light #skills.beta-stack-card     { background-color: #F4F3EE; }
+.beta-theme-light #experience.beta-stack-card { background-color: #F0EBE4; }
+.beta-theme-light #works.beta-stack-card      { background-color: #EAEFF2; }
+.beta-theme-light #process.beta-stack-card    { background-color: #F1F0E9; color: #101210; }
+.beta-theme-light #timeline.beta-stack-card   { background-color: #EDF0E8; }
+.beta-theme-light #creative.beta-stack-card   { background-color: #EFECEB; }
+.beta-theme-light #recognition.beta-stack-card{ background-color: #F2EDE6; }
+.beta-theme-light #contact.beta-stack-card    { background-color: #E9EFEA; }
 
 .beta-stack-card + .beta-stack-card {
   margin-top: -12px;

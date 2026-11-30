@@ -18,17 +18,17 @@ export function BetaProcess({ embedded = false }) {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span className="beta-mono-label" style={{ color: 'var(--beta-orange)' }}>
+              <span className="beta-mono-label" style={{ color: '#C94200' }}>
                 03
               </span>
-              <span className="beta-mono-dim" style={{ color: 'rgba(16, 18, 16, 0.4)' }}>
+              <span className="beta-mono-dim" style={{ color: 'rgba(16, 18, 16, 0.45)' }}>
                 /
               </span>
-              <span className="beta-mono-label" style={{ color: 'var(--beta-paper-ink)' }}>
+              <span className="beta-mono-label" style={{ color: '#101210' }}>
                 WHAT I BELIEVE
               </span>
             </div>
-            <span className="beta-mono-dim" style={{ color: 'rgba(16, 18, 16, 0.5)', textTransform: 'uppercase' }}>
+            <span className="beta-mono-dim" style={{ color: '#4A4E4A', textTransform: 'uppercase' }}>
               THE FIRST PRINCIPLE
             </span>
           </div>
@@ -54,7 +54,7 @@ export function BetaProcess({ embedded = false }) {
                   fontSize: '0.8rem',
                   letterSpacing: '0.14em',
                   fontWeight: 700,
-                  color: 'var(--beta-paper-muted)',
+                  color: '#3B403B',
                   textTransform: 'uppercase'
                 }}
               >
@@ -67,19 +67,19 @@ export function BetaProcess({ embedded = false }) {
               <h2
                 className="beta-display-h1"
                 style={{
-                  color: 'var(--beta-paper-ink)',
+                  color: '#101210',
                   margin: '0 0 24px 0',
                   lineHeight: 1.05
                 }}
               >
                 A complex system that cannot explain itself{' '}
-                <span className="beta-accent-word">isn't good engineering.</span>
+                <span className="beta-accent-word" style={{ color: '#C94200' }}>isn't good engineering.</span>
               </h2>
 
               <p
                 style={{
                   fontSize: 'clamp(1rem, 1.4vw, 1.25rem)',
-                  color: 'var(--beta-paper-muted)',
+                  color: '#2E332E',
                   lineHeight: 1.7,
                   maxWidth: '780px',
                   margin: 0
@@ -114,17 +114,17 @@ export function BetaProcess({ embedded = false }) {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span className="beta-mono-label" style={{ color: 'var(--beta-orange)' }}>
+              <span className="beta-mono-label" style={{ color: '#C94200' }}>
                 04
               </span>
-              <span className="beta-mono-dim" style={{ color: 'rgba(16, 18, 16, 0.4)' }}>
+              <span className="beta-mono-dim" style={{ color: 'rgba(16, 18, 16, 0.45)' }}>
                 /
               </span>
-              <span className="beta-mono-label" style={{ color: 'var(--beta-paper-ink)' }}>
+              <span className="beta-mono-label" style={{ color: '#101210' }}>
                 HOW I WORK
               </span>
             </div>
-            <span className="beta-mono-dim" style={{ color: 'rgba(16, 18, 16, 0.5)', textTransform: 'uppercase' }}>
+            <span className="beta-mono-dim" style={{ color: '#4A4E4A', textTransform: 'uppercase' }}>
               FOUR STAGES // ONE RESPONSIBLE ARCHITECT
             </span>
           </div>
@@ -132,9 +132,9 @@ export function BetaProcess({ embedded = false }) {
           {/* Section Headline */}
           <h2
             className="beta-display-h1"
-            style={{ color: 'var(--beta-paper-ink)', marginBottom: 'var(--space-2xl)' }}
+            style={{ color: '#101210', marginBottom: 'var(--space-2xl)' }}
           >
-            How a project <span className="beta-accent-word">actually runs.</span>
+            How a project <span className="beta-accent-word" style={{ color: '#C94200' }}>actually runs.</span>
           </h2>
 
           {/* 4 Swiss Column Cards (Matching decocode.cz screenshot #5) */}
@@ -177,7 +177,7 @@ export function BetaProcess({ embedded = false }) {
                       fontFamily: 'var(--font-accent)',
                       fontSize: '0.74rem',
                       fontWeight: 800,
-                      color: 'var(--beta-orange)',
+                      color: '#C94200',
                       letterSpacing: '0.12em',
                       textTransform: 'uppercase'
                     }}
@@ -190,7 +190,7 @@ export function BetaProcess({ embedded = false }) {
                       fontFamily: 'var(--font-display)',
                       fontSize: '1.75rem',
                       fontWeight: 700,
-                      color: 'var(--beta-paper-ink)',
+                      color: '#101210',
                       margin: '12px 0 16px 0',
                       lineHeight: 1.15
                     }}
@@ -201,7 +201,7 @@ export function BetaProcess({ embedded = false }) {
                   <p
                     style={{
                       fontSize: '0.92rem',
-                      color: 'var(--beta-paper-muted)',
+                      color: '#3B403B',
                       lineHeight: 1.65,
                       margin: 0
                     }}
