@@ -1,15 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import './BetaChannel.css';
 import { BetaNavbar } from './ui/BetaNavbar';
 import { BetaHero } from './sections/BetaHero';
-import { BetaIdentities } from './sections/BetaIdentities';
-import { BetaEngineering } from './sections/BetaEngineering';
-import { BetaCreative } from './sections/BetaCreative';
-import { BetaProcess } from './sections/BetaProcess';
-import { BetaMiniAdhy } from './sections/BetaMiniAdhy';
+import { BetaAbout } from './sections/BetaAbout';
+import { BetaSkills } from './sections/BetaSkills';
 import { BetaExperience } from './sections/BetaExperience';
+import { BetaEngineering } from './sections/BetaEngineering';
+import { BetaProcess } from './sections/BetaProcess';
+import { BetaTimeline } from './sections/BetaTimeline';
+import { BetaCreative } from './sections/BetaCreative';
+import { BetaSocialProof } from './sections/BetaSocialProof';
 import { BetaContact } from './sections/BetaContact';
 import { BetaFooter } from './sections/BetaFooter';
+
+// Floating Docks identical to Default Mode (Mini-Adhy is a dock, NOT a page section)
+const MiniAdhy = lazy(() => import('../MiniAdhy'));
+const NowPlaying = lazy(() => import('../NowPlaying'));
 
 export default function BetaChannelExperience() {
   const [isLightMode, setIsLightMode] = useState(() => {
@@ -19,6 +25,7 @@ export default function BetaChannelExperience() {
       return false;
     }
   });
+  const [loadWidgets, setLoadWidgets] = useState(false);
 
   const handleToggleTheme = () => {
     setIsLightMode((prev) => {
@@ -64,6 +71,9 @@ export default function BetaChannelExperience() {
       `;
       document.head.appendChild(style);
     }
+
+    const timer = setTimeout(() => setLoadWidgets(true), 600);
+    return () => clearTimeout(timer);
   }, []);
 
   return (
@@ -72,33 +82,47 @@ export default function BetaChannelExperience() {
       <BetaNavbar onToggleTheme={handleToggleTheme} isLightMode={isLightMode} />
 
       <main>
-        {/* Hero Section */}
+        {/* 00: Hero with Default Mode Content, Portrait Cutout & Ask Mini-Adhy Dock Trigger */}
         <BetaHero />
 
-        {/* 01: Three Interconnected Identities */}
-        <BetaIdentities />
+        {/* 01: About Me (Sanity + Default Bio, Portrait, Stats, Resume) */}
+        <BetaAbout />
 
-        {/* 02: Selected Engineering Works */}
-        <BetaEngineering />
+        {/* 02: Skills & Expertise (All Categories + 60+ Advanced Capabilities) */}
+        <BetaSkills />
 
-        {/* 03: Creative Direction & Photography */}
-        <BetaCreative />
-
-        {/* 04: How a Project Actually Runs (Process) */}
-        <BetaProcess />
-
-        {/* 05: Mini-Adhy Personal AI Architecture */}
-        <BetaMiniAdhy />
-
-        {/* 06: Verified Leadership & Experience */}
+        {/* 03: Experience & Leadership (Sanity + Logos + Multi-Role Timelines) */}
         <BetaExperience />
 
-        {/* 07: Refined Contact & Inquiries */}
+        {/* 04: Featured Projects (All Default Mode + Sanity Works with Category Filter) */}
+        <BetaEngineering />
+
+        {/* 05: Engineering Philosophy & Process (High-Contrast Paper Section) */}
+        <BetaProcess />
+
+        {/* 06: Journey Timeline (2024 – Present Milestones) */}
+        <BetaTimeline />
+
+        {/* 07: Photography & Creative Direction (ImageKit / Local Assets + Lightbox) */}
+        <BetaCreative />
+
+        {/* 08: Achievements, Trusted By & Testimonials */}
+        <BetaSocialProof />
+
+        {/* 09: Contact & EmailJS Form */}
         <BetaContact />
       </main>
 
       {/* Swiss Editorial Footer */}
       <BetaFooter />
+
+      {/* Floating Mini-Adhy & Spotify Docks (Same dock behavior as Default Mode) */}
+      {loadWidgets && (
+        <Suspense fallback={null}>
+          <NowPlaying />
+          <MiniAdhy />
+        </Suspense>
+      )}
     </div>
   );
 }

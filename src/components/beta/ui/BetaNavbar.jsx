@@ -36,11 +36,11 @@ export function BetaNavbar({ onToggleTheme, isLightMode }) {
   }, []);
 
   const navLinks = [
-    { label: 'WORK', href: '#engineering' },
-    { label: 'CREATIVE', href: '#creative' },
-    { label: 'MINI-ADHY', href: '#mini-adhy' },
-    { label: 'PROCESS', href: '#process' },
+    { label: 'ABOUT', href: '#about' },
+    { label: 'SKILLS', href: '#skills' },
     { label: 'EXPERIENCE', href: '#experience' },
+    { label: 'WORKS', href: '#works' },
+    { label: 'PHOTOGRAPHY', href: '#creative' },
     { label: 'CONTACT', href: '#contact' },
   ];
 

@@ -85,10 +85,10 @@ export function BetaFooter() {
               01 / WORK
             </span>
             <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <li><a href="#engineering" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Mini-Adhy AI</a></li>
-              <li><a href="#engineering" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>ISTE Enterprise Portal</a></li>
-              <li><a href="#engineering" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>KiCad - Odoo Sync</a></li>
-              <li><a href="#engineering" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Lumina Studio IoT</a></li>
+              <li><a href="#works" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>ISTE MBCET Portal</a></li>
+              <li><a href="#works" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Automated Certificate Gen</a></li>
+              <li><a href="#works" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Odoo - KiCad BOM Sync</a></li>
+              <li><a href="#works" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Smart Lighting (IoT)</a></li>
             </ul>
           </div>
 
