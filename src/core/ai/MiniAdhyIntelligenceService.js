@@ -1,0 +1,370 @@
+/**
+ * ════════════════════════════════════════════════════════════════════════
+ *  MINI-ADHY CANONICAL INTELLIGENCE SERVICE
+ * ════════════════════════════════════════════════════════════════════════
+ * Single authoritative execution pipeline shared by Floating Mini-Adhy
+ * and BetaMiniAdhy:
+ *   1. Intent & Complexity Classification (task-based, not length-only)
+ *   2. Dynamic Token Budget Allocation (conservative ~4 chars/token est.)
+ *   3. History Normalization & Continuity Trimming
+ *   4. Scoped Cache Check (never caches emotional/owner/threaded turns)
+ *   5. Provider Cascade: Gemini (Primary) -> Groq -> HuggingFace -> Local
+ *   6. Explicit Response Metadata & Observability
+ */
+
+import { queryGroqLpu, GROQ_MODELS } from './GroqLpuBridge';
+import { queryHuggingFace } from './HuggingFaceBridge';
+import { responseLRUCache } from './PortfolioRagAndCache';
+
+export const PROMPT_POLICY_VERSION = '2.1.0';
+
+/**
+ * Conservative token estimator (~4 chars per token for English/code).
+ * Limitation: approximates subword tokenization without bundling a heavy tokenizer.
+ */
+export function estimateTokens(text = '') {
+  if (!text) return 0;
+  return Math.ceil(String(text).length / 4);
+}
+
+/**
+ * Classify user intent and reasoning requirements based on semantics.
+ */
+export function classifyConversationTask(input = '', history = []) {
+  const text = String(input || '').trim();
+  const lower = text.toLowerCase();
+  const isFollowUp = Array.isArray(history) && history.length > 2;
+
+  if (/\b(stressed|tired|anxious|overwhelmed|sad|frustrated|burnt out|burnout|lonely|worried|exhausted|upset)\b/i.test(lower)) {
+    return {
+      category: 'emotional',
+      temperature: 0.78,
+      maxPromptChars: 3200,
+      maxHistoryTokens: 1500,
+      maxOutputTokens: 750,
+      allowCache: false,
+      reason: 'Emotional awareness & continuity prioritized'
+    };
+  }
+
+  if (/\b(architect|architecture|system design|tradeoff|trade-off|debug|failing|failure|latency|bottleneck|refactor|security|audit|pipeline|distributed|stm32|kicad|pcb|dsp|sdr|simulink|matlab|fastify|supabase|websocket|oauth|token)\b/i.test(lower)) {
+    return {
+      category: 'technical',
+      temperature: 0.62,
+      maxPromptChars: 5200,
+      maxHistoryTokens: 1800,
+      maxOutputTokens: 1400,
+      allowCache: false,
+      reason: 'Deep technical reasoning & full context required'
+    };
+  }
+
+  if (/^(hi|hello|hey|yo|hola|namaste|sup|how are you|what'?s up|thanks|thank you|ok|okay|bye)\b/i.test(lower) && text.length < 40) {
+    return {
+      category: 'casual',
+      temperature: 0.76,
+      maxPromptChars: 1600,
+      maxHistoryTokens: 600,
+      maxOutputTokens: 380,
+      allowCache: !isFollowUp,
+      reason: 'Low-token warm conversational turn'
+    };
+  }
+
+  return {
+    category: isFollowUp ? 'contextual' : 'factual',
+    temperature: 0.7,
+    maxPromptChars: 3600,
+    maxHistoryTokens: 1300,
+    maxOutputTokens: 850,
+    allowCache: !isFollowUp,
+    reason: isFollowUp ? 'Multi-turn follow-up context preserved' : 'Standard portfolio inquiry'
+  };
+}
+
+/**
+ * Trim Gemini-format history to fit within token budget while keeping recent turns intact
+ * and compacting older turns to preserve continuity at minimal token cost.
+ */
+export function trimHistoryToBudget(history = [], maxHistoryTokens = 1400) {
+  if (!Array.isArray(history) || history.length === 0) return [];
+
+  const clean = [];
+  for (const turn of history) {
+    const text = turn?.parts?.[0]?.text;
+    if (!text || typeof text !== 'string' || !text.trim()) continue;
+    const role = turn.role === 'model' ? 'model' : 'user';
+    const prev = clean[clean.length - 1];
+    if (prev && prev.role === role && prev.parts[0].text === text) continue;
+    clean.push({ role, parts: [{ text: text.trim() }] });
+  }
+
+  const kept = [];
+  let used = 0;
+  for (let i = clean.length - 1; i >= 0; i--) {
+    const isRecent = clean.length - 1 - i < 4;
+    const rawText = clean[i].parts[0].text;
+    const text = isRecent || rawText.length <= 160 ? rawText : `${rawText.slice(0, 150).trim()}…`;
+    const cost = estimateTokens(text) + 6;
+    if (kept.length >= 2 && used + cost > maxHistoryTokens) break;
+    kept.unshift({ role: clean[i].role, parts: [{ text }] });
+    used += cost;
+    if (kept.length >= 12) break;
+  }
+
+  // Ensure Gemini history starts with a user turn when non-empty
+  while (kept.length > 1 && kept[0].role !== 'user') {
+    kept.shift();
+  }
+  return kept;
+}
+
+function makeScopedCacheKey({ query, mode, voiceLang, taskCategory, isFreshTurn }) {
+  const scope = `${mode || 'beta'}:${voiceLang || 'en-IN'}:${taskCategory}:${isFreshTurn ? 'fresh' : 'thread'}:v${PROMPT_POLICY_VERSION}`;
+  return responseLRUCache.makeKey(query, scope);
+}
+
+export class MiniAdhyIntelligenceService {
+  constructor() {
+    this.recentTelemetry = [];
+  }
+
+  recordTelemetry(entry) {
+    this.recentTelemetry.unshift(entry);
+    if (this.recentTelemetry.length > 30) {
+      this.recentTelemetry.length = 30;
+    }
+  }
+
+  /**
+   * Unified request execution across Gemini -> Groq -> HuggingFace.
+   * Returns { success, text, provider, model, fallbackUsed, fallbackReason, latencyMs, cacheHit, usage }.
+   */
+  async execute({
+    userInput = '',
+    history = [],
+    systemPrompt = '',
+    activeMode = 'beta',
+    voiceLang = 'en-IN',
+    maxTokensOverride = null,
+    summonedAgents = [],
+    ownerActive = false,
+    skipCache = false,
+    offlineFallbackBuilder = null
+  } = {}) {
+    const startMs = Date.now();
+    const task = classifyConversationTask(userInput, history);
+    const maxOutputTokens = Math.min(2000, Math.max(350, maxTokensOverride || task.maxOutputTokens));
+    const trimmedHistory = trimHistoryToBudget(history, task.maxHistoryTokens || 1300);
+    const boundedPrompt = String(systemPrompt || '').slice(0, task.maxPromptChars || 4000);
+    const inputTokensEst =
+      estimateTokens(boundedPrompt) +
+      trimmedHistory.reduce((acc, t) => acc + estimateTokens(t.parts[0].text), 0);
+
+    const canUseCache =
+      !skipCache &&
+      task.allowCache &&
+      !ownerActive &&
+      (!summonedAgents || summonedAgents.length === 0) &&
+      trimmedHistory.length <= 1;
+
+    const cacheKey = makeScopedCacheKey({
+      query: userInput,
+      mode: activeMode,
+      voiceLang,
+      taskCategory: task.category,
+      isFreshTurn: trimmedHistory.length <= 1
+    });
+
+    if (canUseCache) {
+      const cached = responseLRUCache.get(cacheKey);
+      if (cached) {
+        const meta = {
+          success: true,
+          text: cached,
+          provider: 'cache',
+          model: 'lru-session-cache',
+          fallbackUsed: false,
+          fallbackReason: null,
+          cacheHit: true,
+          latencyMs: Date.now() - startMs,
+          taskCategory: task.category,
+          usage: { inputTokensEst: 0, outputTokensEst: estimateTokens(cached), estimated: true }
+        };
+        this.recordTelemetry(meta);
+        return meta;
+      }
+    }
+
+    let lastFailureReason = null;
+
+    // ── TIER 1: Unified Backend Gateway (/api/gemini with server-side Gemini -> Groq -> HF fallback) ──
+    try {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
+      try {
+        const res = await fetch('/api/gemini', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller ? controller.signal : undefined,
+          body: JSON.stringify({
+            agent: 'MINI_ADHY',
+            model: 'gemini-2.5-flash',
+            system_instruction: { parts: [{ text: boundedPrompt }] },
+            contents: trimmedHistory.length > 0 ? trimmedHistory : [{ role: 'user', parts: [{ text: userInput }] }],
+            generationConfig: {
+              temperature: task.temperature,
+              maxOutputTokens
+            }
+          })
+        });
+
+        if (res && res.ok) {
+          const contentType = res.headers.get('content-type') || '';
+          if (contentType.includes('application/json')) {
+            const data = await res.json();
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text && text.trim()) {
+              if (canUseCache) responseLRUCache.set(cacheKey, text);
+              const meta = {
+                success: true,
+                text,
+                provider: data._provider || 'gemini',
+                model: data._activeModel || 'gemini-2.5-flash',
+                fallbackUsed: Boolean(data._fallbackUsed),
+                fallbackReason: data._fallbackReason || null,
+                cacheHit: false,
+                latencyMs: Date.now() - startMs,
+                taskCategory: task.category,
+                usage: {
+                  inputTokensEst,
+                  outputTokensEst: estimateTokens(text),
+                  estimated: true
+                }
+              };
+              this.recordTelemetry(meta);
+              return meta;
+            }
+          }
+          lastFailureReason = 'GATEWAY_EMPTY_RESPONSE';
+        } else {
+          lastFailureReason = `GATEWAY_HTTP_${res ? res.status : 'ERR'}`;
+        }
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    } catch (err) {
+      lastFailureReason = err?.name === 'AbortError' ? 'GATEWAY_TIMEOUT' : 'GATEWAY_NETWORK_ERROR';
+    }
+
+    // ── TIER 2: Groq LPU Fallback (Preserves Full Prompt & History) ──
+    try {
+      const groqModel = task.category === 'casual' ? GROQ_MODELS.FAST : GROQ_MODELS.PRIMARY;
+      const groqRes = await queryGroqLpu(
+        'MINI_ADHY',
+        userInput,
+        {},
+        {
+          activePrompt: boundedPrompt,
+          history: trimmedHistory,
+          model: groqModel,
+          temperature: task.temperature,
+          max_tokens: maxOutputTokens
+        }
+      );
+
+      if (
+        groqRes &&
+        groqRes.response &&
+        !groqRes.fallbackMode &&
+        !groqRes.response.includes('GROQ LPU]: Real-time neural inference verified')
+      ) {
+        if (canUseCache) responseLRUCache.set(cacheKey, groqRes.response);
+        const meta = {
+          success: true,
+          text: groqRes.response,
+          provider: 'groq',
+          model: groqRes.model || groqModel,
+          fallbackUsed: true,
+          fallbackReason: lastFailureReason,
+          cacheHit: false,
+          latencyMs: Date.now() - startMs,
+          taskCategory: task.category,
+          usage: {
+            inputTokensEst,
+            outputTokensEst: estimateTokens(groqRes.response),
+            estimated: true
+          }
+        };
+        this.recordTelemetry(meta);
+        return meta;
+      }
+      lastFailureReason = `${lastFailureReason || 'GEMINI_FAIL'} -> GROQ_UNAVAILABLE`;
+    } catch {
+      lastFailureReason = `${lastFailureReason || 'GEMINI_FAIL'} -> GROQ_ERROR`;
+    }
+
+    // ── TIER 3: Hugging Face Serverless Fallback ──
+    try {
+      const hfRes = await queryHuggingFace('JARVIS', userInput, {
+        systemPrompt: boundedPrompt,
+        maxTokens: Math.min(maxOutputTokens, 1200)
+      });
+      if (
+        hfRes &&
+        hfRes.success &&
+        hfRes.text &&
+        !hfRes.fallbackMode &&
+        !hfRes.isFallback &&
+        !hfRes.text.includes('[Hugging Face Provider Notice]') &&
+        !hfRes.text.includes('Falling back to local heuristic response')
+      ) {
+        const meta = {
+          success: true,
+          text: hfRes.text,
+          provider: 'huggingface',
+          model: hfRes.model || 'hf-serverless',
+          fallbackUsed: true,
+          fallbackReason: lastFailureReason,
+          cacheHit: false,
+          latencyMs: Date.now() - startMs,
+          taskCategory: task.category,
+          usage: {
+            inputTokensEst,
+            outputTokensEst: estimateTokens(hfRes.text),
+            estimated: true
+          }
+        };
+        this.recordTelemetry(meta);
+        return meta;
+      }
+      lastFailureReason = `${lastFailureReason} -> HF_UNAVAILABLE`;
+    } catch {
+      lastFailureReason = `${lastFailureReason} -> HF_ERROR`;
+    }
+
+    // ── TIER 4: Deterministic Offline Fallback (Explicitly Marked) ──
+    const offlineText =
+      typeof offlineFallbackBuilder === 'function'
+        ? offlineFallbackBuilder(userInput, lastFailureReason)
+        : "I'm currently in offline standby because cloud AI providers are unreachable, though I can still help you navigate Adhithya's projects, ECE work, or contact details.";
+
+    const meta = {
+      success: false,
+      text: offlineText,
+      provider: 'local',
+      model: 'deterministic-offline',
+      fallbackUsed: true,
+      fallbackReason: lastFailureReason || 'ALL_CLOUD_PROVIDERS_EXHAUSTED',
+      cacheHit: false,
+      latencyMs: Date.now() - startMs,
+      taskCategory: task.category,
+      usage: { inputTokensEst: 0, outputTokensEst: estimateTokens(offlineText), estimated: true }
+    };
+    this.recordTelemetry(meta);
+    return meta;
+  }
+}
+
+export const miniAdhyIntelligence = new MiniAdhyIntelligenceService();
+export default miniAdhyIntelligence;

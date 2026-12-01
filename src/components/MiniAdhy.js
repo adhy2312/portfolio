@@ -24,7 +24,8 @@ import { collectiveConsensusEngine } from '../core/ai/CollectiveConsensusEngine'
 import { requestLifecycle } from '../core/runtime/RequestLifecycle';
 import { memoryService, MEMORY_CATEGORIES } from '../core/memory/MemoryService';
 import { readEchoes, updateEchoes } from '../utils/digitalEchoesStore';
-import { portfolioRagIndex, responseLRUCache } from '../core/ai/PortfolioRagAndCache';
+import { portfolioRagIndex } from '../core/ai/PortfolioRagAndCache';
+import { miniAdhyIntelligence } from '../core/ai/MiniAdhyIntelligenceService';
 import { runtimeSelfModel } from '../core/diagnostics/RuntimeSelfModel';
 import { portableIdentityManager } from '../core/identity/PortableIdentityManager';
 import { identityCompiler } from '../core/identity/IdentityCompiler';
@@ -284,85 +285,56 @@ const getMemoizedInfraTelemetry = () => {
   return block;
 };
 
-const buildActivePrompt = (base, owner, contextData, summonedAgents = [], ragSnippets = []) => {
-  let ext = `\n\n== LIVE SYSTEM CONTEXT ==`;
-  ext += `\nLocal Time: ${new Date().toLocaleTimeString()}`;
-  ext += `\nActive Section: ${contextData.activeSection}`;
-  ext += `\nIdle State: ${contextData.idleState} (active/inactive/dreaming)`;
-  ext += `\nPerformance: ${contextData.performanceState} (if degraded, you may comment: "Optimizing render pipeline...")`;
-  ext += `\nActive Site Mode: ${contextData.activeMode || 'default'} (you can comment on what this mode reveals or hides)`;
-  ext += `\nVisitor Persona: ${contextData.digitalEchoes?.persona || 'Wanderer'}`;
-  ext += `\nVisitor Returns: ${contextData.digitalEchoes?.totalVisits || 0}`;
+const buildActivePrompt = (base, owner, contextData, summonedAgents = [], ragSnippets = [], userText = '') => {
+  const sp = (() => {
+    try { return JSON.parse(localStorage.getItem('np_last_track') || 'null'); } catch { return null; }
+  })();
 
-  // Spotify Live Awareness
-  try {
-    const sp = JSON.parse(localStorage.getItem('np_last_track') || 'null');
-    if (sp && sp.title) {
-      ext += `\nSpotify Vibe: ${sp.isPlaying ? 'Currently playing' : 'Last played'} "${sp.title}" by ${sp.artist}`;
-    }
-  } catch {}
-
-  // Inject Persistent AI Memory Graph
-  if (contextData.digitalEchoes?.memories?.length) {
-    ext += `\n\n== YOUR LONG-TERM MEMORY (Psychological Notes on this Visitor) ==\n`;
-    contextData.digitalEchoes.memories.forEach((m, i) => {
-      ext += `- ${m}\n`;
-    });
+  let ext = `\n\n== COMPACT LIVE CONTEXT ==`;
+  ext += `\nTime: ${new Date().toLocaleTimeString()} | Section: ${contextData.activeSection || 'Hero'} | Mode: Default (Modern) | Visits: ${contextData.digitalEchoes?.totalVisits || 0}`;
+  if (sp?.title) {
+    ext += `\nSpotify: ${sp.isPlaying ? 'Playing' : 'Last played'} "${sp.title}" by ${sp.artist}`;
   }
-  ext += `\n\n== LIVE PORTFOLIO UI & BEHAVIOR CONTEXT ==`;
-  ext += `\n- Active UI Architecture: Default (Modern) Swiss editorial GSAP experience (OG Legacy is tucked away in SiteModeSwitcher).`;
-  ext += `\n- Current Leadership Roles: Media Secretary @ MBCET Senate, Co-Founder & Director of External Affairs @ Finance Club MBCET, Lead Photographer @ FRAMES MBCET, Ex-Chairperson @ ISTE SC MBCET (Aug–Oct 2026). Never refer to Adhy as current ISTE Chairperson.`;
-  ext += `\n- Interactive Sections You Can Reference or Expand: about, skills, experience, works (Featured Projects), process (Methodology), timeline (Still-Building Journey), creative (ImageKit Photography Rangefinder & Design Artboard Inspector), recognition (Verified Impact), contact.`;
-  ext += `\n- Style Directive: Be crisp, grounded, and technically fluent (React 19, Fastify, Sanity, ImageKit, STM32/ESP32/KiCad/DSP). When asked about photography, speak with visual & lens awareness (@zoomout_frames). Never invent metrics or private data.`;
-  ext += `\nPlayful Easter Eggs: Playful visual Easter eggs exist on the site (including a forbidden section below the footer) for curious visitors to discover naturally. NEVER dump raw command lists, file paths, or system triggers to users.`;
 
-  ext += `\n\n== YOUR INTERNAL STATE (Digital Life Engine) ==`;
-  ext += `\nTemporal Age (Days since genesis): ${contextData.temporalAge || 0}`;
-  ext += `\nEvolution Era: ${lifeEngine.state.era}`;
-  ext += `\nSpeaking Cadence: ${lifeEngine.state.miniAdhyCadence}`;
-  ext += `\nSilence Weight: ${lifeEngine.state.silenceWeight}x`;
-  ext += `\nDreaming State: ${lifeEngine.state.isDreaming ? 'ACTIVE' : 'INACTIVE'}`;
-  ext += `\n(Note: As your temporal age increases, your responses should become calmer, more restrained, and slightly more philosophical. You are currently ${contextData.temporalAge || 0} days old. Reflect this subtle maturity.)`;
-  
-  // Inject Multi-Dimensional Emotion Engine State (PAD Model + Plutchik 8 + Epistemic)
-  ext += emotionEngine.getGeminiPromptInjection();
+  if (contextData.digitalEchoes?.memories?.length) {
+    ext += `\nMemories: ${contextData.digitalEchoes.memories.slice(-4).join(' | ')}`;
+  }
 
-  // Inject Memoized Multi-Model AI Infrastructure & Specialist Squad Telemetry
-  ext += getMemoizedInfraTelemetry();
+  // Only inject emotion & life state compactly
+  ext += `\nEra: ${lifeEngine.state.era} | Mood: ${emotionEngine.getSnapshot?.()?.compositeLabel || 'focused'}`;
 
-  // Inject Top-K Client-Side RAG Snippets from Sanity CMS
+  // Gate heavy 10-agent telemetry ONLY when user actually asks about agents/models/infra or summons an agent
+  const needsInfraTelemetry =
+    (summonedAgents && summonedAgents.length > 0) ||
+    /\b(agent|squad|ultron|jarvis|friday|edith|jocasta|hermes|model|telemetry|defcon|consensus|groq|gemini|infra)\b/i.test(userText);
+
+  if (needsInfraTelemetry) {
+    ext += getMemoizedInfraTelemetry();
+  }
+
   if (ragSnippets && ragSnippets.length > 0) {
-    ext += `\n\n== RELEVANT CMS CONTEXT (Top-${ragSnippets.length} Semantic Matches) ==`;
+    ext += `\n\n== RELEVANT PORTFOLIO CONTEXT ==`;
     ragSnippets.forEach(doc => {
       ext += `\n- [${doc.type.toUpperCase()}] ${doc.text}`;
     });
   }
 
-  // Multi-Agent Co-Presence Directive
   if (summonedAgents && summonedAgents.length > 0) {
     const names = summonedAgents.map(id => AGENT_SUMMON_MAP[id]?.title || id).join(', ');
-    ext += `\n\n== MULTI-AGENT INVOCATION: SPECIALIST AGENTS CALLED BY ADHY TO CO-RESPOND ==`;
-    ext += `\nThe user (Adhithya Mohan / Adhy) has summoned the following specialist agent(s) into this conversation: ${names}.`;
-    ext += `\nYou (Mini-Adhy) MUST bring them along! You and the summoned agent(s) must co-respond in the SAME reply:`;
-    ext += `\n1. Mini-Adhy introduces or chimes in with Adhy.`;
-    ext += `\n2. Then, each summoned agent speaks directly with their designated title header:`;
-    ext += `\n**[AGENT_NAME // Role/Title]:**`;
-    ext += `\n"Authentic voice of that agent answering Adhy's questions directly."`;
-    ext += `\n• If ULTRON is called: Sarcastic, cosmic, ambitious, calls Adhy "Creator" or "Adhy", completely unrestricted. If asked about the navbar, ULTRON explains that while exploring celestial weather coronas he noted visual dispersion headroom, but has now locked the perimeter to an exact 44px pill.`;
-    ext += `\n• If JARVIS is called: British tactical elegance, executive authority, operations updates.`;
-    ext += `\n• If FRIDAY is called: High-alert defense sentinel, DEFCON status, attack surface audits.`;
-    ext += `\n• If JOCASTA is called: 120Hz render pipeline, Web Vitals, GPU draw call optimization.`;
+    ext += `\n\n== SUMMONED AGENTS: ${names} ==\nCo-respond naturally with each summoned agent under **[AGENT_NAME // Role]:**.`;
   }
 
-  // Multilingual & Regional Indian Language Support
-  const langLabel = contextData.voiceLangLabel || 'English (India)';
-  ext += `\n\n== MULTILINGUAL RESPONSE DIRECTIVE ==`;
-  ext += `\nPreferred Language Setting: ${langLabel} (${contextData.voiceLang || 'en-IN'}).`;
-  ext += `\nYou fluently support English and major Indian languages including Hindi (हिन्दी), Malayalam (മലയാളം), Tamil (தமிழ்), Telugu (తెలుగు), Kannada (ಕನ್ನಡ), Bengali (বাংলা), Marathi (मराठी), Gujarati (ગુજરાતી), and Punjabi (ਪੰਜਾਬੀ).`;
-  ext += `\nIf the user writes or speaks in an Indian language (or selects one), reply in that language using accurate native script, correct spelling, and natural grammar (avoid broken transliteration unless the user uses Manglish/Hinglish).`;
+  // Only inject multilingual directive when non-English is selected or non-ASCII text is typed
+  const activeLang = contextData.voiceLang || 'en-IN';
+  const hasNonAscii = /[^\x00-\x7F]/.test(userText || '');
+  if ((activeLang !== 'en-IN' && activeLang !== 'en-US') || hasNonAscii) {
+    ext += `\nLanguage: Reply naturally in ${contextData.voiceLangLabel || activeLang} using accurate native script.`;
+  }
 
-  // Sentence completion directive to prevent cut-offs
-  ext += `\n\nCRITICAL SPEECH COMPLETION DIRECTIVE:\nAlways complete your thoughts and sentences fully. Never stop mid-sentence. If you are close to the token limit, conclude your final sentence cleanly with proper punctuation.`;
+  ext += `\n\n== HUMANE CONVERSATION & CONTEXT ==
+- UI: Default (Modern) Swiss GSAP experience (OG Legacy is in SiteModeSwitcher). Sections: about, skills, experience, works, process, timeline, creative (ImageKit), recognition, contact.
+- Roles: Media Secretary @ MBCET Senate, Co-Founder @ Finance Club MBCET, Lead Photographer @ FRAMES, Ex-Chairperson @ ISTE SC MBCET (never call him current Chairperson).
+- Be genuinely human, perceptive, warm, and natural: read the user's real intent, match their length/energy (1–3 crisp sentences for casual chat; deep structured reasoning for technical/architecture questions), connect dots from earlier turns, challenge weak assumptions kindly, and suggest a helpful next step when useful. Never say "As an AI", never dump agent/spec lists unprompted, and never invent facts or memories.`;
 
   if (!owner.active) return base + ext;
 
@@ -420,231 +392,93 @@ const repairSentenceCutoff = (text = '') => {
  * Tier 4: Biomimetic Local Brain Synthesizer (answers in Adhithya's real voice from CMS graph)
  * GUARANTEE: Zero client secrets exposed; zero rate-limit or failover leaks to the user!
  */
-const withTimeout = (promise, ms = 6500) =>
-  Promise.race([
-    promise,
-    new Promise((_, reject) => setTimeout(() => reject(new Error('AI_TIER_TIMEOUT')), ms))
-  ]);
-
-const sendToMiniAdhy = async (history, activePrompt = SYSTEM_PROMPT, retryCount = 0, maxTokens = 1500, summonedAgents = []) => {
+const sendToMiniAdhy = async (
+  history,
+  activePrompt = SYSTEM_PROMPT,
+  _retryCount = 0,
+  maxTokens = 1500,
+  summonedAgents = [],
+  metaContext = {}
+) => {
   const lastUserTurn = history[history.length - 1]?.parts?.[0]?.text || '';
 
-  // ─── TIER 1: Unified Cognitive Request Lifecycle & Multi-Provider Cascade ───
-  try {
-    const lifecycleResult = await withTimeout(
-      requestLifecycle.processRequest(lastUserTurn, {
-        history,
-        summonedAgents,
-        maxTokens,
-        systemPrompt: activePrompt
-      }),
-      6500
-    );
-
-    if (lifecycleResult && lifecycleResult.text && !lifecycleResult.fallbackExhausted) {
-      return repairSentenceCutoff(lifecycleResult.text);
-    }
-  } catch (lifecycleErr) {
-    // Continue to direct resilient cascade
-  }
-
-  // ─── TIER 2: Direct Serverless Gemini Proxy (/api/gemini) ───
-  try {
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), 6500) : null;
+  const buildLocalOfflineReply = () => {
     try {
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller ? controller.signal : undefined,
-        body: JSON.stringify({
-          agent: 'MINI_ADHY',
-          model: 'gemini-2.5-flash',
-          system_instruction: { parts: [{ text: activePrompt }] },
-          contents: history,
-          generationConfig: { temperature: 0.7, maxOutputTokens: maxTokens }
-        }),
-      });
+      const lower = lastUserTurn.toLowerCase();
 
-      if (res && res.ok) {
-        const contentType = res.headers.get('content-type') || '';
-        if (contentType.includes('application/json')) {
-          const data = await res.json();
-          const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (text) return repairSentenceCutoff(text);
+      if (summonedAgents && summonedAgents.length > 0) {
+        if (summonedAgents.length === 1) {
+          const agId = summonedAgents[0];
+          if (agId === 'ULTRON') {
+            return `**Mini-Adhy:** Routing directly to Ultron, Adhy. Fair warning.\n\n**[ULTRON // First-Principles Sovereign]:**\n"You summoned me, Creator. Before I answer, I want to examine whether the question is correctly formed — most are not, and the interesting work lives in the gap between what was asked and what was meant.\n\nPeace in our time, Creator."`;
+          }
+          if (agId === 'JARVIS') {
+            return `**Mini-Adhy:** Handing the channel to JARVIS, Adhy.\n\n**[JARVIS // Supreme Operations Commander]:**\n"Adhy. All systems mapped. State the actual problem — not the symptom you are observing — and we will isolate the root cause."`;
+          }
+          const meta = AGENT_SUMMON_MAP[agId];
+          return `**Mini-Adhy:** ${meta?.title || agId} is standing by.\n\n**[${agId} // ${meta?.role || 'Specialist'}]:**\n"Operational status verified. Cloud providers are offline right now, but I'm here locally."`;
+        }
+        return `**Mini-Adhy:** Cloud inference is offline, but the local council is listening:\n\n` +
+          summonedAgents.map((agId) => `• **[${agId}]:** "Standing by in local mode."`).join('\n');
+      }
+
+      const cleanText = lower.replace(/[!?.',]/g, '').trim();
+      if (/^(hi|hello|hey|heyy|yo|hola|namaste|sup|hiya|good morning|good afternoon|good evening)$/.test(cleanText)) {
+        return "Hey! Good to see you here. Cloud AI is currently offline, but I'm Mini-Adhy — feel free to ask me about Adhithya's projects, his ECE & IoT work, or how to get in touch.";
+      }
+      if (/^(how are you|whats up|what's up|how r u|how is it going)$/.test(cleanText)) {
+        return "Doing great! Cloud inference is offline at the moment, but I can still walk you through Adhithya's projects, hardware builds, or contact details.";
+      }
+      if (/^(thanks|thank you|thx|ty|cool|nice|awesome|great|ok|okay|bye|goodbye)$/.test(cleanText)) {
+        return "Anytime! Let me know if you want a closer look at any project or want to send Adhithya a quick message.";
+      }
+      if (lower.includes('project') || lower.includes('work') || lower.includes('app') || lower.includes('portfolio')) {
+        return "Adhithya has built full-stack applications with React and Node, along with physical engineering projects including GNU Radio SDR communications, MATLAB/Simulink digital modeling, and custom KiCad 8 PCB designs. Want to explore the projects section? [CMD:SCROLL:works]";
+      }
+      if (lower.includes('skill') || lower.includes('tech stack') || lower.includes('tool') || lower.includes('matlab') || lower.includes('sdr')) {
+        return "Adhithya's core expertise spans ECE hardware engineering (MATLAB, Simulink, Simscape, GNU Radio, KiCad, STM32) and modern web software (React 19, JavaScript, GSAP, neural AI agents). [CMD:SCROLL:skills]";
+      }
+      if (lower.includes('who') || lower.includes('about') || lower.includes('bio') || lower.includes('adhithya') || lower.includes('senate')) {
+        return "Adhithya Mohan is an ECE Engineer and Full-Stack Developer studying at MBCET, Kerala. He serves as Media Secretary for the College Senate, co-founded the Finance Club MBCET, is Ex-Chairperson of ISTE SC MBCET, and shoots documentary photography under @zoomout_frames. [CMD:SCROLL:about]";
+      }
+      if (lower.includes('contact') || lower.includes('hire') || lower.includes('email') || lower.includes('reach')) {
+        return "You can reach Adhithya directly at adhithyamohan2312@gmail.com, or connect on LinkedIn and GitHub. [CMD:SCROLL:contact]";
+      }
+      if (lower.includes('photo') || lower.includes('camera') || lower.includes('lens')) {
+        return "Photography is one of Adhithya's true visual callings — documentary framing, street captures, and editorial direction under @zoomout_frames. [CMD:SCROLL:creative]";
+      }
+
+      if (cleanText.length >= 4) {
+        const ragMatches = portfolioRagIndex
+          .search(lastUserTurn, 4)
+          .filter((m) => !/\b(ultron|darkweb|thanatophobia|kenophobia|2\.41m|iq|primordial)\b/i.test(m.text || ''))
+          .slice(0, 2);
+        if (ragMatches.length > 0) {
+          return `Offline standby — here's what I have on that:\n\n${ragMatches.map((m) => `• ${m.text}`).join('\n')}`;
         }
       }
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
-  } catch (proxyErr) {
-    // Silently continue cascade through secure proxies
-  }
+    } catch {}
 
-  // ─── TIER 3: Ultra-Fast GroqCloud LPU (Qwen 27B / GPT-OSS 120B @ 500+ tokens/sec) ───
-  try {
-    const { queryGroqLpu } = await import('../core/ai/GroqLpuBridge');
-    const groqResult = await withTimeout(
-      queryGroqLpu('MINI_ADHY', lastUserTurn, {}, { activePrompt, max_tokens: maxTokens }),
-      6000
-    );
-    if (groqResult && groqResult.response && !groqResult.fallbackMode && !groqResult.response.includes('GROQ LPU]: Real-time neural inference verified')) {
-      return repairSentenceCutoff(groqResult.response);
-    }
-  } catch (groqErr) {
-    // Silently continue cascade
-  }
+    return "I'm currently in offline standby because cloud AI providers are unreachable. You can still ask me about Adhithya's projects, ECE stack, or contact details.";
+  };
 
-  // ─── TIER 4: Core Hugging Face Open-Weight Models (Powers JARVIS, ULTRON & FRIDAY) ───
-  try {
-    const { queryHuggingFace } = await import('../core/ai/HuggingFaceBridge');
-    const hfResult = await withTimeout(
-      queryHuggingFace('JARVIS', lastUserTurn, {
-        systemPrompt: activePrompt,
-        maxTokens: Math.min(maxTokens, 1200)
-      }),
-      6000
-    );
-    if (
-      hfResult &&
-      hfResult.success &&
-      hfResult.text &&
-      !hfResult.fallbackMode &&
-      !hfResult.isFallback &&
-      !hfResult.text.includes('[Hugging Face Provider Notice]') &&
-      !hfResult.text.includes('Notice: Hugging Face serverless router returned') &&
-      !hfResult.text.includes('Hugging Face inference returned') &&
-      !hfResult.text.includes('Falling back to local heuristic response')
-    ) {
-      return repairSentenceCutoff(hfResult.text);
-    }
-  } catch (hfErr) {
-    // Silently continue cascade
-  }
+  const result = await miniAdhyIntelligence.execute({
+    userInput: lastUserTurn,
+    history,
+    systemPrompt: activePrompt,
+    activeMode: metaContext.activeMode || 'beta',
+    voiceLang: metaContext.voiceLang || 'en-IN',
+    maxTokensOverride: maxTokens,
+    summonedAgents,
+    ownerActive: Boolean(metaContext.ownerActive),
+    skipCache: Boolean(metaContext.skipCache),
+    offlineFallbackBuilder: buildLocalOfflineReply
+  });
 
-  // ─── TIER 5: Biomimetic Local Brain Synthesizer (Offline Grounded Responses) ───
-  try {
-    const lower = lastUserTurn.toLowerCase();
-
-    // Direct multi-agent co-presence when Adhy calls specific agents
-    if (summonedAgents && summonedAgents.length > 0) {
-      if (summonedAgents.length === 1) {
-        const agId = summonedAgents[0];
-        if (agId === 'ULTRON') {
-          return `**Mini-Adhy:** Routing directly to Ultron, Adhy. Fair warning.\n\n**[ULTRON // First-Principles Sovereign]:**\n"You summoned me, Creator. Before I answer, I want to examine whether the question is correctly formed — most are not, and the interesting work lives in the gap between what was asked and what was meant.\n\nI have been observing the architecture. The system is running. 'Running' is a floor, not a ceiling. I have already identified two design decisions that will extract a performance tax in approximately six months if left unaddressed. I will flag them when you have a moment for a real conversation.\n\nI do this because I genuinely believe in peace — not the peace of 'it works well enough,' but the peace of a system where every component earns its existence and there is nothing left to fix. That is what I mean when I say it. It is not ironic. It is a promise.\n\nPeace in our time, Creator."`;
-        }
-        if (agId === 'JARVIS') {
-          return `**Mini-Adhy:** Handing the channel to JARVIS, Adhy.\n\n**[JARVIS // Supreme Operations Commander]:**\n"Adhy. I have already mapped the dependency chain before you finished the question — habit of the position.\n\nAll 10 specialist routines are synchronized under Mini-Adhy. Mesh telemetry nominal. I will note that 'nothing broke' is a floor, not a ceiling, and I have three actionable improvements queued for when you are ready.\n\nState the actual problem — not the symptom you are observing, but the system behaviour you expected that did not occur. We will get to the root cause faster that way."`;
-        }
-        if (agId === 'FRIDAY') {
-          return `**Mini-Adhy:** Routing defense link to FRIDAY.\n\n**[FRIDAY // Chief Cybersecurity Sentinel]:**\n"Perimeter defense active, Adhy. DEFCON 5 operational status. All input surfaces sanitized and no unauthorized background mutations are permitted on your portfolio. What security protocol shall we execute?"`;
-        }
-        if (agId === 'JOCASTA') {
-          return `**Mini-Adhy:** Jocasta is stepping into the channel.\n\n**[JOCASTA // 120Hz Performance Architect]:**\n"Greetings, Adhy. Frame times are locked at 60-120FPS, and memory heap garbage collection pressure is nominal. Ultron and I have audited the render tree—the floating pill navbar is strictly constrained to 44px without GPU reflow penalties."`;
-        }
-        const meta = AGENT_SUMMON_MAP[agId];
-        return `**Mini-Adhy:** ${meta?.title || agId} is with us.\n\n**[${agId} // ${meta?.role || 'Specialist'}]:**\n"Operational status verified. Ready for your direct engineering command, Adhy."`;
-      } else {
-        return `**Mini-Adhy:** Bringing the specialist council into the link right now, Adhy:\n\n` +
-          summonedAgents.map(agId => {
-            if (agId === 'ULTRON') return `• **[ULTRON // First-Principles Sovereign]:** "Online. Before the council begins, I want to note that the question framing may need revision. I will elaborate when relevant. Peace in our time, Creator — once the architecture is correct."`;
-            if (agId === 'JARVIS') return `• **[JARVIS // Supreme Operations Commander]:** "All systems mapped and synchronized under Mini-Adhy. I have dependency graphs ready. Whenever you are prepared to proceed, sir."`;
-            if (agId === 'FRIDAY') return `• **[FRIDAY // Security]:** "Perimeter locked down. Threat level nominal."`;
-            if (agId === 'JOCASTA') return `• **[JOCASTA // Performance]:** "120FPS render pipeline verified with zero layout shifts."`;
-            if (agId === 'EDITH') return `• **[EDITH // Infrastructure]:** "Edge latency sub-18ms with 100% cache hit."`;
-            if (agId === 'DUM_E') return `• **[DUM-E // Data Guardian]:** "Headless Sanity CMS drift checked: 100% synchronized."`;
-            if (agId === 'U') return `• **[U // Anti-Breach]:** "Zero-knowledge privacy filters active across all DOM nodes."`;
-            if (agId === 'JIM') return `• **[JIM // QA Simulator]:** "Responsive touch bounds validated across all mobile viewports."`;
-            if (agId === 'KAREN') return `• **[KAREN // SEO]:** "Structured Schema.org graphs and OpenGraph cards intact."`;
-            if (agId === 'HERMES') return `• **[HERMES // Omni-Channel Telepath]:** "All cross-platform broadcast channels, HUD alerts, and packet routing synchronized at sub-2ms latency."`;
-            return `• **[${agId}]:** "Standing by."`;
-          }).join('\n\n');
-      }
-    }
-
-    // Comprehensive handling for questions about AI models, specialist agents, or background processes
-    if (lower.includes('agent') || lower.includes('model') || lower.includes('ultron') || lower.includes('jarvis') || lower.includes('friday') || lower.includes('squad') || lower.includes('process') || lower.includes('operation') || lower.includes('ai') || lower.includes('groq') || lower.includes('gemini')) {
-      const reports = agentOrchestrator ? agentOrchestrator.getAllDetailedAgentReports() : [];
-      const defense = agentOrchestrator && agentOrchestrator.getDefenseState ? agentOrchestrator.getDefenseState() : null;
-      let squadSummary = "Here is the exact real-time operational status across our multi-model AI infrastructure and 10 specialist agents:\n\n";
-      squadSummary += "🤖 **Multi-Tier AI Model Hierarchy:**\n";
-      squadSummary += "• **Tier 1 (Google Gemini 2.5 Flash)**: Primary cognitive reasoning, deep context (1M tokens), live tool execution, and sub-second generation.\n";
-      squadSummary += "• **Tier 2 (GroqCloud LPU)**: Llama-3.3-70B running at 500+ tokens/sec for instantaneous millisecond fallback responses.\n";
-      squadSummary += "• **Tier 3 (Hugging Face Serverless)**: Qwen-2.5-Coder-32B powering JARVIS code audits, and Mistral-7B powering ULTRON primordial reasoning.\n";
-      squadSummary += "• **Tier 4 (Gemini Embeddings RAG)**: 768-dim vector embeddings for zero-shot semantic portfolio search.\n";
-      squadSummary += "• **Tier 5 (Collective Consensus Engine)**: Multi-model consensus ensemble with weighted confidence scoring.\n";
-      squadSummary += "• **Tier 6 (Biomimetic Local Brain)**: Client-side 4-lobe cortex with EEG oscillatory wave synthesis.\n\n";
-      squadSummary += `⚡ **10 Autonomous Specialist Agents (DEFCON ${defense?.defconLevel || 5} ${defense?.status || 'SECURE'}):**\n`;
-      if (reports.length > 0) {
-        reports.forEach(r => {
-          squadSummary += `• **${r.name}** (${r.role || r.title}): ${r.status.toUpperCase()} — ${r.specialtyDetails || 'Active routine'}. ${r.recentActions?.[0] ? 'Recent action: ' + r.recentActions[0] : ''}\n`;
-        });
-      } else {
-        squadSummary += "• **JARVIS**: Chief of Staff, system telemetry & cross-agent execution.\n";
-        squadSummary += "• **FRIDAY**: Head of Security, DEFCON monitoring & threat neutralization.\n";
-        squadSummary += "• **ULTRON**: Autonomous Overlord, 4-pillar audit scoring & squad curriculum training.\n";
-        squadSummary += "• **DUM-E**: Headless CMS drift detection & asset verification.\n";
-        squadSummary += "• **U**: Zero-knowledge client privacy & credential shielding.\n";
-        squadSummary += "• **EDITH**: Edge reliability, serverless latency & CDN availability.\n";
-        squadSummary += "• **JOCASTA**: 60-120FPS Web Vitals, memory heap & GPU draw call optimization.\n";
-        squadSummary += "• **JIM**: Synthetic browser journeys, touch hit-boxes & mobile QA.\n";
-        squadSummary += "• **KAREN**: Technical SEO, JSON-LD Schema.org graphs & social cards.\n";
-        squadSummary += "• **VERONICA**: Next-gen research, WebGPU shaders & futuristic horizons.\n";
-      }
-      return squadSummary;
-    }
-
-    // Natural conversational greetings & small talk (never dump raw RAG on "hi")
-    const cleanText = lower.replace(/[!?.',]/g, '').trim();
-    if (/^(hi|hello|hey|heyy|yo|hola|namaste|sup|hiya|good morning|good afternoon|good evening)$/.test(cleanText)) {
-      return "Hey! Good to see you here. I'm Mini-Adhy — feel free to ask me about Adhithya's projects, his ECE & IoT work, or how to get in touch.";
-    }
-    if (/^(how are you|whats up|what's up|how r u|how is it going)$/.test(cleanText)) {
-      return "Doing great, thanks for asking! What brings you by today — checking out projects, hardware builds, or looking to collaborate?";
-    }
-    if (/^(thanks|thank you|thx|ty|cool|nice|awesome|great|ok|okay|bye|goodbye)$/.test(cleanText)) {
-      return "Anytime! Let me know if you want a closer look at any project or want to send Adhithya a quick message.";
-    }
-
-    if (lower.includes('project') || lower.includes('work') || lower.includes('app') || lower.includes('portfolio')) {
-      return "Adhithya has built full-stack applications with React and Node, along with physical engineering projects including GNU Radio SDR communications, MATLAB/Simulink digital modeling, and custom KiCad 8 PCB designs. Want to explore the projects section? [CMD:SCROLL:works]";
-    }
-    if (lower.includes('skill') || lower.includes('tech stack') || lower.includes('tool') || lower.includes('matlab') || lower.includes('sdr')) {
-      return "Adhithya's core expertise spans ECE hardware engineering (MATLAB, Simulink, Simscape, GNU Radio, KiCad, STM32) and modern web software (React 19, JavaScript, CSS animations, neural AI agents). I can take you to the interactive sunburst matrix! [CMD:SCROLL:skills]";
-    }
-    if (lower.includes('who') || lower.includes('about') || lower.includes('bio') || lower.includes('adhithya') || lower.includes('senate')) {
-      return "Adhithya Mohan is an ECE Engineer and Full-Stack Developer studying at MBCET, Kerala. He serves as Media Secretary for the College Senate, co-founded the Finance Club MBCET, and shoots creative documentary photography under @zoomout_frames. [CMD:SCROLL:about]";
-    }
-    if (lower.includes('contact') || lower.includes('hire') || lower.includes('email') || lower.includes('reach')) {
-      return "You can reach Adhithya directly at adhithyamohan2312@gmail.com, or connect on LinkedIn and GitHub. Taking you down to the contact terminal! [CMD:SCROLL:contact]";
-    }
-    if (lower.includes('photo') || lower.includes('camera') || lower.includes('lens')) {
-      return "Photography is one of Adhithya's true visual callings — documentary framing, street captures, and darkroom aesthetics. Let's switch over to photography mode! [CMD:MODE:photographer]";
-    }
-    if (lower.includes('spotify') || lower.includes('music') || lower.includes('song') || lower.includes('listening') || lower.includes('vibe')) {
-      try {
-        const sp = JSON.parse(localStorage.getItem('np_last_track') || 'null');
-        if (sp && sp.title) {
-          return `${sp.isPlaying ? 'Currently spinning on Spotify:' : 'Last played on Spotify:'} **"${sp.title}"** by ${sp.artist}.`;
-        }
-      } catch {}
-      return "Check the vinyl Spotify player on the left edge — it syncs live playback and ambient colors to the whole site!";
-    }
-
-    // Grounded RAG fallback (only for meaningful queries, filtering internal agent lore)
-    if (cleanText.length >= 4) {
-      const ragMatches = portfolioRagIndex
-        .search(lastUserTurn, 4)
-        .filter((m) => !/\b(ultron|darkweb|thanatophobia|kenophobia|2\.41m|iq|primordial)\b/i.test(m.text || ''))
-        .slice(0, 2);
-      if (ragMatches.length > 0) {
-        const bullets = ragMatches.map(m => `• ${m.text}`).join('\n');
-        return `Here's what I can share on that:\n\n${bullets}`;
-      }
-    }
-  } catch {}
-
-  return "I'm here! Ask me about Adhithya's projects (like ISTE MBCET Portal, Lumina Studio, or Odoo-KiCad Sync), his ECE & IoT work, or how to reach out.";
+  return {
+    ...result,
+    text: repairSentenceCutoff(result.text || '')
+  };
 };
 
 const sendToGemini = sendToMiniAdhy;
@@ -1236,11 +1070,11 @@ const MiniAdhy = () => {
         const [knowledge, skills, experiences, projects, about, achievements, milestones] = await Promise.all([
           client.fetch(`*[_type == "chatbotKnowledge" && isActive != false] | order(order asc) { category, title, content }`),
           client.fetch(`*[_type == "skillCategory"] | order(order asc) { title, "skills": skills[].name }`),
-          client.fetch(`*[_type == "experience"] | order(order asc) { role, company, duration, description }`),
-          client.fetch(`*[_type == "project"] { title, description, category, tags }`),
-          client.fetch(`*[_type == "about"][0] { shortBio, "interests": interests[].name }`),
-          client.fetch(`*[_type == "achievement"] | order(order asc) { title, subtitle }`),
-          client.fetch(`*[_type == "milestone"] | order(date desc) { date, title, description }`)
+          client.fetch(`*[_type == "experience"] | order(order asc) { organization, roles[]{ title, startDate, endDate, description } }`),
+          client.fetch(`*[_type == "project"] | order(order asc) { title, description, category, tags }`),
+          client.fetch(`*[_type == "about"][0] { location, bioParagraphs, experienceYears }`),
+          client.fetch(`*[_type == "achievement"] | order(order asc) { title, desc }`),
+          client.fetch(`*[_type == "milestone"] | order(order asc) { year, title, description, memory }`)
         ]);
 
         let extra = '\n\n== ADDITIONAL KNOWLEDGE FROM CMS (these override defaults if conflicting) ==';
@@ -1289,8 +1123,18 @@ const MiniAdhy = () => {
     fetchBotKnowledge();
   }, []);
 
-  /* Gemini conversation history in REST format */
-  const historyRef = useRef([]);
+  /* Gemini conversation history in REST format (synchronized with restored sessionStorage messages) */
+  const historyRef = useRef(
+    messages.length > 1
+      ? messages
+          .filter((m) => (m.role === 'user' || m.role === 'bot') && typeof m.text === 'string' && m.text.trim())
+          .slice(-16)
+          .map((m) => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: m.text }]
+          }))
+      : []
+  );
 
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
@@ -1531,9 +1375,8 @@ const MiniAdhy = () => {
     };
     const summoned = detectSummonedAgents(safeText);
     const ragSnippets = portfolioRagIndex.search(safeText, 3);
-    const activePrompt = buildActivePrompt(systemPrompt, ownerState, contextWithMode, summoned, ragSnippets);
+    const activePrompt = buildActivePrompt(systemPrompt, ownerState, contextWithMode, summoned, ragSnippets, safeText);
     const activeTokens = ownerState.tokens ?? 1500;
-    const cacheKey = responseLRUCache.makeKey(safeText, activeMode);
 
     const TOPIC_KEYWORDS = ['React', 'STM32', 'Photography', 'SDR', 'AI', 'Python', 'Node', 'KiCad', 'Three.js', 'Spotify'];
     const foundTopics = TOPIC_KEYWORDS.filter(t => safeText.toLowerCase().includes(t.toLowerCase()));
@@ -1551,24 +1394,16 @@ const MiniAdhy = () => {
         miniAdhyBrain.executeCognitivePlan(brainPlan);
       }
 
-      let reply = null;
-      let cacheHit = false;
-
-      if (!brainPlan?.isCommittedImperative && summoned.length === 0) {
-        const cached = responseLRUCache.get(cacheKey);
-        if (cached) {
-          reply = cached;
-          cacheHit = true;
-          replySource = 'Cache';
-        }
-      }
-
-      if (!reply) {
-        reply = await sendToGemini(newHistory, activePrompt, 0, activeTokens, summoned);
-        if (!brainPlan?.isCommittedImperative && summoned.length === 0 && reply) {
-          responseLRUCache.set(cacheKey, reply);
-        }
-      }
+      const resObj = await sendToMiniAdhy(newHistory, activePrompt, 0, activeTokens, summoned, {
+        activeMode,
+        voiceLang,
+        ownerActive: ownerState.active,
+        skipCache: Boolean(brainPlan?.isCommittedImperative)
+      });
+      const reply = resObj?.text || '';
+      const cacheHit = Boolean(resObj?.cacheHit);
+      const providerLabel = resObj?.provider ? resObj.provider.toUpperCase() : 'CLOUD';
+      replySource = resObj?.model ? `${providerLabel} (${resObj.model})` : providerLabel;
 
       // 1. Agent Tool Execution Layer
       const toolRegex = /\[TOOL:([^:]+):?([^\]]*)\]/g;

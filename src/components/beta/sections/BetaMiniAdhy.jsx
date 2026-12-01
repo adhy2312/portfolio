@@ -1,16 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { FiZap, FiTerminal, FiShield, FiCpu, FiSend, FiCheck, FiCornerDownLeft } from 'react-icons/fi';
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
+import { identityCompiler } from '../../../core/identity/IdentityCompiler';
+import { miniAdhyIntelligence } from '../../../core/ai/MiniAdhyIntelligenceService';
+import { portfolioRagIndex } from '../../../core/ai/PortfolioRagAndCache';
 
 export function BetaMiniAdhy() {
   const [queryInput, setQueryInput] = useState('');
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: 'Greetings. I am Mini-Adhy, Adhithya Mohan\'s personal cognitive avatar. You can ask me about his ECE hardware labs (STM32, KiCad, DSP, GNU Radio SDR), full-stack architecture, or leadership in MBCET Senate & ISTE.'
+      text: 'Hey — I\'m Mini-Adhy, Adhithya Mohan\'s personal AI companion. Ask me about his ECE hardware work (STM32, KiCad, DSP, GNU Radio SDR), full-stack architecture, photography, or campus leadership.'
     }
   ]);
   const [isLoading, setIsLoading] = useState(false);
+  const historyRef = useRef([]);
 
   const handleSend = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
@@ -21,40 +25,28 @@ export function BetaMiniAdhy() {
     setQueryInput('');
     setIsLoading(true);
 
+    const nextHistory = [...historyRef.current, { role: 'user', parts: [{ text: prompt }] }].slice(-16);
+
     try {
-      // Direct call to the secure backend or serverless proxy
-      const res = await fetch('/api/gemini', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          agent: 'MINI_ADHY',
-          contents: [
-            {
-              role: 'user',
-              parts: [{ text: `Answer concisely as Mini-Adhy, the personal AI avatar of Adhithya Mohan: ${prompt}` }]
-            }
-          ]
-        })
+      const compiled = identityCompiler.compileInstruction({
+        userInput: prompt,
+        allowTools: false
+      });
+      const ragMatches = portfolioRagIndex.search(prompt, 3);
+      const ragBlock = ragMatches.length > 0
+        ? `\n\n== RELEVANT PORTFOLIO CONTEXT ==\n${ragMatches.map((d) => `- [${d.type.toUpperCase()}] ${d.text}`).join('\n')}`
+        : '';
+
+      const result = await miniAdhyIntelligence.execute({
+        userInput: prompt,
+        history: nextHistory,
+        systemPrompt: `${compiled.systemPrompt}${ragBlock}`,
+        activeMode: 'beta'
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) {
-          setMessages((prev) => [...prev, { role: 'assistant', text }]);
-          setIsLoading(false);
-          return;
-        }
-      }
-
-      // Local graceful fallback if offline
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          text: `[Local Heuristic Standby]: Adhithya Mohan is an ECE engineer at MBCET specializing in DSP, STM32 firmware, KiCad 8 PCB layout, and full-stack software. Feel free to connect directly via email at adhithyamohan2312@gmail.com.`
-        }
-      ]);
+      const replyText = result?.text || 'Mini-Adhy is temporarily offline. Reach Adhithya directly at adhithyamohan2312@gmail.com.';
+      historyRef.current = [...nextHistory, { role: 'model', parts: [{ text: replyText }] }].slice(-16);
+      setMessages((prev) => [...prev, { role: 'assistant', text: replyText }]);
     } catch {
       setMessages((prev) => [
         ...prev,

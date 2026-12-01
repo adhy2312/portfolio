@@ -34,36 +34,56 @@ export class PortfolioRagIndex {
   indexSanityData({ knowledge = [], skills = [], experiences = [], projects = [], achievements = [], milestones = [] } = {}) {
     const docs = [];
 
+    const seen = new Set();
+    const pushDoc = (type, title, text) => {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      const key = `${type}:${clean.toLowerCase()}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      docs.push({ type, title, text: clean, tokens: new Set(tokenize(clean)) });
+    };
+
     knowledge.forEach(k => {
-      const text = `${k.category || ''} ${k.title || ''}: ${k.content || ''}`.trim();
-      if (text) docs.push({ type: 'knowledge', title: k.title || k.category, text, tokens: new Set(tokenize(text)) });
+      pushDoc('knowledge', k.title || k.category, `${k.category || ''} ${k.title || ''}: ${k.content || ''}`);
     });
 
     skills.forEach(s => {
-      const list = (s.skills || []).join(', ');
-      const text = `Skill Category ${s.title || ''}: ${list}`.trim();
-      if (text) docs.push({ type: 'skill', title: s.title, text, tokens: new Set(tokenize(text)) });
+      const list = (s.skills || []).map(sk => (typeof sk === 'string' ? sk : sk?.name)).filter(Boolean).join(', ');
+      if (list) pushDoc('skill', s.title, `Skill Category ${s.title || ''}: ${list}`);
     });
 
     experiences.forEach(e => {
-      const text = `Experience ${e.role || ''} at ${e.company || ''} (${e.duration || ''}): ${e.description || ''}`.trim();
-      if (text) docs.push({ type: 'experience', title: `${e.role} @ ${e.company}`, text, tokens: new Set(tokenize(text)) });
+      if (Array.isArray(e.roles) && e.roles.length > 0) {
+        e.roles.forEach(r => {
+          pushDoc(
+            'experience',
+            `${r.title || 'Role'} @ ${e.organization || ''}`,
+            `Experience ${r.title || ''} at ${e.organization || ''} (${r.startDate || ''} – ${r.endDate || 'Present'}): ${r.description || ''}`
+          );
+        });
+      } else {
+        pushDoc(
+          'experience',
+          `${e.role || ''} @ ${e.company || e.organization || ''}`,
+          `Experience ${e.role || ''} at ${e.company || e.organization || ''} (${e.duration || ''}): ${e.description || ''}`
+        );
+      }
     });
 
     projects.forEach(p => {
       const tags = (p.tags || []).join(', ');
-      const text = `Project ${p.title || ''} [${p.category || ''}] (${tags}): ${p.description || ''}`.trim();
-      if (text) docs.push({ type: 'project', title: p.title, text, tokens: new Set(tokenize(text)) });
+      pushDoc('project', p.title, `Project ${p.title || ''} [${p.category || ''}] (${tags}): ${p.description || ''}`);
     });
 
     achievements.forEach(a => {
-      const text = `Achievement ${a.title || ''}: ${a.subtitle || ''}`.trim();
-      if (text) docs.push({ type: 'achievement', title: a.title, text, tokens: new Set(tokenize(text)) });
+      pushDoc('achievement', a.title, `Achievement ${a.title || ''}: ${a.desc || a.subtitle || ''}`);
     });
 
     milestones.forEach(m => {
-      const text = `Milestone (${m.date || ''}) ${m.title || ''}: ${m.description || ''}`.trim();
-      if (text) docs.push({ type: 'milestone', title: m.title, text, tokens: new Set(tokenize(text)) });
+      const when = m.year || m.date || '';
+      const mem = m.memory ? ` (${m.memory})` : '';
+      pushDoc('milestone', m.title, `Milestone (${when}) ${m.title || ''}: ${m.description || ''}${mem}`);
     });
 
     this.docs = docs;

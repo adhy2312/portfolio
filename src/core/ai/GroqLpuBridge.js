@@ -16,11 +16,11 @@
 // Secure client boundary: Secret API keys remain 100% server-side on /api/groq.
 
 export const GROQ_MODELS = {
-  PRIMARY: 'qwen/qwen3.8-27b',
-  FLAGSHIP: 'openai/gpt-oss-120b',
-  FAST: 'openai/gpt-oss-20b',
-  HIGH_SPEED: 'qwen/qwen3.8-27b',
-  MOE: 'openai/gpt-oss-120b'
+  PRIMARY: 'llama-3.3-70b-versatile',
+  FLAGSHIP: 'llama-3.3-70b-versatile',
+  FAST: 'llama-3.1-8b-instant',
+  HIGH_SPEED: 'llama-3.1-8b-instant',
+  MOE: 'mixtral-8x7b-32768'
 };
 
 const AGENT_SYSTEM_PROMPTS = {
@@ -106,14 +106,36 @@ export async function queryGroqLpu(agentId = 'JARVIS', userPrompt = '', context 
   const model = options.model || GROQ_MODELS.PRIMARY;
   const systemPrompt = options.activePrompt || AGENT_SYSTEM_PROMPTS[agentId] || AGENT_SYSTEM_PROMPTS.JARVIS;
 
+  const historyMessages = Array.isArray(options.history)
+    ? options.history
+        .slice(-10)
+        .map((turn) => {
+          const text = turn?.parts?.[0]?.text;
+          if (!text) return null;
+          return {
+            role: turn.role === 'model' ? 'assistant' : 'user',
+            content: text
+          };
+        })
+        .filter(Boolean)
+    : [];
+
+  const finalUserContent =
+    context && Object.keys(context).length > 0
+      ? `${userPrompt}\n\n[CONTEXT TELEMETRY]:\n${JSON.stringify(context, null, 2)}`
+      : userPrompt;
+
+  // Avoid duplicating the final user turn if it is already the last entry in historyMessages
+  const lastHist = historyMessages[historyMessages.length - 1];
+  const dedupedHistory =
+    lastHist && lastHist.role === 'user' && lastHist.content.trim() === String(userPrompt).trim()
+      ? historyMessages.slice(0, -1)
+      : historyMessages;
+
   const messages = [
     { role: 'system', content: systemPrompt },
-    {
-      role: 'user',
-      content: context && Object.keys(context).length > 0 
-        ? `${userPrompt}\n\n[CONTEXT TELEMETRY]:\n${JSON.stringify(context, null, 2)}`
-        : userPrompt
-    }
+    ...dedupedHistory,
+    { role: 'user', content: finalUserContent }
   ];
 
   const startTime = performance.now();
