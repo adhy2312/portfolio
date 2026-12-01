@@ -4,19 +4,23 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import './BetaChannel.css';
 import { BetaNavbar } from './ui/BetaNavbar';
 import { BetaCollapsibleSection } from './ui/BetaCollapsibleSection';
+import { BetaWireframeLoader } from './ui/BetaWireframeLoader';
+import { BetaSplashLoader } from './ui/BetaSplashLoader';
 import { BetaHero } from './sections/BetaHero';
-import { BetaAbout } from './sections/BetaAbout';
-import { BetaSkills } from './sections/BetaSkills';
-import { BetaExperience } from './sections/BetaExperience';
-import { BetaEngineering } from './sections/BetaEngineering';
-import { BetaProcess } from './sections/BetaProcess';
-import { BetaTimeline } from './sections/BetaTimeline';
-import { BetaCreative } from './sections/BetaCreative';
-import { BetaSocialProof } from './sections/BetaSocialProof';
-import { BetaContact } from './sections/BetaContact';
 import { BetaFooter } from './sections/BetaFooter';
 
 gsap.registerPlugin(ScrollTrigger);
+
+// Lazy-loaded Beta sections (with GSAP wireframe skeleton fallback)
+const BetaAbout = lazy(() => import('./sections/BetaAbout').then((m) => ({ default: m.BetaAbout })));
+const BetaSkills = lazy(() => import('./sections/BetaSkills').then((m) => ({ default: m.BetaSkills })));
+const BetaExperience = lazy(() => import('./sections/BetaExperience').then((m) => ({ default: m.BetaExperience })));
+const BetaEngineering = lazy(() => import('./sections/BetaEngineering').then((m) => ({ default: m.BetaEngineering })));
+const BetaProcess = lazy(() => import('./sections/BetaProcess').then((m) => ({ default: m.BetaProcess })));
+const BetaTimeline = lazy(() => import('./sections/BetaTimeline').then((m) => ({ default: m.BetaTimeline })));
+const BetaCreative = lazy(() => import('./sections/BetaCreative').then((m) => ({ default: m.BetaCreative })));
+const BetaSocialProof = lazy(() => import('./sections/BetaSocialProof').then((m) => ({ default: m.BetaSocialProof })));
+const BetaContact = lazy(() => import('./sections/BetaContact').then((m) => ({ default: m.BetaContact })));
 
 // Floating Docks identical to Default Mode (Mini-Adhy is a dock, NOT a page section)
 const MiniAdhy = lazy(() => import('../MiniAdhy'));
@@ -48,13 +52,24 @@ export default function BetaChannelExperience() {
   const [openSections, setOpenSections] = useState({});
   const deckRef = useRef(null);
   const rootRef = useRef(null);
+  const pointerRafRef = useRef(null);
 
   const handlePointerMove = useCallback((e) => {
-    if (!rootRef.current) return;
+    if (!rootRef.current || pointerRafRef.current) return;
     const x = `${e.clientX}px`;
     const y = `${e.clientY}px`;
-    rootRef.current.style.setProperty('--mx', x);
-    rootRef.current.style.setProperty('--my', y);
+    pointerRafRef.current = requestAnimationFrame(() => {
+      pointerRafRef.current = null;
+      if (!rootRef.current) return;
+      rootRef.current.style.setProperty('--mx', x);
+      rootRef.current.style.setProperty('--my', y);
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (pointerRafRef.current) cancelAnimationFrame(pointerRafRef.current);
+    };
   }, []);
 
   const handleToggleTheme = () => {
@@ -209,6 +224,9 @@ export default function BetaChannelExperience() {
       onPointerMove={handlePointerMove}
       className={`beta-root ${isLightMode ? 'beta-theme-light' : ''}`}
     >
+      {/* Lightweight GSAP Swiss Splash (once per session) */}
+      <BetaSplashLoader />
+
       {/* Sticky Minimalist Top Navbar */}
       <BetaNavbar
         onToggleTheme={handleToggleTheme}
@@ -259,7 +277,9 @@ export default function BetaChannelExperience() {
             isOpen={!!openSections.about}
             onToggle={() => toggleSection('about')}
           >
-            <BetaAbout embedded />
+            <Suspense fallback={<BetaWireframeLoader rows={2} />}>
+              <BetaAbout embedded />
+            </Suspense>
           </BetaCollapsibleSection>
 
           <BetaCollapsibleSection
@@ -274,7 +294,9 @@ export default function BetaChannelExperience() {
             isOpen={!!openSections.skills}
             onToggle={() => toggleSection('skills')}
           >
-            <BetaSkills embedded />
+            <Suspense fallback={<BetaWireframeLoader rows={3} />}>
+              <BetaSkills embedded />
+            </Suspense>
           </BetaCollapsibleSection>
 
           <BetaCollapsibleSection
@@ -289,7 +311,9 @@ export default function BetaChannelExperience() {
             isOpen={!!openSections.experience}
             onToggle={() => toggleSection('experience')}
           >
-            <BetaExperience embedded />
+            <Suspense fallback={<BetaWireframeLoader rows={3} />}>
+              <BetaExperience embedded />
+            </Suspense>
           </BetaCollapsibleSection>
 
           <BetaCollapsibleSection
@@ -304,7 +328,9 @@ export default function BetaChannelExperience() {
             isOpen={!!openSections.works}
             onToggle={() => toggleSection('works')}
           >
-            <BetaEngineering embedded />
+            <Suspense fallback={<BetaWireframeLoader rows={3} />}>
+              <BetaEngineering embedded />
+            </Suspense>
           </BetaCollapsibleSection>
 
           <BetaCollapsibleSection
@@ -319,7 +345,9 @@ export default function BetaChannelExperience() {
             isOpen={!!openSections.process}
             onToggle={() => toggleSection('process')}
           >
-            <BetaProcess embedded />
+            <Suspense fallback={<BetaWireframeLoader rows={4} />}>
+              <BetaProcess embedded />
+            </Suspense>
           </BetaCollapsibleSection>
 
           <BetaCollapsibleSection
@@ -334,7 +362,9 @@ export default function BetaChannelExperience() {
             isOpen={!!openSections.timeline}
             onToggle={() => toggleSection('timeline')}
           >
-            <BetaTimeline embedded />
+            <Suspense fallback={<BetaWireframeLoader rows={3} />}>
+              <BetaTimeline embedded />
+            </Suspense>
           </BetaCollapsibleSection>
 
           <BetaCollapsibleSection
@@ -349,7 +379,9 @@ export default function BetaChannelExperience() {
             isOpen={!!openSections.creative}
             onToggle={() => toggleSection('creative')}
           >
-            <BetaCreative embedded />
+            <Suspense fallback={<BetaWireframeLoader rows={2} />}>
+              <BetaCreative embedded />
+            </Suspense>
           </BetaCollapsibleSection>
 
           <BetaCollapsibleSection
@@ -364,7 +396,9 @@ export default function BetaChannelExperience() {
             isOpen={!!openSections.recognition}
             onToggle={() => toggleSection('recognition')}
           >
-            <BetaSocialProof embedded />
+            <Suspense fallback={<BetaWireframeLoader rows={3} />}>
+              <BetaSocialProof embedded />
+            </Suspense>
           </BetaCollapsibleSection>
 
           <BetaCollapsibleSection
@@ -379,7 +413,9 @@ export default function BetaChannelExperience() {
             isOpen={!!openSections.contact}
             onToggle={() => toggleSection('contact')}
           >
-            <BetaContact embedded />
+            <Suspense fallback={<BetaWireframeLoader rows={2} />}>
+              <BetaContact embedded />
+            </Suspense>
           </BetaCollapsibleSection>
         </div>
       </main>

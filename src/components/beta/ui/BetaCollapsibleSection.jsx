@@ -19,10 +19,15 @@ export function BetaCollapsibleSection({
   const bodyRef = useRef(null);
   const iconRef = useRef(null);
   const idxRef = useRef(null);
+  const isFirstMountRef = useRef(true);
   const [hasOpened, setHasOpened] = React.useState(Boolean(isOpen));
 
   useEffect(() => {
     if (isOpen && !hasOpened) setHasOpened(true);
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
+      return;
+    }
     const timer = setTimeout(() => {
       ScrollTrigger.refresh();
     }, 460);

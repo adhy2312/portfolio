@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState, useEffect } from 'react';
 import gsap from 'gsap';
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
+import { BetaInfiniteCardDeck } from '../ui/BetaInfiniteCardDeck';
 import { useSanityQuery } from '../../../hooks/useSanityQuery';
 import { urlFor } from '../../../sanity';
 
@@ -52,8 +53,6 @@ export function BetaSocialProof({ embedded = false }) {
 
   const brandsTrackRef = useRef(null);
   const brandsTweenRef = useRef(null);
-  const testimonialsTrackRef = useRef(null);
-  const testimonialsTweenRef = useRef(null);
 
   const achievements = useMemo(
     () => (Array.isArray(sanityAch) && sanityAch.length > 0 ? sanityAch : DEFAULT_ACHIEVEMENTS),
@@ -85,19 +84,10 @@ export function BetaSocialProof({ embedded = false }) {
           ease: 'none'
         });
       }
-
-      if (testimonialsTrackRef.current) {
-        testimonialsTweenRef.current = gsap.to(testimonialsTrackRef.current, {
-          xPercent: -50,
-          repeat: -1,
-          duration: 38,
-          ease: 'none'
-        });
-      }
     });
 
     return () => ctx.revert();
-  }, [brands.length, testimonials.length]);
+  }, [brands.length]);
 
   const toggleBrandsPause = () => {
     setBrandsPaused((prev) => {
@@ -108,15 +98,10 @@ export function BetaSocialProof({ embedded = false }) {
   };
 
   const toggleTestimonialsPause = () => {
-    setTestimonialsPaused((prev) => {
-      const next = !prev;
-      if (testimonialsTweenRef.current) testimonialsTweenRef.current.paused(next);
-      return next;
-    });
+    setTestimonialsPaused((prev) => !prev);
   };
 
   const repeatedBrands = useMemo(() => [...brands, ...brands, ...brands, ...brands], [brands]);
-  const repeatedTestimonials = useMemo(() => [...testimonials, ...testimonials], [testimonials]);
 
   const body = (
     <>
@@ -241,77 +226,74 @@ export function BetaSocialProof({ embedded = false }) {
         </div>
       </div>
 
-      {/* Full-Bleed Testimonials Marquee (Click to Pause / Resume) */}
-      <div
-        onClick={toggleTestimonialsPause}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && toggleTestimonialsPause()}
-        title="Click any testimonial to pause or resume scrolling"
-        style={{
-          width: '100vw',
-          marginLeft: 'calc(50% - 50vw)',
-          overflow: 'hidden',
-          cursor: 'pointer',
-          paddingBottom: '8px'
-        }}
-      >
+      {/* Infinite GSAP Testimonials Card Deck (Click card to Pause / Resume) */}
+      <div style={{ marginTop: '8px' }}>
         <div
-          className="beta-container"
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: '14px'
+            marginBottom: '12px'
           }}
         >
           <span className="beta-mono-dim" style={{ color: 'var(--beta-orange)' }}>
             MENTOR &amp; FACULTY ENDORSEMENTS
           </span>
-          <span className="beta-mono-dim">
-            {testimonialsPaused ? 'PAUSED (CLICK TO RESUME)' : 'CLICK TO PAUSE & READ'}
-          </span>
+          <button
+            type="button"
+            onClick={toggleTestimonialsPause}
+            className="beta-mono-dim"
+            style={{
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              padding: 0
+            }}
+          >
+            {testimonialsPaused ? 'PAUSED (CLICK TO RESUME)' : 'CLICK CARD TO PAUSE'}
+          </button>
         </div>
 
-        <div
-          ref={testimonialsTrackRef}
-          style={{
-            display: 'flex',
-            width: 'max-content',
-            gap: '20px',
-            paddingLeft: '20px',
-            willChange: 'transform'
-          }}
-        >
-          {repeatedTestimonials.map((item, idx) => (
+        <BetaInfiniteCardDeck
+          items={testimonials}
+          cardWidth="min(390px, 84vw)"
+          cardHeight="310px"
+          autoPlay
+          paused={testimonialsPaused}
+          renderCard={(item) => (
             <div
-              key={`${item._id || item.name}-${idx}`}
+              onClick={toggleTestimonialsPause}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && toggleTestimonialsPause()}
               style={{
-                width: 'min(420px, 82vw)',
-                flexShrink: 0,
+                width: '100%',
+                height: '100%',
                 background: 'var(--beta-ink)',
                 border: testimonialsPaused
                   ? '1px solid var(--beta-orange)'
-                  : '1px solid var(--beta-surface-border)',
-                padding: '26px',
-                borderRadius: '2px',
+                  : '1px solid var(--beta-surface-border-strong)',
+                padding: '24px',
+                borderRadius: '4px',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                gap: '18px',
-                transition: 'border-color 0.2s ease'
+                gap: '14px',
+                boxShadow: '0 18px 44px rgba(0, 0, 0, 0.38)',
+                boxSizing: 'border-box',
+                cursor: 'pointer'
               }}
             >
               <div>
                 <div style={{ color: 'var(--beta-orange)', fontSize: '0.88rem', marginBottom: '10px', letterSpacing: '2px' }}>
                   {'★'.repeat(item.stars || 5)}
                 </div>
-                <p style={{ fontSize: '0.9rem', color: 'var(--beta-text-dim)', lineHeight: 1.68, margin: 0 }}>
+                <p style={{ fontSize: '0.88rem', color: 'var(--beta-text-dim)', lineHeight: 1.62, margin: 0 }}>
                   "{item.quote}"
                 </p>
               </div>
 
-              <div style={{ borderTop: '1px solid var(--beta-surface-border)', paddingTop: '14px' }}>
+              <div style={{ borderTop: '1px solid var(--beta-surface-border)', paddingTop: '12px' }}>
                 <div style={{ fontWeight: 700, color: 'var(--beta-text)', fontSize: '0.94rem' }}>
                   {item.name}
                 </div>
@@ -320,8 +302,8 @@ export function BetaSocialProof({ embedded = false }) {
                 </div>
               </div>
             </div>
-          ))}
-        </div>
+          )}
+        />
       </div>
     </>
   );

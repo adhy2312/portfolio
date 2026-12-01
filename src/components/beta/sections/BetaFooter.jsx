@@ -47,6 +47,13 @@ export function BetaFooter({ onSelectSection }) {
   const backTopRef = useRef(null);
   const quickTopX = useRef(null);
   const quickTopY = useRef(null);
+  const footerRafRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (footerRafRef.current) cancelAnimationFrame(footerRafRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!legalModalTab) return;
@@ -185,10 +192,16 @@ export function BetaFooter({ onSelectSection }) {
   };
 
   const handleFooterPointerMove = (e) => {
-    if (!footerRef.current) return;
-    const rect = footerRef.current.getBoundingClientRect();
-    footerRef.current.style.setProperty('--fx', `${e.clientX - rect.left}px`);
-    footerRef.current.style.setProperty('--fy', `${e.clientY - rect.top}px`);
+    if (!footerRef.current || footerRafRef.current) return;
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    footerRafRef.current = requestAnimationFrame(() => {
+      footerRafRef.current = null;
+      if (!footerRef.current) return;
+      const rect = footerRef.current.getBoundingClientRect();
+      footerRef.current.style.setProperty('--fx', `${clientX - rect.left}px`);
+      footerRef.current.style.setProperty('--fy', `${clientY - rect.top}px`);
+    });
   };
 
   const handleBackTopMove = (e) => {

@@ -29,9 +29,15 @@ export function BetaNavbar({ onToggleTheme, isLightMode, onSelectSection }) {
   const logoBarsRef = useRef([]);
   const mobileDrawerRef = useRef(null);
 
+  const scrolledRef = useRef(false);
+
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 30);
+      const next = window.scrollY > 30;
+      if (next !== scrolledRef.current) {
+        scrolledRef.current = next;
+        setScrolled(next);
+      }
     };
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });

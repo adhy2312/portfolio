@@ -5,6 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useSanityQuery } from '../../../hooks/useSanityQuery';
 import { useSiteMode } from '../../../contexts/SiteModeContext';
 import { PopWord } from '../ui/PopWord';
+import { convertSvgPrimitivesToPaths } from '../ui/BetaSplashLoader';
 import betaHeroPortrait from '../../../assets/beta-hero-cutout.png';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -41,6 +42,7 @@ export function BetaHero({ onOpenSection }) {
   const { t } = useSiteMode();
 
   const heroRef = useRef(null);
+  const namePathSvgRef = useRef(null);
   const hasAnimatedRef = useRef(false);
 
   const name = heroData?.name || 'Adhithya Mohan';
@@ -66,6 +68,21 @@ export function BetaHero({ onOpenSection }) {
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
+      // 0. Convert geometric SVG primitives to <path> & draw across name
+      if (namePathSvgRef.current) {
+        const paths = convertSvgPrimitivesToPaths(namePathSvgRef.current);
+        paths.forEach((p) => {
+          const len = p.getTotalLength ? p.getTotalLength() : 320;
+          gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
+        });
+        gsap.to(paths, {
+          strokeDashoffset: 0,
+          duration: 0.75,
+          stagger: 0.08,
+          ease: 'power3.out'
+        });
+      }
+
       // 1. Masked character rise (opacity stays 1 for instant FCP/LCP paint)
       gsap.fromTo(
         '.beta-hero-char',
@@ -230,12 +247,22 @@ export function BetaHero({ onOpenSection }) {
                 <span
                   style={{
                     flex: 1,
-                    height: '1px',
-                    background:
-                      'linear-gradient(90deg, rgba(230, 81, 0, 0.75) 0%, var(--beta-surface-border) 75%, transparent 100%)',
-                    display: 'inline-block'
+                    height: '14px',
+                    display: 'inline-flex',
+                    alignItems: 'center'
                   }}
-                />
+                >
+                  <svg
+                    ref={namePathSvgRef}
+                    viewBox="0 0 260 14"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                    style={{ width: '100%', height: '14px', overflow: 'visible' }}
+                  >
+                    <line x1="0" y1="7" x2="246" y2="7" stroke="#E65100" strokeWidth="1.5" />
+                    <circle cx="253" cy="7" r="4" stroke="#C4FF00" strokeWidth="1.5" fill="none" />
+                  </svg>
+                </span>
               </span>
             </h1>
 
