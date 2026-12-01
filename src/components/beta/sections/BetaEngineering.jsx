@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import gsap from 'gsap';
 import { FiArrowUpRight, FiExternalLink, FiGithub } from 'react-icons/fi';
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
 import { ProjectModal } from '../ui/ProjectModal';
@@ -138,6 +139,24 @@ export function BetaEngineering({ embedded = false }) {
   const { data: sanityProjects } = useSanityQuery('*[_type == "project"] | order(order asc)');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedProject, setSelectedProject] = useState(null);
+  const gridRef = useRef(null);
+
+  useEffect(() => {
+    if (!gridRef.current) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.beta-project-card',
+        { y: 16, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.38, stagger: 0.045, ease: 'power3.out', clearProps: 'transform,opacity' }
+      );
+    }, gridRef);
+    return () => ctx.revert();
+  }, [selectedCategory]);
 
   const projects = useMemo(() => {
     if (Array.isArray(sanityProjects) && sanityProjects.length > 0) {
@@ -205,6 +224,7 @@ export function BetaEngineering({ embedded = false }) {
 
         {/* Project Grid */}
         <div
+          ref={gridRef}
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
@@ -214,6 +234,7 @@ export function BetaEngineering({ embedded = false }) {
           {filtered.map((project) => (
             <div
               key={project.id}
+              className="beta-project-card"
               style={{
                 background: 'var(--beta-surface)',
                 border: '1px solid var(--beta-surface-border)',

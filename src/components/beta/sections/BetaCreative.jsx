@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import gsap from 'gsap';
 import { FiCamera, FiPenTool, FiChevronLeft, FiChevronRight, FiMaximize2, FiVolume2, FiVolumeX, FiCheck } from 'react-icons/fi';
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
 import { ImageLightbox } from '../ui/ImageLightbox';
@@ -53,6 +54,7 @@ export function BetaCreative({ embedded = false }) {
   const [copiedHex, setCopiedHex] = useState(null);
   const [lightboxItem, setLightboxItem] = useState(null);
   const stripRef = useRef(null);
+  const frameImgRef = useRef(null);
 
   const photoItems = useMemo(() => {
     const ik = (IMAGEKIT_PHOTOS || []).map((p, idx) => ({
@@ -160,7 +162,14 @@ export function BetaCreative({ embedded = false }) {
     if (activeEl) {
       activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     }
-  }, [safeIndex]);
+    if (frameImgRef.current) {
+      gsap.fromTo(
+        frameImgRef.current,
+        { opacity: 0.35, scale: 0.985 },
+        { opacity: 1, scale: 1, duration: 0.34, ease: 'power3.out', clearProps: 'transform,opacity' }
+      );
+    }
+  }, [safeIndex, activeTab]);
 
   const jumpTo = (nextIdx) => {
     if (items.length === 0) return;
@@ -383,6 +392,7 @@ export function BetaCreative({ embedded = false }) {
         >
           {activeItem ? (
             <img
+              ref={frameImgRef}
               src={activeItem.src}
               alt={activeItem.title}
               style={{

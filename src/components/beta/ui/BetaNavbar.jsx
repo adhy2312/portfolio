@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { FiMoon, FiSun, FiMenu, FiX } from 'react-icons/fi';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useSiteMode } from '../../../contexts/SiteModeContext';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const NAV_LINKS = [
   { id: 'about', label: 'ABOUT' },
@@ -21,6 +24,7 @@ export function BetaNavbar({ onToggleTheme, isLightMode, onSelectSection }) {
 
   const headerRef = useRef(null);
   const pillRef = useRef(null);
+  const progressRef = useRef(null);
   const navBtnRefs = useRef([]);
   const logoBarsRef = useRef([]);
   const mobileDrawerRef = useRef(null);
@@ -65,6 +69,23 @@ export function BetaNavbar({ onToggleTheme, isLightMode, onSelectSection }) {
         { y: -20, opacity: 0 },
         { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out', clearProps: 'transform,opacity' }
       );
+
+      if (progressRef.current) {
+        gsap.fromTo(
+          progressRef.current,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: document.documentElement,
+              start: 'top top',
+              end: 'bottom bottom',
+              scrub: 0.2
+            }
+          }
+        );
+      }
     }, headerRef);
 
     return () => ctx.revert();
@@ -165,6 +186,8 @@ export function BetaNavbar({ onToggleTheme, isLightMode, onSelectSection }) {
       <div className="beta-container">
         <div
           style={{
+            position: 'relative',
+            overflow: 'hidden',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -185,6 +208,22 @@ export function BetaNavbar({ onToggleTheme, isLightMode, onSelectSection }) {
             transition: 'background-color 0.25s ease, box-shadow 0.25s ease'
           }}
         >
+          {/* GSAP Scroll Progress Hairline */}
+          <div
+            ref={progressRef}
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: '2px',
+              background: 'var(--beta-orange)',
+              transformOrigin: 'left center',
+              transform: 'scaleX(0)',
+              pointerEvents: 'none'
+            }}
+          />
           {/* Geometric Logo */}
           <a
             href="#hero"

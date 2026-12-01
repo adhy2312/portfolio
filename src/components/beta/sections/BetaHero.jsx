@@ -48,14 +48,44 @@ export function BetaHero({ onOpenSection }) {
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
+      // 1. Masked character reveal on ADHITHYA / MOHAN
+      gsap.fromTo(
+        '.beta-hero-char',
+        { yPercent: 110, opacity: 0 },
+        {
+          yPercent: 0,
+          opacity: 1,
+          duration: 0.72,
+          stagger: 0.022,
+          ease: 'power4.out',
+          clearProps: 'transform,opacity'
+        }
+      );
+
+      // 2. Clean stagger for eyebrow, role, bio, and CTAs
       gsap.fromTo(
         '.beta-hero-anim',
-        { y: 20, opacity: 0 },
+        { y: 18, opacity: 0 },
         {
           y: 0,
           opacity: 1,
           duration: 0.65,
-          stagger: 0.045,
+          stagger: 0.055,
+          delay: 0.12,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity'
+        }
+      );
+
+      // 3. Subtle portrait settle
+      gsap.fromTo(
+        '.beta-hero-portrait-img',
+        { scale: 1.06, opacity: 0 },
+        {
+          scale: 1,
+          opacity: 1,
+          duration: 0.9,
+          delay: 0.15,
           ease: 'power3.out',
           clearProps: 'transform,opacity'
         }
@@ -124,13 +154,14 @@ export function BetaHero({ onOpenSection }) {
           {/* Left: Interactive GSAP Editorial Typography */}
           <div style={{ position: 'relative', zIndex: 2 }}>
             <h1
-              className="beta-display-hero beta-hero-anim"
+              className="beta-display-hero"
               style={{ marginBottom: '22px', cursor: 'default' }}
             >
-              <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
+              <span style={{ display: 'inline-block', whiteSpace: 'nowrap', overflow: 'hidden', verticalAlign: 'bottom' }}>
                 {firstName.split('').map((ch, idx) => (
                   <span
                     key={`f-${idx}`}
+                    className="beta-hero-char"
                     onMouseEnter={handleCharEnter}
                     onMouseLeave={handleCharLeave}
                     style={{ display: 'inline-block', willChange: 'transform' }}
@@ -145,13 +176,15 @@ export function BetaHero({ onOpenSection }) {
                   display: 'inline-flex',
                   alignItems: 'center',
                   width: '100%',
-                  gap: '16px'
+                  gap: '16px',
+                  overflow: 'hidden'
                 }}
               >
-                <span className="beta-accent-word" style={{ whiteSpace: 'nowrap' }}>
+                <span className="beta-accent-word" style={{ whiteSpace: 'nowrap', overflow: 'hidden', display: 'inline-block' }}>
                   {restName.split('').map((ch, idx) => (
                     <span
                       key={`r-${idx}`}
+                      className="beta-hero-char"
                       onMouseEnter={handleCharEnter}
                       onMouseLeave={handleCharLeave}
                       style={{ display: 'inline-block', willChange: 'transform' }}
@@ -261,6 +294,7 @@ export function BetaHero({ onOpenSection }) {
               <img
                 src={betaHeroPortrait}
                 alt={name}
+                className="beta-hero-portrait-img"
                 style={{
                   width: '100%',
                   height: '100%',
