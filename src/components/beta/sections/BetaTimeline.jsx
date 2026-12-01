@@ -37,6 +37,22 @@ export function BetaTimeline({ embedded = false }) {
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
+        '.beta-timeline-spine',
+        { scaleY: 0 },
+        {
+          scaleY: 1,
+          transformOrigin: 'top center',
+          ease: 'none',
+          scrollTrigger: {
+            trigger: trackRef.current,
+            start: 'top 78%',
+            end: 'bottom 78%',
+            scrub: 0.4
+          }
+        }
+      );
+
+      gsap.fromTo(
         '.beta-timeline-item',
         { y: 18, opacity: 0 },
         {
@@ -97,6 +113,7 @@ export function BetaTimeline({ embedded = false }) {
       >
         {/* Solid Spine Line for Committed Milestones */}
         <div
+          className="beta-timeline-spine"
           aria-hidden="true"
           style={{
             position: 'absolute',

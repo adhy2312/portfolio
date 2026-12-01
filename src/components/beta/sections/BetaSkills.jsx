@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import gsap from 'gsap';
 import { FiArrowUpRight, FiCompass } from 'react-icons/fi';
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
 import { useSanityQuery } from '../../../hooks/useSanityQuery';
@@ -87,6 +88,7 @@ const LEARNING_GOALS = [
 export function BetaSkills({ embedded = false }) {
   const { data: sanitySkills } = useSanityQuery('*[_type == "skillCategory"] | order(order asc)');
   const [activeIndex, setActiveIndex] = useState(0);
+  const containerRef = useRef(null);
 
   const categories = useMemo(() => {
     if (Array.isArray(sanitySkills) && sanitySkills.length > 0) {
@@ -95,8 +97,44 @@ export function BetaSkills({ embedded = false }) {
     return CANONICAL_SKILL_CATEGORIES;
   }, [sanitySkills]);
 
+  useEffect(() => {
+    if (activeIndex < 0 || !containerRef.current) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.beta-skill-item',
+        { y: 12, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.38,
+          stagger: { amount: 0.28, from: 'start' },
+          ease: 'power3.out',
+          clearProps: 'transform,opacity'
+        }
+      );
+      gsap.fromTo(
+        '.beta-skill-bar',
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          duration: 0.52,
+          stagger: 0.02,
+          transformOrigin: 'left center',
+          ease: 'power3.out'
+        }
+      );
+    }, containerRef);
+
+    return () => ctx.revert();
+  }, [activeIndex]);
+
   const body = (
-    <>
+    <div ref={containerRef}>
         {/* Tabular Decocode-Style Expandable Discipline Rows */}
         <div
           style={{
@@ -183,7 +221,7 @@ export function BetaSkills({ embedded = false }) {
                     onClick={(e) => e.stopPropagation()}
                   >
                     {skills.map((skill, sIdx) => (
-                      <div key={sIdx}>
+                      <div key={sIdx} className="beta-skill-item">
                         <div
                           style={{
                             display: 'flex',
@@ -212,10 +250,12 @@ export function BetaSkills({ embedded = false }) {
                               height: '3px',
                               width: '100%',
                               background: 'var(--beta-surface-border)',
-                              overflow: 'hidden'
+                              overflow: 'hidden',
+                              borderRadius: '9999px'
                             }}
                           >
                             <div
+                              className="beta-skill-bar"
                               style={{
                                 width: `${skill.level}%`,
                                 height: '100%',
@@ -307,7 +347,7 @@ export function BetaSkills({ embedded = false }) {
         >
           “I'm just a beginner in everything, not an expert.”
         </p>
-    </>
+    </div>
   );
 
   if (embedded) return body;

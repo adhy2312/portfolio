@@ -122,10 +122,22 @@ export function BetaHero({ onOpenSection }) {
         }
       );
 
-      // 4. GSAP Scrubbed Geometric Orbit Ring behind portrait
+      // 4. GSAP Scrubbed Geometric Orbit Ring + Multi-Plane Portrait Parallax
       gsap.to('.beta-hero-orbit-ring', {
         rotation: 120,
         scale: 1.06,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: heroRef.current,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.5
+        }
+      });
+
+      gsap.to('.beta-hero-portrait-parallax', {
+        y: -34,
+        scale: 0.97,
         ease: 'none',
         scrollTrigger: {
           trigger: heroRef.current,
@@ -337,7 +349,7 @@ export function BetaHero({ onOpenSection }) {
 
           {/* Right: Bounded Portrait Frame (Never Overlaps Text) */}
           <div
-            className="beta-hero-anim"
+            className="beta-hero-anim beta-hero-portrait-parallax"
             style={{
               position: 'relative',
               zIndex: 2,

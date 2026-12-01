@@ -53,6 +53,7 @@ export function BetaSocialProof({ embedded = false }) {
 
   const brandsTrackRef = useRef(null);
   const brandsTweenRef = useRef(null);
+  const achGridRef = useRef(null);
 
   const achievements = useMemo(
     () => (Array.isArray(sanityAch) && sanityAch.length > 0 ? sanityAch : DEFAULT_ACHIEVEMENTS),
@@ -76,6 +77,21 @@ export function BetaSocialProof({ embedded = false }) {
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
+      if (achGridRef.current) {
+        gsap.fromTo(
+          '.beta-ach-card',
+          { scale: 0.92, y: 16, opacity: 0 },
+          {
+            scale: 1,
+            y: 0,
+            opacity: 1,
+            duration: 0.45,
+            stagger: { amount: 0.32, grid: 'auto', from: 'center' },
+            ease: 'power3.out',
+            clearProps: 'transform,opacity'
+          }
+        );
+      }
       if (brandsTrackRef.current) {
         brandsTweenRef.current = gsap.to(brandsTrackRef.current, {
           xPercent: -50,
@@ -107,6 +123,7 @@ export function BetaSocialProof({ embedded = false }) {
     <>
       {/* Achievements Grid */}
       <div
+        ref={achGridRef}
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
@@ -117,6 +134,7 @@ export function BetaSocialProof({ embedded = false }) {
         {achievements.map((ach, idx) => (
           <div
             key={ach._id || idx}
+            className="beta-ach-card"
             style={{
               background: 'var(--beta-ink)',
               border: '1px solid var(--beta-surface-border)',

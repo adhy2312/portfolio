@@ -197,10 +197,18 @@ export default function BetaChannelExperience() {
       cards.forEach((card) => {
         gsap.fromTo(
           card,
-          { y: 42, scale: 0.985, opacity: 0.85 },
+          {
+            y: 36,
+            scale: 0.98,
+            rotationX: 4,
+            transformPerspective: 1200,
+            transformOrigin: 'top center',
+            opacity: 0.86
+          },
           {
             y: 0,
             scale: 1,
+            rotationX: 0,
             opacity: 1,
             duration: 0.65,
             ease: 'power3.out',

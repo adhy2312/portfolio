@@ -17,6 +17,7 @@ export function BetaCollapsibleSection({
   children
 }) {
   const bodyRef = useRef(null);
+  const contentRef = useRef(null);
   const iconRef = useRef(null);
   const idxRef = useRef(null);
   const isFirstMountRef = useRef(true);
@@ -32,6 +33,35 @@ export function BetaCollapsibleSection({
       ScrollTrigger.refresh();
     }, 460);
     return () => clearTimeout(timer);
+  }, [isOpen, hasOpened]);
+
+  // #12 Accordion Content Choreography on open
+  useEffect(() => {
+    if (!isOpen || !contentRef.current) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const children = contentRef.current.children;
+    if (!children || children.length === 0) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        children,
+        { y: 16, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.42,
+          stagger: 0.05,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity'
+        }
+      );
+    }, contentRef);
+
+    return () => ctx.revert();
   }, [isOpen, hasOpened]);
 
   const handleRowEnter = () => {
@@ -140,6 +170,7 @@ export function BetaCollapsibleSection({
         >
           <div className="beta-collapse-inner">
             <div
+              ref={contentRef}
               className="beta-collapse-content"
               style={{
                 paddingBottom: 'clamp(40px, 6vw, 72px)',

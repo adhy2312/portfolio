@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import gsap from 'gsap';
 import { FiDownload, FiMapPin } from 'react-icons/fi';
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
 import { BetaDepthFrame } from '../ui/BetaDepthFrame';
@@ -17,6 +18,7 @@ const DEFAULT_STATS = [
 export function BetaAbout({ embedded = false }) {
   const { data: aboutData } = useSanityQuery('*[_type == "about"][0]');
   const { lang, t } = useSiteMode();
+  const statsRef = useRef(null);
 
   const bioParagraphs =
     lang === 'en' && aboutData?.bioParagraphs?.length
@@ -27,6 +29,37 @@ export function BetaAbout({ embedded = false }) {
     ...s,
     label: lang === 'en' ? s.label : t(`about.stat${idx}`, s.label)
   }));
+
+  useEffect(() => {
+    if (!statsRef.current) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      const nodes = statsRef.current.querySelectorAll('.beta-about-stat-val');
+      nodes.forEach((node) => {
+        const raw = node.dataset.value || '';
+        const match = raw.match(/^(\d+)(.*)$/);
+        if (!match) return;
+        const target = parseInt(match[1], 10);
+        const suffix = match[2] || '';
+        const counter = { val: 0 };
+        gsap.to(counter, {
+          val: target,
+          duration: 1.05,
+          snap: { val: 1 },
+          ease: 'power3.out',
+          onUpdate: () => {
+            node.textContent = `${Math.round(counter.val)}${suffix}`;
+          }
+        });
+      });
+    }, statsRef);
+
+    return () => ctx.revert();
+  }, [stats.length]);
 
   const location =
     lang === 'en'
@@ -131,6 +164,7 @@ export function BetaAbout({ embedded = false }) {
             </div>
 
             <div
+              ref={statsRef}
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
@@ -146,10 +180,12 @@ export function BetaAbout({ embedded = false }) {
                     background: 'var(--beta-ink)',
                     border: '1px solid var(--beta-surface-border)',
                     padding: '20px',
-                    borderRadius: '2px'
+                    borderRadius: '14px'
                   }}
                 >
                   <div
+                    className="beta-about-stat-val"
+                    data-value={stat.value}
                     style={{
                       fontFamily: 'var(--font-display)',
                       fontSize: '2rem',
