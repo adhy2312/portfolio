@@ -15,8 +15,26 @@ const LEGAL_TABS = [
   { id: 'disclaimer', label: 'DISCLAIMER' }
 ];
 
-const WORDMARK_LEFT = 'ADHY';
-const WORDMARK_RIGHT = '.TECH';
+const WORDMARK_CHARS = [
+  { ch: 'A', accent: false },
+  { ch: 'D', accent: false },
+  { ch: 'H', accent: false },
+  { ch: 'Y', accent: false },
+  { ch: '.', accent: true },
+  { ch: 'T', accent: true },
+  { ch: 'E', accent: true },
+  { ch: 'C', accent: true },
+  { ch: 'H', accent: true }
+];
+
+const MARQUEE_ITEMS = [
+  'ECE @ MBCET',
+  'MEDIA SECRETARY @ SENATE',
+  'CO-FOUNDER @ FINANCE CLUB',
+  'CHAIRPERSON @ ISTE SC',
+  'LEAD PHOTOGRAPHER @ FRAMES',
+  'FULL-STACK & EMBEDDED AI'
+];
 
 export function BetaFooter({ onSelectSection }) {
   const { setMode } = useSiteMode();
@@ -24,6 +42,9 @@ export function BetaFooter({ onSelectSection }) {
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   const footerRef = useRef(null);
+  const charRefs = useRef([]);
+  const marqueeTrackRef = useRef(null);
+  const marqueeTweenRef = useRef(null);
   const backTopRef = useRef(null);
   const quickTopX = useRef(null);
   const quickTopY = useRef(null);
@@ -37,7 +58,7 @@ export function BetaFooter({ onSelectSection }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [legalModalTab]);
 
-  // GSAP ScrollTrigger & Magnetic Animations
+  // GSAP ScrollTrigger Animations + Scroll-Velocity Marquee
   useEffect(() => {
     if (!footerRef.current) return;
     const prefersReduced =
@@ -46,31 +67,52 @@ export function BetaFooter({ onSelectSection }) {
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
+      // 1. 3D Masked Rise for ADHY.TECH wordmark
       gsap.fromTo(
         '.beta-footer-char',
-        { yPercent: 110, opacity: 0 },
+        { yPercent: 115, rotateX: 28, opacity: 0 },
         {
           yPercent: 0,
+          rotateX: 0,
           opacity: 1,
-          duration: 0.75,
-          stagger: 0.032,
+          duration: 0.85,
+          stagger: 0.035,
           ease: 'power4.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: footerRef.current,
-            start: 'top 85%',
+            start: 'top 86%',
             once: true
           }
         }
       );
 
+      // 2. Hairline Rule Draw across dividers
+      gsap.fromTo(
+        '.beta-footer-rule',
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          duration: 0.75,
+          stagger: 0.12,
+          ease: 'power3.out',
+          transformOrigin: 'left center',
+          scrollTrigger: {
+            trigger: footerRef.current,
+            start: 'top 82%',
+            once: true
+          }
+        }
+      );
+
+      // 3. Staggered 4-Column Reveal
       gsap.fromTo(
         '.beta-footer-col',
-        { y: 22, opacity: 0 },
+        { y: 24, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.6,
+          duration: 0.65,
           stagger: 0.08,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
@@ -82,6 +124,37 @@ export function BetaFooter({ onSelectSection }) {
         }
       );
 
+      // 4. Infinite Seamless Marquee with Scroll Velocity Boost
+      if (marqueeTrackRef.current) {
+        marqueeTweenRef.current = gsap.to(marqueeTrackRef.current, {
+          xPercent: -50,
+          repeat: -1,
+          duration: 24,
+          ease: 'none'
+        });
+
+        ScrollTrigger.create({
+          trigger: footerRef.current,
+          start: 'top bottom',
+          end: 'bottom top',
+          onUpdate: (self) => {
+            if (!marqueeTweenRef.current) return;
+            const boost = Math.min(4.5, 1 + Math.abs(self.getVelocity()) / 450);
+            gsap.to(marqueeTweenRef.current, {
+              timeScale: boost,
+              duration: 0.25,
+              overwrite: 'auto',
+              onComplete: () => {
+                if (marqueeTweenRef.current) {
+                  gsap.to(marqueeTweenRef.current, { timeScale: 1, duration: 0.8, ease: 'power2.out' });
+                }
+              }
+            });
+          }
+        });
+      }
+
+      // 5. Magnetic Back-to-Top quickTo
       if (backTopRef.current) {
         quickTopX.current = gsap.quickTo(backTopRef.current, 'x', { duration: 0.35, ease: 'power3.out' });
         quickTopY.current = gsap.quickTo(backTopRef.current, 'y', { duration: 0.35, ease: 'power3.out' });
@@ -91,22 +164,43 @@ export function BetaFooter({ onSelectSection }) {
     return () => ctx.revert();
   }, []);
 
-  const handleCharEnter = (e) => {
-    gsap.to(e.currentTarget, {
-      y: -10,
-      duration: 0.24,
-      ease: 'power2.out',
-      overwrite: 'auto'
+  // Neighbor-aware GSAP Wave across ADHY.TECH characters
+  const handleWordmarkHover = (hoverIdx) => {
+    charRefs.current.forEach((el, idx) => {
+      if (!el) return;
+      const dist = Math.abs(idx - hoverIdx);
+      const y = dist === 0 ? -16 : dist === 1 ? -8 : dist === 2 ? -3 : 0;
+      const scale = dist === 0 ? 1.08 : 1;
+      gsap.to(el, {
+        y,
+        scale,
+        duration: 0.28,
+        ease: 'power2.out',
+        overwrite: 'auto'
+      });
     });
   };
 
-  const handleCharLeave = (e) => {
-    gsap.to(e.currentTarget, {
-      y: 0,
-      duration: 0.5,
-      ease: 'elastic.out(1, 0.45)',
-      overwrite: 'auto'
+  const handleWordmarkLeave = () => {
+    charRefs.current.forEach((el, idx) => {
+      if (!el) return;
+      gsap.to(el, {
+        y: 0,
+        scale: 1,
+        duration: 0.55,
+        delay: idx * 0.015,
+        ease: 'elastic.out(1, 0.45)',
+        overwrite: 'auto'
+      });
     });
+  };
+
+  // GSAP Link Slide Micro-Interaction
+  const handleLinkEnter = (e) => {
+    gsap.to(e.currentTarget, { x: 8, color: '#F1F0E9', duration: 0.22, ease: 'power2.out', overwrite: 'auto' });
+  };
+  const handleLinkLeave = (e) => {
+    gsap.to(e.currentTarget, { x: 0, color: '#B0B4B0', duration: 0.25, ease: 'power2.out', overwrite: 'auto' });
   };
 
   const handleFooterPointerMove = (e) => {
@@ -119,8 +213,8 @@ export function BetaFooter({ onSelectSection }) {
   const handleBackTopMove = (e) => {
     if (!backTopRef.current || !quickTopX.current || !quickTopY.current) return;
     const rect = backTopRef.current.getBoundingClientRect();
-    const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.28;
-    const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.28;
+    const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.3;
+    const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.3;
     quickTopX.current(dx);
     quickTopY.current(dy);
   };
@@ -155,7 +249,7 @@ export function BetaFooter({ onSelectSection }) {
       onPointerMove={handleFooterPointerMove}
       style={{
         background:
-          'radial-gradient(520px circle at var(--fx, 50%) var(--fy, 20%), rgba(230, 81, 0, 0.11), transparent 70%), #090b09',
+          'radial-gradient(560px circle at var(--fx, 50%) var(--fy, 20%), rgba(230, 81, 0, 0.13), transparent 70%), #090b09',
         borderTop: '1px solid rgba(255, 255, 255, 0.14)',
         paddingTop: 'clamp(52px, 8vw, 92px)',
         paddingBottom: '36px',
@@ -166,7 +260,7 @@ export function BetaFooter({ onSelectSection }) {
       }}
     >
       <div className="beta-container">
-        {/* Personal Coordinate & Status Strip */}
+        {/* Personal Status Strip */}
         <div
           style={{
             display: 'flex',
@@ -189,7 +283,7 @@ export function BetaFooter({ onSelectSection }) {
           </div>
         </div>
 
-        {/* Personal Sign-Off & Interactive GSAP Wordmark */}
+        {/* Personal Sign-Off & Neighbor-Wave GSAP Wordmark */}
         <div
           style={{
             display: 'flex',
@@ -197,50 +291,44 @@ export function BetaFooter({ onSelectSection }) {
             alignItems: 'flex-end',
             flexWrap: 'wrap',
             gap: '28px',
-            marginBottom: 'var(--space-2xl)'
+            marginBottom: 'var(--space-xl)'
           }}
         >
           <div>
             <h2
+              onMouseLeave={handleWordmarkLeave}
               style={{
                 fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(2.6rem, 7.5vw, 6.8rem)',
+                fontSize: 'clamp(2.8rem, 8vw, 7.2rem)',
                 fontWeight: 800,
                 textTransform: 'uppercase',
                 letterSpacing: '-0.04em',
                 margin: '0 0 14px 0',
                 lineHeight: 0.92,
                 color: '#F1F0E9',
-                overflow: 'hidden',
+                perspective: '600px',
                 cursor: 'default'
               }}
             >
-              <span style={{ display: 'inline-block', overflow: 'hidden', verticalAlign: 'bottom' }}>
-                {WORDMARK_LEFT.split('').map((ch, idx) => (
+              {WORDMARK_CHARS.map((item, idx) => (
+                <span
+                  key={idx}
+                  style={{ display: 'inline-block', overflow: 'hidden', verticalAlign: 'bottom', paddingTop: '18px', marginTop: '-18px' }}
+                >
                   <span
-                    key={`wl-${idx}`}
+                    ref={(el) => (charRefs.current[idx] = el)}
                     className="beta-footer-char"
-                    onMouseEnter={handleCharEnter}
-                    onMouseLeave={handleCharLeave}
-                    style={{ display: 'inline-block', willChange: 'transform' }}
+                    onMouseEnter={() => handleWordmarkHover(idx)}
+                    style={{
+                      display: 'inline-block',
+                      willChange: 'transform',
+                      color: item.accent ? '#E65100' : '#F1F0E9'
+                    }}
                   >
-                    {ch}
+                    {item.ch}
                   </span>
-                ))}
-              </span>
-              <span style={{ display: 'inline-block', overflow: 'hidden', verticalAlign: 'bottom', color: '#E65100' }}>
-                {WORDMARK_RIGHT.split('').map((ch, idx) => (
-                  <span
-                    key={`wr-${idx}`}
-                    className="beta-footer-char"
-                    onMouseEnter={handleCharEnter}
-                    onMouseLeave={handleCharLeave}
-                    style={{ display: 'inline-block', willChange: 'transform', color: '#E65100' }}
-                  >
-                    {ch}
-                  </span>
-                ))}
-              </span>
+                </span>
+              ))}
             </h2>
 
             <p
@@ -282,6 +370,39 @@ export function BetaFooter({ onSelectSection }) {
           </button>
         </div>
 
+        {/* Scroll-Velocity GSAP Marquee Ticker */}
+        <div
+          style={{
+            overflow: 'hidden',
+            borderTop: '1px solid rgba(255, 255, 255, 0.1)',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+            padding: '12px 0',
+            marginBottom: 'var(--space-xl)',
+            userSelect: 'none'
+          }}
+        >
+          <div
+            ref={marqueeTrackRef}
+            style={{
+              display: 'flex',
+              width: 'max-content',
+              gap: '32px',
+              fontFamily: 'var(--font-accent)',
+              fontSize: '0.72rem',
+              letterSpacing: '0.14em',
+              color: '#888D88',
+              willChange: 'transform'
+            }}
+          >
+            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((text, idx) => (
+              <span key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: '32px', whiteSpace: 'nowrap' }}>
+                <span>{text}</span>
+                <span style={{ color: '#E65100' }}>✦</span>
+              </span>
+            ))}
+          </div>
+        </div>
+
         {/* 4 Personal Swiss Columns */}
         <div
           className="beta-footer-grid"
@@ -289,8 +410,7 @@ export function BetaFooter({ onSelectSection }) {
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
             gap: '32px',
-            borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-            paddingTop: 'var(--space-xl)',
+            paddingTop: '8px',
             marginBottom: 'var(--space-2xl)'
           }}
         >
@@ -300,10 +420,10 @@ export function BetaFooter({ onSelectSection }) {
               01 / SYSTEMS BUILT
             </span>
             <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <li><a href="#works" onClick={(e) => handleSectionLink(e, 'works')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>ISTE MBCET Portal</a></li>
-              <li><a href="#works" onClick={(e) => handleSectionLink(e, 'works')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Automated Certificate Gen</a></li>
-              <li><a href="#works" onClick={(e) => handleSectionLink(e, 'works')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Odoo - KiCad BOM Sync</a></li>
-              <li><a href="#works" onClick={(e) => handleSectionLink(e, 'works')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Smart Lighting (ESP32)</a></li>
+              <li><a href="#works" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'works')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>ISTE MBCET Portal</a></li>
+              <li><a href="#works" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'works')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Automated Certificate Gen</a></li>
+              <li><a href="#works" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'works')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Odoo - KiCad BOM Sync</a></li>
+              <li><a href="#works" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'works')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Smart Lighting (ESP32)</a></li>
             </ul>
           </div>
 
@@ -313,10 +433,10 @@ export function BetaFooter({ onSelectSection }) {
               02 / THROUGH THE LENS
             </span>
             <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <li><a href="#creative" onClick={(e) => handleSectionLink(e, 'creative')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Camera Rangefinder</a></li>
-              <li><a href="#creative" onClick={(e) => handleSectionLink(e, 'creative')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Artboard Inspector</a></li>
-              <li><a href="#skills" onClick={(e) => handleSectionLink(e, 'skills')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>ECE &amp; Software Skills</a></li>
-              <li><a href={CREATOR_PROFILE.instagram} target="_blank" rel="noopener noreferrer" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>@zoomout_frames [↗]</a></li>
+              <li><a href="#creative" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'creative')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Camera Rangefinder</a></li>
+              <li><a href="#creative" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'creative')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Artboard Inspector</a></li>
+              <li><a href="#skills" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'skills')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>ECE &amp; Software Skills</a></li>
+              <li><a href={CREATOR_PROFILE.instagram} onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>@zoomout_frames [↗]</a></li>
             </ul>
           </div>
 
@@ -326,10 +446,10 @@ export function BetaFooter({ onSelectSection }) {
               03 / LEADERSHIP
             </span>
             <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <li><a href="#experience" onClick={(e) => handleSectionLink(e, 'experience')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Media Secretary, Senate</a></li>
-              <li><a href="#experience" onClick={(e) => handleSectionLink(e, 'experience')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Co-Founder, Finance Club</a></li>
-              <li><a href="#experience" onClick={(e) => handleSectionLink(e, 'experience')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Chairperson, ISTE SC</a></li>
-              <li><a href="#timeline" onClick={(e) => handleSectionLink(e, 'timeline')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>2024 – 2026 Timeline</a></li>
+              <li><a href="#experience" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'experience')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Media Secretary, Senate</a></li>
+              <li><a href="#experience" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'experience')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Co-Founder, Finance Club</a></li>
+              <li><a href="#experience" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'experience')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Chairperson, ISTE SC</a></li>
+              <li><a href="#timeline" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'timeline')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>2024 – 2026 Timeline</a></li>
             </ul>
           </div>
 
@@ -339,19 +459,27 @@ export function BetaFooter({ onSelectSection }) {
               04 / CONNECT
             </span>
             <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <li><a href="#contact" onClick={(e) => handleSectionLink(e, 'contact')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Send a Direct Message</a></li>
-              <li><a href={CREATOR_PROFILE.linkedin} target="_blank" rel="noopener noreferrer" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>LinkedIn [↗]</a></li>
-              <li><a href={CREATOR_PROFILE.github} target="_blank" rel="noopener noreferrer" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>GitHub [↗]</a></li>
-              <li><a href={CREATOR_PROFILE.instagram} target="_blank" rel="noopener noreferrer" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Instagram [↗]</a></li>
+              <li><a href="#contact" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'contact')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Send a Direct Message</a></li>
+              <li><a href={CREATOR_PROFILE.linkedin} onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>LinkedIn [↗]</a></li>
+              <li><a href={CREATOR_PROFILE.github} onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>GitHub [↗]</a></li>
+              <li><a href={CREATOR_PROFILE.instagram} onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Instagram [↗]</a></li>
             </ul>
           </div>
         </div>
 
+        {/* Hairline Animated Divider */}
+        <div
+          className="beta-footer-rule"
+          style={{
+            height: '1px',
+            background: 'rgba(255, 255, 255, 0.12)',
+            marginBottom: '20px'
+          }}
+        />
+
         {/* Bottom Technical & Legal Bar */}
         <div
           style={{
-            borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-            paddingTop: '20px',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
