@@ -13,6 +13,9 @@
   line-height: 1.6;
   position: relative;
   overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   transition: background-color var(--beta-duration-normal) var(--beta-ease-out),
               color var(--beta-duration-normal) var(--beta-ease-out);
 }
@@ -61,11 +64,12 @@
 /* ── Typography Utility Classes ── */
 .beta-display-hero {
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 5.6vw, 5.8rem);
+  font-size: clamp(2rem, 5.6vw, 5.6rem);
   font-weight: 800;
-  line-height: 0.95;
+  line-height: 0.96;
   letter-spacing: -0.035em;
   text-transform: uppercase;
+  overflow-wrap: break-word;
   margin: 0;
   color: var(--beta-text);
 }
@@ -177,6 +181,7 @@
   font-size: 0.72rem;
   letter-spacing: 0.14em;
   padding: 6px 14px;
+  border-radius: 6px;
   transform: rotate(-3deg);
   box-shadow: 0 4px 12px rgba(196, 255, 0, 0.25);
   user-select: none;
@@ -232,13 +237,15 @@
   justify-content: center;
   gap: 8px;
   font-family: var(--font-body);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  padding: 12px 24px;
-  border-radius: 2px;
+  padding: 11px 22px;
+  min-height: 42px;
+  border-radius: 10px;
   cursor: pointer;
+  touch-action: manipulation;
   transition: all var(--beta-duration-normal) var(--beta-ease-out);
   text-decoration: none;
 }
@@ -395,9 +402,9 @@
   scroll-margin-top: 88px;
   background-color: var(--beta-ink);
   border-top: 1px solid var(--beta-surface-border-strong);
-  box-shadow: 0 -20px 52px rgba(0, 0, 0, 0.48);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -20px 52px rgba(0, 0, 0, 0.42);
   transition: background-color var(--beta-duration-normal) var(--beta-ease-out);
-  will-change: transform, opacity;
 }
 
 .beta-stack-card--surface {
@@ -469,13 +476,14 @@
   width: 100%;
   background: transparent;
   border: none;
-  padding: clamp(24px, 4vw, 40px) 0;
+  padding: clamp(22px, 3.6vw, 38px) 0;
   text-align: left;
   cursor: pointer;
+  touch-action: manipulation;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
   color: inherit;
   transition: opacity var(--beta-duration-fast) var(--beta-ease-out);
 }
@@ -490,16 +498,56 @@
   align-items: center;
   gap: 8px;
   font-family: var(--font-accent);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border: 1px solid var(--beta-surface-border-strong);
-  border-radius: 2px;
+  border-radius: 9999px;
   color: var(--beta-text);
   flex-shrink: 0;
   transition: all var(--beta-duration-fast) var(--beta-ease-out);
+}
+
+@media (max-width: 639px) {
+  .beta-stack-card {
+    border-radius: 16px 16px 0 0;
+  }
+  .beta-collapse-trigger {
+    gap: 12px;
+  }
+  .beta-collapse-pill {
+    padding: 7px 12px;
+    font-size: 0.64rem;
+  }
+  .beta-hero-grid {
+    gap: 28px;
+  }
+}
+
+@media (hover: none) {
+  /* Skip full-viewport radial spotlight repaint on touch devices */
+  .beta-root::before {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+  .beta-theme-light.beta-root::before {
+    background-image: radial-gradient(rgba(16, 18, 16, 0.08) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beta-pulse-dot {
+    animation: none;
+  }
+  .beta-collapse-body,
+  .beta-collapse-content,
+  .beta-btn,
+  .beta-stack-card {
+    transition: none;
+  }
 }
 
 .beta-stack-card--paper .beta-collapse-pill {

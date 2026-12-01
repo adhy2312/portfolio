@@ -55,7 +55,7 @@ export default function BetaChannelExperience() {
   const pointerRafRef = useRef(null);
 
   const handlePointerMove = useCallback((e) => {
-    if (!rootRef.current || pointerRafRef.current) return;
+    if (e.pointerType !== 'mouse' || !rootRef.current || pointerRafRef.current) return;
     const x = `${e.clientX}px`;
     const y = `${e.clientY}px`;
     pointerRafRef.current = requestAnimationFrame(() => {
