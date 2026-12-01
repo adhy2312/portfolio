@@ -676,7 +676,7 @@ export class MemoryService {
       .filter(s =>
         s.matchCount > 0 &&
         (options.includePrivate || s.rec.sensitivity !== 'private') &&
-        (options.includeUnapproved || s.rec.userApproved)
+        (!options.onlyApproved || s.rec.userApproved)
       )
       .sort((a, b) => b.score - a.score)
       .slice(0, limit)

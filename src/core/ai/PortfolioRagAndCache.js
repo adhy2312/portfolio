@@ -176,6 +176,11 @@ export class ResponseLRUCache {
     }
     this._persist();
   }
+
+  clear() {
+    this.map.clear();
+    this._persist();
+  }
 }
 
 export const portfolioRagIndex = new PortfolioRagIndex();
