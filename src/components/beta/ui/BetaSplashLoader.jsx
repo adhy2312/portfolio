@@ -3,7 +3,7 @@ import gsap from 'gsap';
 
 /**
  * Lightweight SVG primitive -> <path> converter (convertToPath pattern)
- * Converts <rect>, <circle>, and <line> elements into <path> nodes for GSAP stroke drawing.
+ * Kept exported for BetaHero geometric path-draw animations.
  */
 export function convertSvgPrimitivesToPaths(svgEl) {
   if (!svgEl) return [];
@@ -53,7 +53,10 @@ export function BetaSplashLoader({ onDone }) {
   const [visible, setVisible] = useState(() => !hasPlayedBetaSplash);
 
   const overlayRef = useRef(null);
-  const svgRef = useRef(null);
+  const rectRef = useRef(null);
+  const wordRef = useRef(null);
+  const rippleOuterRef = useRef(null);
+  const rippleInnerRef = useRef(null);
 
   useLayoutEffect(() => {
     if (!visible || !overlayRef.current) {
@@ -78,48 +81,95 @@ export function BetaSplashLoader({ onDone }) {
       if (onDone) onDone();
     };
 
-    const safetyTimer = setTimeout(finishSplash, 2400);
+    const safetyTimer = setTimeout(finishSplash, 2600);
 
     const ctx = gsap.context(() => {
-      if (svgRef.current) {
-        convertSvgPrimitivesToPaths(svgRef.current);
-        const paths = svgRef.current.querySelectorAll('path');
-        paths.forEach((p) => {
-          const len = p.getTotalLength ? p.getTotalLength() : 200;
-          gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
-        });
+      const tl = gsap.timeline({
+        onComplete: () => {
+          clearTimeout(safetyTimer);
+          finishSplash();
+        }
+      });
 
-        const tl = gsap.timeline({
-          onComplete: () => {
-            clearTimeout(safetyTimer);
-            finishSplash();
-          }
-        });
-
-        tl.to(paths, {
-          strokeDashoffset: 0,
-          duration: 0.5,
-          stagger: 0.08,
+      // 1. Compact dot/pill stretches into a crisp Swiss rectangle
+      tl.fromTo(
+        rectRef.current,
+        { scaleX: 0.06, scaleY: 0.14, opacity: 0.4, borderRadius: '999px' },
+        {
+          scaleX: 1.12,
+          scaleY: 1,
+          opacity: 1,
+          borderRadius: '14px',
+          duration: 0.42,
+          ease: 'expo.inOut'
+        }
+      )
+        // 2. Snap settle & morph rectangle into framed "ADHY" wordmark
+        .to(rectRef.current, {
+          scaleX: 1,
+          borderColor: 'rgba(230, 81, 0, 0.75)',
+          backgroundColor: 'rgba(23, 26, 23, 0.96)',
+          duration: 0.24,
           ease: 'power3.out'
         })
-          .fromTo(
-            '.beta-splash-word',
-            { yPercent: 105 },
-            { yPercent: 0, duration: 0.4, stagger: 0.06, ease: 'power3.out' },
-            '-=0.28'
-          )
-          .to(
-            overlayRef.current,
-            {
-              yPercent: -100,
-              duration: 0.5,
-              ease: 'power4.inOut'
-            },
-            '+=0.15'
-          );
-      } else {
-        finishSplash();
-      }
+        .fromTo(
+          wordRef.current,
+          { yPercent: 110, opacity: 0, scale: 0.9 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.36,
+            ease: 'power4.out'
+          },
+          '-=0.18'
+        )
+        // Brief poise on ADHY
+        .to({}, { duration: 0.18 })
+        // 3. Dual concentric ripple burst into the page
+        .fromTo(
+          rippleOuterRef.current,
+          { scale: 0.2, opacity: 0.85 },
+          {
+            scale: 18,
+            opacity: 0,
+            duration: 0.72,
+            ease: 'power3.out'
+          }
+        )
+        .fromTo(
+          rippleInnerRef.current,
+          { scale: 0.15, opacity: 0.7 },
+          {
+            scale: 14,
+            opacity: 0,
+            duration: 0.66,
+            ease: 'power3.out'
+          },
+          '<0.08'
+        )
+        .to(
+          [rectRef.current, wordRef.current],
+          {
+            scale: 1.12,
+            opacity: 0,
+            duration: 0.34,
+            ease: 'power2.in'
+          },
+          '<'
+        )
+        .to(
+          overlayRef.current,
+          {
+            opacity: 0,
+            duration: 0.42,
+            ease: 'power2.inOut',
+            onStart: () => {
+              if (overlayRef.current) overlayRef.current.style.pointerEvents = 'none';
+            }
+          },
+          '<0.14'
+        );
     }, overlayRef);
 
     return () => {
@@ -138,48 +188,74 @@ export function BetaSplashLoader({ onDone }) {
         position: 'fixed',
         inset: 0,
         zIndex: 99999,
-        background: '#101210',
+        background: '#0f0f10',
         display: 'flex',
-        flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: '18px',
-        color: '#F1F0E9'
+        overflow: 'hidden'
       }}
     >
-      {/* Swiss Geometric SVG Primitives converted to <path> via convertToPath */}
-      <svg ref={svgRef} width="84" height="84" viewBox="0 0 84 84" fill="none">
-        <rect x="6" y="6" width="72" height="72" stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" fill="none" />
-        <circle cx="42" cy="42" r="22" stroke="#E65100" strokeWidth="2" fill="none" />
-        <line x1="16" y1="42" x2="68" y2="42" stroke="#C4FF00" strokeWidth="1.5" />
-      </svg>
+      {/* Concentric Ripple Waves */}
+      <div
+        ref={rippleOuterRef}
+        style={{
+          position: 'absolute',
+          width: '120px',
+          height: '120px',
+          borderRadius: '9999px',
+          border: '2px solid #E65100',
+          boxShadow: '0 0 32px rgba(230, 81, 0, 0.35)',
+          opacity: 0,
+          pointerEvents: 'none',
+          willChange: 'transform, opacity'
+        }}
+      />
+      <div
+        ref={rippleInnerRef}
+        style={{
+          position: 'absolute',
+          width: '120px',
+          height: '120px',
+          borderRadius: '9999px',
+          border: '1.5px solid #C4FF00',
+          opacity: 0,
+          pointerEvents: 'none',
+          willChange: 'transform, opacity'
+        }}
+      />
 
-      <div style={{ overflow: 'hidden', display: 'flex', gap: '8px', alignItems: 'baseline' }}>
-        <span
-          className="beta-splash-word"
+      {/* Stretching Rectangle -> ADHY Stamp */}
+      <div
+        ref={rectRef}
+        style={{
+          position: 'relative',
+          padding: '14px 34px',
+          border: '1.5px solid rgba(255, 255, 255, 0.3)',
+          backgroundColor: '#E65100',
+          borderRadius: '14px',
+          overflow: 'hidden',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.55)',
+          willChange: 'transform, opacity'
+        }}
+      >
+        <div
+          ref={wordRef}
           style={{
-            display: 'inline-block',
-            fontFamily: 'var(--font-accent)',
-            fontSize: '1.15rem',
+            fontFamily: 'var(--font-display)',
+            fontSize: 'clamp(1.6rem, 4vw, 2.3rem)',
             fontWeight: 800,
-            letterSpacing: '0.2em'
+            letterSpacing: '0.18em',
+            color: '#F1F0E9',
+            lineHeight: 1,
+            paddingLeft: '0.18em',
+            willChange: 'transform, opacity'
           }}
         >
-          ADHITHYA
-        </span>
-        <span
-          className="beta-splash-word"
-          style={{
-            display: 'inline-block',
-            fontFamily: 'var(--font-accent)',
-            fontSize: '1.15rem',
-            fontWeight: 800,
-            letterSpacing: '0.2em',
-            color: '#E65100'
-          }}
-        >
-          MOHAN
-        </span>
+          ADHY<span style={{ color: '#E65100' }}>.</span>
+        </div>
       </div>
     </div>
   );

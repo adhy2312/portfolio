@@ -261,7 +261,7 @@
     </script>
 </head>
 
-<body>
+<body style="background:#0f0f10;margin:0;">
   <noscript>
     <div style="padding: 2rem; background: #060918; color: #fff; font-family: sans-serif; text-align: center;">
       <h1>Adhithya (Adhithya Mohan) — Official Website</h1>
@@ -271,7 +271,8 @@
     </div>
   </noscript>
   <div id="root">
-    <!-- Semantic static content pre-rendered for search engines, web crawlers & indexers -->
+    <!-- Visually hidden pre-render for search engines & crawlers (prevents raw HTML flash before React mounts) -->
+    <div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;" aria-hidden="true">
     <header style="padding: 2rem; max-width: 900px; margin: 0 auto;">
       <h1>Adhithya — Official Website &amp; Portfolio</h1>
       <p><strong>Adhithya Mohan</strong> | Full-Stack Systems Developer, AI Architect &amp; ECE Hardware Engineer (<a
@@ -344,6 +345,7 @@
         </p>
       </section>
     </main>
+    </div>
   </div>
 </body>
 
