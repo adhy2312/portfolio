@@ -73,8 +73,12 @@ function timingSafeCompare(a = '', b = '') {
 // ── Cryptographic Session Token Engine ──────────────────────────────
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
-// Fail closed in production if security secrets are missing
-let SIGNING_SECRET = process.env.SESSION_SECRET || process.env.ADMIN_PASSCODE;
+// Fail closed in production if security secrets are missing (never reuse ADMIN_PASSCODE as session signing key)
+let SIGNING_SECRET = process.env.SESSION_SECRET || (
+  process.env.OWNER_CODE
+    ? crypto.createHmac('sha256', 'adhy-session-key-v2').update(process.env.OWNER_CODE).digest('hex')
+    : null
+);
 if (!SIGNING_SECRET) {
   if (IS_PRODUCTION) {
     // Fail-closed security boundary: never use fallback static secrets in production
@@ -152,7 +156,8 @@ function isTrustedOrigin(headerValue) {
     const hostname = url.hostname.toLowerCase();
     if (hostname === 'adhy.tech' || hostname.endsWith('.adhy.tech')) return true;
     if (hostname === 'localhost' || hostname === '127.0.0.1') return true;
-    if (hostname === 'vercel.app' || hostname.endsWith('.vercel.app')) return true;
+    if (process.env.VERCEL_URL && hostname === process.env.VERCEL_URL.toLowerCase()) return true;
+    if (hostname.startsWith('portfolio-') && hostname.endsWith('.vercel.app')) return true;
     return false;
   } catch {
     return false;
@@ -269,6 +274,10 @@ export default async function handler(req, res) {
 
   // ── 3. LOGOUT (POST) ──────────────────────────────────────────────
   if (action === 'logout') {
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'POST');
+      return res.status(405).json({ error: 'Method Not Allowed' });
+    }
     res.setHeader('Set-Cookie', 'adhy_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict');
     return res.status(200).json({
       success: true,

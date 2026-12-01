@@ -12,11 +12,19 @@ import { agentOrchestrator } from './agents/AgentOrchestrator';
 import { readEchoes, updateEchoes } from '../utils/digitalEchoesStore';
 
 // Web Audio API Ambient Sound Synthesizer (Zero asset dependency)
+let sharedAudioCtx = null;
+
 const playSynthesizerTone = (preset = 'chime') => {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+      sharedAudioCtx = new AudioCtx();
+    }
+    if (sharedAudioCtx.state === 'suspended') {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    const ctx = sharedAudioCtx;
     
     if (preset === 'chime') {
       const osc = ctx.createOscillator();
@@ -180,7 +188,7 @@ export const MINI_ADHY_SKILLS = [
     execute: (mode) => {
       if (mode === 'dark') document.body.classList.add('dark-theme-override');
       if (mode === 'light') document.body.classList.remove('dark-theme-override');
-      return `Atmosphere morphed to [${mode.toUpperCase()}]`;
+      return `Atmosphere morphed to [${(mode || 'default').toUpperCase()}]`;
     }
   },
   {
@@ -203,8 +211,8 @@ export const MINI_ADHY_SKILLS = [
     description: 'Deploys a tailored 60-second executive summary for engineering recruiters and hiring managers.',
     command: 'MODE',
     execute: (mode) => {
-      window.dispatchEvent(new CustomEvent('switch-mode-direct', { detail: mode || 'recruiter' }));
-      return `Site perspective switched to [${(mode || 'recruiter').toUpperCase()}]`;
+      window.dispatchEvent(new CustomEvent('switch-mode-direct', { detail: mode || 'beta' }));
+      return `Site perspective switched to [${(mode || 'beta').toUpperCase()}]`;
     }
   },
   {
@@ -273,7 +281,6 @@ export const MINI_ADHY_SKILLS = [
     description: 'Direct interactive shell for inspecting Adhithya’s environment and developer bio.',
     command: 'HUD',
     execute: () => {
-      window.dispatchEvent(new CustomEvent('ai-command', { detail: { type: 'HUD', value: 'toggle' } }));
       return `Developer Telemetry HUD toggled`;
     }
   },
@@ -285,7 +292,7 @@ export const MINI_ADHY_SKILLS = [
     description: 'Decodes lens focal lengths, aperture depth-of-field, and color grading aesthetics.',
     command: 'PHOTO_MODE',
     execute: () => {
-      window.dispatchEvent(new CustomEvent('switch-mode-direct', { detail: 'photographer' }));
+      window.dispatchEvent(new CustomEvent('switch-mode-direct', { detail: 'beta' }));
       return `Optics & Gallery Studio mode activated`;
     }
   },

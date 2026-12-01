@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { FiZap, FiTerminal, FiShield, FiCpu, FiSend, FiCheck, FiCornerDownLeft } from 'react-icons/fi';
+import { FiShield, FiCornerDownLeft } from 'react-icons/fi';
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
 import { identityCompiler } from '../../../core/identity/IdentityCompiler';
 import { miniAdhyIntelligence } from '../../../core/ai/MiniAdhyIntelligenceService';
@@ -61,7 +61,7 @@ export function BetaMiniAdhy() {
   };
 
   const agentRoster = [
-    { name: 'JARVIS', role: 'Operations & Dependencies', model: 'Gemini 3.8 Flash' },
+    { name: 'JARVIS', role: 'Operations & Dependencies', model: 'Gemini 2.5 Flash' },
     { name: 'ULTRON', role: 'Architectural Interrogation', model: 'Groq LPU Llama-70B' },
     { name: 'FRIDAY', role: 'Active Cyber Defense', model: 'Qwen-2.5-Coder' },
     { name: 'EDITH', role: 'Threat & Telemetry Audit', model: 'Distributed Fastify' }
@@ -73,7 +73,7 @@ export function BetaMiniAdhy() {
         <BetaSectionHeading
           index="05"
           topic="AUTONOMOUS INTELLIGENCE"
-          rule="10 SPECIALIST AGENTS // ZERO FABRICATION"
+          rule="MULTI-AGENT ROUTING // ZERO FABRICATION"
           titleWhite="Mini-Adhy"
           titleOrange="Cognitive Monolith."
           subtitle="A sovereign dual-domain personal intelligence system. Engineered with real-time SSE streaming, rate-limited failover cascades, and zero client-side credential exposure."

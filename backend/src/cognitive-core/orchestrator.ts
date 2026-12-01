@@ -175,10 +175,12 @@ export class CognitiveOrchestrator {
       JARVIS: 0,
     };
 
-    // ULTRON — adversarial / audit focus (requires explicit adversarial intent)
-    if (/\brun\s+(an?\s+)?audit\b/i.test(req.message)) intentScore.ULTRON += 3;
-    if (/\b(adversarial|exploit|vulnerability|red[\s-]?team)\b/i.test(req.message)) intentScore.ULTRON += 2;
-    if (/\b(attack\s+surface|pentest|hack|breach)\b/i.test(req.message)) intentScore.ULTRON += 2;
+    // ULTRON — adversarial / audit focus (requires authenticated owner + explicit adversarial intent)
+    if (req.isOwnerAuthenticated) {
+      if (/\brun\s+(an?\s+)?audit\b/i.test(req.message)) intentScore.ULTRON += 3;
+      if (/\b(adversarial|exploit|vulnerability|red[\s-]?team)\b/i.test(req.message)) intentScore.ULTRON += 2;
+      if (/\b(attack\s+surface|pentest|hack|breach)\b/i.test(req.message)) intentScore.ULTRON += 2;
+    }
 
     // FRIDAY — security / policy focus
     if (/\b(verify|inspect|check)\s+(token|auth|permission)\b/i.test(req.message)) intentScore.FRIDAY += 3;
@@ -211,12 +213,12 @@ export class CognitiveOrchestrator {
           approvalToken: req.requestedTool.approvalToken,
           approvalId: req.requestedTool.approvalId
         });
-      } else if (delegatedWorker === 'ULTRON' && (lowerMsg.includes('adversarial') || lowerMsg.includes('audit'))) {
+      } else if (req.isOwnerAuthenticated && delegatedWorker === 'ULTRON' && (lowerMsg.includes('adversarial') || lowerMsg.includes('audit'))) {
         toolExecution = await this.toolExecutor.executeTool({
           agentId: 'ULTRON',
           toolName: 'adversarial_audit',
           input: { target: req.message, scope: 'COGNITIVE_CORE' },
-          principal: { id: req.ownerId || 'sovereign_ultron', isOwner: true }
+          principal: { id: req.ownerId || 'sovereign_ultron', isOwner: Boolean(req.isOwnerAuthenticated) }
         });
       } else if (delegatedWorker === 'JARVIS' && req.isOwnerAuthenticated && lowerMsg.includes('plan')) {
         toolExecution = await this.toolExecutor.executeTool({

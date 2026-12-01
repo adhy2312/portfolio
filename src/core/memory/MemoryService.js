@@ -673,7 +673,11 @@ export class MemoryService {
     });
 
     return scored
-      .filter(s => s.matchCount > 0 || s.rec.userApproved)
+      .filter(s =>
+        s.matchCount > 0 &&
+        (options.includePrivate || s.rec.sensitivity !== 'private') &&
+        (options.includeUnapproved || s.rec.userApproved)
+      )
       .sort((a, b) => b.score - a.score)
       .slice(0, limit)
       .map(s => s.rec);
@@ -973,7 +977,7 @@ export class MemoryService {
     }
 
     if (options.excludePrivate) {
-      records = records.filter(r => !r.isPrivate && !r.sensitive);
+      records = records.filter(r => r.sensitivity !== 'private' && !r.isPrivate && !r.sensitive);
     }
 
     const bundle = {

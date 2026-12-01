@@ -156,7 +156,16 @@ export class MiniAdhyIntelligenceService {
     const task = classifyConversationTask(userInput, history);
     const maxOutputTokens = Math.min(2000, Math.max(350, maxTokensOverride || task.maxOutputTokens));
     const trimmedHistory = trimHistoryToBudget(history, task.maxHistoryTokens || 1300);
-    const boundedPrompt = String(systemPrompt || '').slice(0, task.maxPromptChars || 4000);
+
+    // Preserve BOTH core identity (head) and appended live context / RAG / overrides (tail)
+    const rawPrompt = String(systemPrompt || '');
+    const maxChars = task.maxPromptChars || 4000;
+    let boundedPrompt = rawPrompt;
+    if (rawPrompt.length > maxChars) {
+      const headLen = Math.floor(maxChars * 0.55);
+      const tailLen = maxChars - headLen - 12;
+      boundedPrompt = `${rawPrompt.slice(0, headLen)}\n…\n${rawPrompt.slice(-tailLen)}`;
+    }
     const inputTokensEst =
       estimateTokens(boundedPrompt) +
       trimmedHistory.reduce((acc, t) => acc + estimateTokens(t.parts[0].text), 0);
@@ -306,8 +315,9 @@ export class MiniAdhyIntelligenceService {
 
     // ── TIER 3: Hugging Face Serverless Fallback ──
     try {
-      const hfRes = await queryHuggingFace('JARVIS', userInput, {
+      const hfRes = await queryHuggingFace(summonedAgents?.[0] || 'JARVIS', userInput, {
         systemPrompt: boundedPrompt,
+        history: trimmedHistory,
         maxTokens: Math.min(maxOutputTokens, 1200)
       });
       if (
@@ -319,6 +329,7 @@ export class MiniAdhyIntelligenceService {
         !hfRes.text.includes('[Hugging Face Provider Notice]') &&
         !hfRes.text.includes('Falling back to local heuristic response')
       ) {
+        if (canUseCache) responseLRUCache.set(cacheKey, hfRes.text);
         const meta = {
           success: true,
           text: hfRes.text,

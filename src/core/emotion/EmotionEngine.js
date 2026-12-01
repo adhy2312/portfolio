@@ -891,7 +891,7 @@ Maintain technical excellence, ruthless precision, dark wit, and razor-sharp int
   attachEventListeners() {
     if (typeof window === 'undefined') return;
 
-    window.addEventListener('section-change', (e) => {
+    this._onSectionChange = (e) => {
       const section = e.detail?.section;
       if (!section) return;
       switch (section) {
@@ -912,11 +912,32 @@ Maintain technical excellence, ruthless precision, dark wit, and razor-sharp int
         default:
           break;
       }
-    });
+    };
 
-    window.addEventListener('security-threat-intercepted', () => {
+    this._onSecurityThreat = () => {
       this.triggerExtremeState('PRIMAL_SURVIVAL', 'Hypervigilance', 'environment');
-    });
+    };
+
+    window.addEventListener('section-change', this._onSectionChange);
+    window.addEventListener('security-threat-intercepted', this._onSecurityThreat);
+  }
+
+  destroy() {
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
+    if (typeof window !== 'undefined') {
+      if (this._onSectionChange) {
+        window.removeEventListener('section-change', this._onSectionChange);
+        this._onSectionChange = null;
+      }
+      if (this._onSecurityThreat) {
+        window.removeEventListener('security-threat-intercepted', this._onSecurityThreat);
+        this._onSecurityThreat = null;
+      }
+    }
+    this.subscribers.clear();
   }
 }
 

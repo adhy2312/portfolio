@@ -158,6 +158,7 @@ export class ProviderGateway {
    * Streaming execution
    */
   public async stream(req: GenerateRequest, onChunk: (chunk: StreamChunk) => void): Promise<GenerateResponse> {
+    this.metrics.totalRequests++;
     const cascade = this.selectProviderCascade(req);
     const errors: ClassifiedError[] = [];
 
@@ -170,8 +171,17 @@ export class ProviderGateway {
         throw new Error(`[Privacy Guard] Prohibited fallback: Cannot fall back to cloud provider '${adapter.id}' for ${req.privacyClass} data.`);
       }
 
+      if (isFallback) {
+        this.metrics.fallbacksTriggered++;
+      }
+
+      let emittedChunks = 0;
       try {
-        const response = await adapter.stream(req, onChunk);
+        const response = await adapter.stream(req, (chunk) => {
+          if (chunk.delta) emittedChunks++;
+          onChunk(chunk);
+        });
+        this.metrics.successfulRequests++;
         this.recordSuccess(adapter.id);
         return {
           ...response,
@@ -181,6 +191,9 @@ export class ProviderGateway {
         const classified = adapter.classifyError(err);
         errors.push(classified);
         this.recordFailure(adapter.id, classified);
+        if (emittedChunks > 0 || classified.code === 'PRIVACY_VIOLATION') {
+          throw err;
+        }
       }
     }
 
@@ -203,12 +216,15 @@ export class ProviderGateway {
   private isCircuitOpen(id: ProviderId): boolean {
     const cb = this.circuitBreakers.get(id);
     if (!cb) return false;
-    if (Date.now() > cb.cooldownUntil) {
-      // Cooldown expired, half-open
-      this.circuitBreakers.delete(id);
-      return false;
+    if (cb.failureCount >= 3) {
+      if (Date.now() > cb.cooldownUntil) {
+        // Cooldown expired, half-open
+        this.circuitBreakers.delete(id);
+        return false;
+      }
+      return true;
     }
-    return cb.failureCount >= 3;
+    return false;
   }
 
   private recordSuccess(id: ProviderId) {

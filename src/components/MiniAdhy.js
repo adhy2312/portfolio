@@ -27,7 +27,6 @@ import { readEchoes, updateEchoes } from '../utils/digitalEchoesStore';
 import { portfolioRagIndex } from '../core/ai/PortfolioRagAndCache';
 import { miniAdhyIntelligence } from '../core/ai/MiniAdhyIntelligenceService';
 import { runtimeSelfModel } from '../core/diagnostics/RuntimeSelfModel';
-import { portableIdentityManager } from '../core/identity/PortableIdentityManager';
 import { identityCompiler } from '../core/identity/IdentityCompiler';
 import { runBetaAgenticIntent } from '../core/betaAgenticBus';
 
@@ -732,6 +731,11 @@ const MiniAdhy = () => {
     catch { return null; }
   });
   const recognitionRef = useRef(null);
+  const streamSessionRef = useRef(0);
+
+  useEffect(() => () => {
+    streamSessionRef.current += 1;
+  }, []);
 
   const browserSuggestedLang = React.useMemo(() => {
     if (typeof navigator === 'undefined') return null;
@@ -979,11 +983,11 @@ const MiniAdhy = () => {
   const { mode: activeMode, lang: siteLang } = useSiteMode();
   const [qDeckPage, setQDeckPage] = useState(0);
 
-  // #67 Multilingual Mini-Adhy Sync in Beta Mode
+  // #67 Multilingual Mini-Adhy Sync in Beta Mode (only reacts to mode/siteLang changes, never overwrites manual voiceLang picks)
   useEffect(() => {
     if (activeMode !== 'beta') return;
     const mapped = SITE_LANG_TO_VOICE[siteLang];
-    if (mapped && mapped !== voiceLang) {
+    if (mapped) {
       setVoiceLang(mapped);
       try { localStorage.setItem('mini_adhy_voice_lang', mapped); } catch {}
     }
@@ -996,7 +1000,7 @@ const MiniAdhy = () => {
         return prev;
       });
     }
-  }, [activeMode, siteLang, voiceLang]);
+  }, [activeMode, siteLang]);
 
   // Update digital echoes visits on mount
   useEffect(() => {
@@ -1095,7 +1099,12 @@ const MiniAdhy = () => {
         }
 
         if (experiences?.length > 0) {
-          extra += '\n\n[LIVE EXPERIENCE]\n' + experiences.map(exp => `- ${exp.role} at ${exp.company} (${exp.duration}): ${exp.description}`).join('\n');
+          extra += '\n\n[LIVE EXPERIENCE]\n' + experiences.map(exp => {
+            if (Array.isArray(exp.roles) && exp.roles.length > 0) {
+              return exp.roles.map(r => `- ${r.title || 'Role'} at ${exp.organization || 'Org'} (${r.startDate || ''}–${r.endDate || 'Present'}): ${r.description || ''}`).join('\n');
+            }
+            return `- ${exp.role || 'Role'} at ${exp.organization || exp.company || 'Org'}: ${exp.description || ''}`;
+          }).join('\n');
         }
 
         if (projects?.length > 0) {
@@ -1103,15 +1112,16 @@ const MiniAdhy = () => {
         }
 
         if (achievements?.length > 0) {
-          extra += '\n\n[ACHIEVEMENTS & AWARDS]\n' + achievements.map(a => `- ${a.title}: ${a.subtitle}`).join('\n');
+          extra += '\n\n[ACHIEVEMENTS & AWARDS]\n' + achievements.map(a => `- ${a.title}: ${a.desc || a.subtitle || ''}`).join('\n');
         }
 
         if (milestones?.length > 0) {
-          extra += '\n\n[TIMELINE MILESTONES]\n' + milestones.map(m => `- ${m.date}: ${m.title} — ${m.description}`).join('\n');
+          extra += '\n\n[TIMELINE MILESTONES]\n' + milestones.map(m => `- ${m.year || m.date || ''}: ${m.title} — ${m.description || ''}`).join('\n');
         }
 
         if (about) {
-          extra += `\n\n[ABOUT ADHY]\nBio: ${about.shortBio}\nInterests: ${(about.interests || []).join(', ')}`;
+          const bioSummary = Array.isArray(about.bioParagraphs) ? about.bioParagraphs.join(' ') : (about.shortBio || '');
+          extra += `\n\n[ABOUT ADHY]\nLocation: ${about.location || 'Kerala, India'}\nBio: ${bioSummary}`;
         }
 
         setSystemPrompt(SYSTEM_PROMPT + extra);
@@ -1467,6 +1477,7 @@ const MiniAdhy = () => {
       const metaBadge = `${replySource} · ${elapsedMs}ms`;
 
       // Token-by-token streaming typewriter reveal with live blinking cursor
+      const myStreamId = ++streamSessionRef.current;
       const words = finalBotText.split(' ');
       if (words.length <= 8 || cacheHit || ns.performanceTier <= 1) {
         setMessages(prev => [
@@ -1481,9 +1492,11 @@ const MiniAdhy = () => {
         const step = Math.max(2, Math.ceil(words.length / 26));
         for (let i = 2; i < words.length; i += step) {
           await new Promise(r => setTimeout(r, 18));
+          if (streamSessionRef.current !== myStreamId) return;
           const partial = words.slice(0, i + step).join(' ');
           const done = i + step >= words.length;
           setMessages(prev => {
+            if (streamSessionRef.current !== myStreamId) return prev;
             const copy = [...prev];
             if (copy.length > 0) {
               copy[copy.length - 1] = { ...copy[copy.length - 1], text: partial, isStreaming: !done };
@@ -1715,7 +1728,7 @@ const MiniAdhy = () => {
                 <button type="button" className="ma-menu-item" onClick={() => { handleExportTranscript(); setShowMenu(false); }}>
                   <FiDownload size={13} /> <span>Export Transcript (.md)</span>
                 </button>
-                <button type="button" className="ma-menu-item ma-menu-item--danger" onClick={() => { handleClearConversation(); setShowMenu(false); }}>
+                <button type="button" className="ma-menu-item ma-menu-item--danger" onClick={() => { streamSessionRef.current += 1; handleClearConversation(); setShowMenu(false); }}>
                   <FiTrash2 size={13} /> <span>Clear Conversation</span>
                 </button>
               </div>

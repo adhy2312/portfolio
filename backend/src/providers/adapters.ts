@@ -47,7 +47,7 @@ export abstract class BaseAdapter implements IProviderAdapter {
     if (lower.includes('auth') || lower.includes('401') || lower.includes('403') || lower.includes('unauthorized') || lower.includes('invalid api key')) {
       return { code: 'AUTH_FAILURE', message: msg, retryable: false, providerId: this.id };
     }
-    if (lower.includes('timeout') || lower.includes('timed out') || lower.includes('econnaborted')) {
+    if ((err instanceof Error && err.name === 'AbortError') || lower.includes('timeout') || lower.includes('timed out') || lower.includes('econnaborted') || lower.includes('aborted')) {
       return { code: 'TIMEOUT', message: msg, retryable: true, providerId: this.id };
     }
     if (lower.includes('500') || lower.includes('502') || lower.includes('503') || lower.includes('service unavailable')) {
@@ -94,8 +94,8 @@ export class GeminiAdapter extends BaseAdapter {
     }
 
     const start = Date.now();
-    const model = 'gemini-1.5-flash';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${this.apiKey}`;
+    const model = 'gemini-2.5-flash';
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
     const contents = req.messages.map((m) => ({
       role: m.role === 'assistant' ? 'model' : 'user',
@@ -113,7 +113,10 @@ export class GeminiAdapter extends BaseAdapter {
     try {
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': this.apiKey!
+        },
         body: JSON.stringify(body),
         signal: controller.signal
       });
@@ -154,8 +157,8 @@ export class GeminiAdapter extends BaseAdapter {
     }
 
     const start = Date.now();
-    const model = 'gemini-1.5-flash';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${this.apiKey}`;
+    const model = 'gemini-2.5-flash';
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`;
 
     const contents = req.messages.map((m) => ({
       role: m.role === 'assistant' ? 'model' : 'user',
@@ -173,7 +176,10 @@ export class GeminiAdapter extends BaseAdapter {
     try {
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': this.apiKey!
+        },
         body: JSON.stringify(body),
         signal: controller.signal
       });
@@ -192,31 +198,35 @@ export class GeminiAdapter extends BaseAdapter {
 
       if (reader) {
         let buffer = '';
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
 
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
 
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              const jsonStr = line.slice(6).trim();
-              if (!jsonStr || jsonStr === '[DONE]') continue;
-              try {
-                const parsed = JSON.parse(jsonStr);
-                const delta = parsed.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                if (delta) {
-                  fullText += delta;
-                  onChunk({ delta, done: false, providerId: this.id });
-                }
-                if (parsed.usageMetadata) {
-                  usage = parsed.usageMetadata;
-                }
-              } catch { /* skip malformed SSE lines */ }
+            for (const line of lines) {
+              if (line.startsWith('data: ')) {
+                const jsonStr = line.slice(6).trim();
+                if (!jsonStr || jsonStr === '[DONE]') continue;
+                try {
+                  const parsed = JSON.parse(jsonStr);
+                  const delta = parsed.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                  if (delta) {
+                    fullText += delta;
+                    onChunk({ delta, done: false, providerId: this.id });
+                  }
+                  if (parsed.usageMetadata) {
+                    usage = parsed.usageMetadata;
+                  }
+                } catch { /* skip malformed SSE lines */ }
+              }
             }
           }
+        } finally {
+          reader.releaseLock();
         }
       }
 

@@ -572,7 +572,11 @@ export class CognitiveContextCompiler {
     const dimEntries = Object.entries(selectedDimensions);
     if (dimEntries.length > 0) {
       const dimLines = dimEntries.map(([k, d]) => {
-        const valStr = typeof d.value === 'object' ? JSON.stringify(d.value) : String(d.value);
+        const rawVal =
+          d.value !== undefined
+            ? d.value
+            : (d.tone ?? d.pattern ?? d.roles ?? d.domains ?? d.values ?? d.items ?? d.fullName ?? d.summary ?? '');
+        const valStr = typeof rawVal === 'object' ? JSON.stringify(rawVal) : String(rawVal);
         return `• ${d.name || k}: ${valStr}`;
       });
       sections.push('#### RELEVANT CREATOR PROFILE & COGNITION\n' + dimLines.join('\n'));

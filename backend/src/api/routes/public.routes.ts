@@ -402,13 +402,20 @@ export const publicRoutes: FastifyPluginAsync<{
       const activeSessionId = sessionId || `pub_sse_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
 
       // SSE headers
+      reply.hijack();
       reply.raw.setHeader('Content-Type', 'text/event-stream');
       reply.raw.setHeader('Cache-Control', 'no-cache, no-transform');
       reply.raw.setHeader('Connection', 'keep-alive');
       reply.raw.setHeader('X-Accel-Buffering', 'no');
       reply.raw.flushHeaders?.();
 
+      let clientClosed = false;
+      request.raw.on('close', () => {
+        clientClosed = true;
+      });
+
       const sendEvent = (data: object) => {
+        if (clientClosed || reply.raw.writableEnded) return;
         reply.raw.write(`data: ${JSON.stringify(data)}\n\n`);
       };
 
@@ -452,7 +459,9 @@ export const publicRoutes: FastifyPluginAsync<{
         sendEvent({ type: 'error', message: 'The AI gateway encountered an issue. Please try again.' });
         request.log.error({ err: err.message, sessionId: activeSessionId }, 'SSE stream error');
       } finally {
-        reply.raw.end();
+        if (!reply.raw.writableEnded) {
+          reply.raw.end();
+        }
       }
     }
   );

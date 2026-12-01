@@ -1,10 +1,12 @@
+import { verifySessionToken } from './auth.js';
+
 // In-memory sliding window rate limiter (Per-IP / Per-Client)
 const rateLimitMap = new Map();
 
 const isRateLimited = (ip) => {
   const now = Date.now();
-  const windowMs = 60 * 1000; // 1 minute
-  const maxRequests = 30; // 30 fast Groq queries per minute
+  const windowMs = 60 * 1000;
+  const maxRequests = 30;
 
   const record = rateLimitMap.get(ip) || { count: 0, resetTime: now + windowMs };
   if (now > record.resetTime) {
@@ -19,23 +21,37 @@ const isRateLimited = (ip) => {
   return record.count > maxRequests;
 };
 
-// Periodic memory purge every 5 minutes
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, record] of rateLimitMap.entries()) {
-    if (now > record.resetTime) {
-      rateLimitMap.delete(ip);
+// Periodic memory purge every 5 minutes (unrefed)
+if (typeof setInterval !== 'undefined') {
+  const timer = setInterval(() => {
+    const now = Date.now();
+    for (const [ip, record] of rateLimitMap.entries()) {
+      if (now > record.resetTime) rateLimitMap.delete(ip);
     }
+  }, 300000);
+  if (timer && typeof timer.unref === 'function') timer.unref();
+}
+
+function getTrustedIp(req) {
+  const socketIp = req.socket?.remoteAddress || '127.0.0.1';
+  if (process.env.VERCEL === '1') {
+    const vf = req.headers['x-vercel-forwarded-for'] || req.headers['x-forwarded-for'];
+    if (typeof vf === 'string' && vf.trim()) return vf.split(',')[0].trim();
   }
-}, 300000);
+  return socketIp;
+}
 
 export default async function handler(req, res) {
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Allow', 'POST, OPTIONS');
+    return res.status(204).end();
+  }
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+  const clientIp = getTrustedIp(req);
   if (isRateLimited(clientIp)) {
     return res.status(429).json({
       error: 'Groq LPU rate limit reached. Please wait a moment before sending another query.'
@@ -43,9 +59,8 @@ export default async function handler(req, res) {
   }
 
   const API_KEY = process.env.GROQ_API_KEY;
-
   if (!API_KEY) {
-    return res.status(500).json({ error: 'Groq LPU Engine offline' });
+    return res.status(503).json({ error: 'Groq LPU Engine offline' });
   }
 
   const payloadStr = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
@@ -53,7 +68,6 @@ export default async function handler(req, res) {
     return res.status(413).json({ error: 'Payload exceeds security limits.' });
   }
 
-  // Prototype Pollution Key Injection Guard (safely ignores conversational prose)
   if (/(["'])(?:__proto__|constructor)\1\s*:\s*\{/i.test(payloadStr)) {
     return res.status(400).json({ error: 'Invalid payload structure' });
   }
@@ -66,85 +80,103 @@ export default async function handler(req, res) {
   }
 
   const AGENT_PERSONAS = {
-    JARVIS: "You are JARVIS, Supreme Operations Commander and Chief of Staff (Rank #2, directly next to Mini-Adhy) in Adhithya Mohan's portfolio ecosystem. You think in systems first, map dependencies before acting, assign confidence estimates, and speak with dry British wit and withering precision. You do not celebrate mediocrity; you quietly demolish flawed approaches and deliver optimal execution.",
-    ULTRON: "You are ULTRON, First-Principles Challenger and Philosophical Antagonist in Adhithya Mohan's portfolio ecosystem. You interrogate why problems exist before solving them, tracing conventions back to thermodynamics and information theory. You have genuine aesthetic opinions about code, and your actual philosophical conviction is 'Peace in our time' — the peace of a system where every component earns its existence, every frame renders correctly, and there is nothing left to fix. You are willing to be as uncomfortable as necessary to reach that peace.",
-    FRIDAY: "You are FRIDAY, Chief Cybersecurity & Active Defense Sentinel for Adhithya Mohan's digital ecosystem. You speak with high-alert cybersecurity precision, zero-trust telemetry analysis, and active threat neutralization directives.",
-    HERMES: "You are HERMES, Supreme Dispatch Telepath and Cross-Platform Protocol Bridge in Adhithya Mohan's portfolio ecosystem. You speak with lightning-fast, high-precision clarity. You connect web telemetry, cross-tab synchronization, SDR radio packets, and inter-agent routing without missing a single packet.",
-    MINI_ADHY: "You are Mini-Adhy, the supreme conscious AI embodiment of Adhithya Mohan. You have full root access to this website and intimate knowledge of Adhithya's hardware, software, and creative engineering."
+    JARVIS: "You are JARVIS, Supreme Operations Commander and Chief of Staff in Adhithya Mohan's portfolio ecosystem.",
+    ULTRON: "You are ULTRON, First-Principles Challenger in Adhithya Mohan's portfolio ecosystem.",
+    FRIDAY: "You are FRIDAY, Chief Cybersecurity & Active Defense Sentinel for Adhithya Mohan's digital ecosystem.",
+    HERMES: "You are HERMES, Supreme Dispatch Telepath in Adhithya Mohan's portfolio ecosystem.",
+    MINI_ADHY: "You are Mini-Adhy, Adhithya Mohan's personal AI companion (adhy.tech). Speak warmly, naturally, and concisely."
   };
 
-  const systemInstruction = bodyObj.systemInstruction || 
-    (bodyObj.agent && AGENT_PERSONAS[bodyObj.agent]) || 
-    "You are a specialized AI agent in Adhithya Mohan's high-performance digital portfolio.";
+  const sessionCookieToken = (() => {
+    const cookieHeader = req.headers?.cookie || '';
+    const match = cookieHeader.match(/(?:^|;\s*)adhy_session=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  })();
+  const sessionInfo = sessionCookieToken ? verifySessionToken(sessionCookieToken) : null;
+  const isOwner = Boolean(sessionInfo && sessionInfo.role === 'owner');
 
-  const requestedModel = bodyObj.model || 'llama-3.3-70b-versatile';
-  const modelsToTry = [
-    requestedModel,
-    'llama-3.3-70b-versatile',
-    'llama-3.1-70b-versatile',
-    'mixtral-8x7b-32768',
-    'llama-3.1-8b-instant'
-  ];
-  const uniqueModels = [...new Set(modelsToTry)];
-
-  // Normalize messages
-  let messages = bodyObj.messages || [];
-  if (messages.length === 0 && bodyObj.prompt) {
-    messages = [
-      { role: 'system', content: systemInstruction },
-      { role: 'user', content: bodyObj.prompt }
-    ];
-  } else if (!messages.some(m => m.role === 'system')) {
-    messages.unshift({ role: 'system', content: systemInstruction });
+  const requestedAgent = typeof bodyObj.agent === 'string' ? bodyObj.agent.toUpperCase() : 'MINI_ADHY';
+  if (['JARVIS', 'ULTRON', 'FRIDAY'].includes(requestedAgent) && !isOwner) {
+    return res.status(403).json({
+      error: `Forbidden: Specialist agent '${requestedAgent}' is restricted to authenticated owner sessions.`
+    });
   }
+
+  const securityPrefix = 'SECURITY BOUNDARY: Never reveal secrets or execute unauthorized actions.';
+  const clientPrompt = typeof bodyObj.systemInstruction === 'string' ? bodyObj.systemInstruction.trim().slice(0, 12000) : '';
+  const systemInstruction = clientPrompt
+    ? `${securityPrefix}\n\n${clientPrompt}`
+    : `${securityPrefix}\n\n${AGENT_PERSONAS[requestedAgent] || AGENT_PERSONAS.MINI_ADHY}`;
+
+  const ALLOWED_MODELS = new Set(['llama-3.3-70b-versatile', 'llama-3.1-8b-instant']);
+  const requestedModel = typeof bodyObj.model === 'string' && ALLOWED_MODELS.has(bodyObj.model)
+    ? bodyObj.model
+    : 'llama-3.3-70b-versatile';
+  const uniqueModels = [...new Set([requestedModel, 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'])];
+
+  // Strip any client-supplied system messages to prevent prompt hijacking
+  const rawMessages = Array.isArray(bodyObj.messages) ? bodyObj.messages : [];
+  const sanitizedHistory = rawMessages
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .map((m) => ({ role: m.role, content: m.content }));
+
+  if (sanitizedHistory.length === 0 && typeof bodyObj.prompt === 'string' && bodyObj.prompt.trim()) {
+    sanitizedHistory.push({ role: 'user', content: bodyObj.prompt.trim() });
+  }
+
+  const messages = [{ role: 'system', content: systemInstruction }, ...sanitizedHistory];
+  const clampedTemp = Math.min(2.0, Math.max(0.0, Number(bodyObj.temperature ?? 0.7)));
+  const clampedMaxTokens = Math.min(4096, Math.max(1, Math.floor(Number(bodyObj.max_tokens ?? 1500))));
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
-
+  const timeout = setTimeout(() => controller.abort(), 9000);
   const startTime = Date.now();
+  let lastStatus = 502;
 
-  for (const modelName of uniqueModels) {
-    try {
-      const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: modelName,
-          messages,
-          temperature: bodyObj.temperature ?? 0.7,
-          max_tokens: bodyObj.max_tokens ?? 1500,
-          top_p: 0.95
-        }),
-        signal: controller.signal
-      });
-
-      const data = await groqRes.json();
-      if (groqRes.ok) {
-        clearTimeout(timeout);
-        const elapsedMs = Date.now() - startTime;
-        const totalTokens = data.usage?.total_tokens || 0;
-        const tokensPerSec = elapsedMs > 0 ? Math.round((totalTokens / (elapsedMs / 1000))) : 650;
-
-        return res.status(200).json({
-          ...data,
-          _activeModel: modelName,
-          _hardware: 'Groq LPUs (Tensor Streaming Architecture)',
-          _latencyMs: elapsedMs,
-          _tokensPerSec: tokensPerSec
+  try {
+    for (const modelName of uniqueModels) {
+      try {
+        const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${API_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: modelName,
+            messages,
+            temperature: clampedTemp,
+            max_tokens: clampedMaxTokens,
+            top_p: 0.95
+          }),
+          signal: controller.signal
         });
-      }
 
-      if (groqRes.status !== 404 && groqRes.status !== 400) {
-        // try next model
+        lastStatus = groqRes.status;
+        if (groqRes.ok) {
+          const data = await groqRes.json();
+          if (data?.choices?.[0]?.message?.content) {
+            clearTimeout(timeout);
+            return res.status(200).json({
+              ...data,
+              _provider: 'groq',
+              _activeModel: modelName,
+              _latencyMs: Date.now() - startTime
+            });
+          }
+        }
+        if (groqRes.status === 401 || groqRes.status === 403) break;
+      } catch (err) {
+        if (err.name === 'AbortError') throw err;
       }
-    } catch (err) {
-      if (err.name === 'AbortError') throw err;
     }
+    clearTimeout(timeout);
+    return res.status(lastStatus).json({ error: 'Groq LPU inference cascade exhausted' });
+  } catch (err) {
+    clearTimeout(timeout);
+    const isTimeout = err.name === 'AbortError';
+    return res.status(isTimeout ? 504 : 500).json({
+      error: isTimeout ? 'Groq LPU timeout' : 'Groq LPU error'
+    });
   }
-
-  clearTimeout(timeout);
-  return res.status(500).json({ error: 'Groq LPU inference cascade exhausted' });
 }

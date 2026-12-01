@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { verifySessionToken } from './auth.js';
 
 // ── 1. Shared / Deployment-Compatible Rate Limiter ────────────────────
 // Supports Upstash Redis REST API when configured (UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN).
@@ -238,14 +239,17 @@ export function verifyOwnerToken(authHeader) {
     // 9. Canonical owner ID matching:
     // Email-based owner fallback is completely removed. Canonical OWNER_USER_ID is strictly mandatory.
     const canonicalOwnerId = process.env.OWNER_USER_ID;
-    const ownerEmail = (process.env.OWNER_EMAILS || 'adhithyamohan2312@gmail.com').toLowerCase();
+    const ownerEmails = (process.env.OWNER_EMAILS || 'adhithyamohan2312@gmail.com')
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
     const tokenEmail = (payload.email || '').toLowerCase();
 
     if (!canonicalOwnerId || payload.sub !== canonicalOwnerId) {
       return false;
     }
 
-    if (tokenEmail && tokenEmail !== ownerEmail) {
+    if (tokenEmail && !ownerEmails.includes(tokenEmail)) {
       return false;
     }
 
@@ -316,68 +320,64 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Malformed JSON' });
   }
 
-  // System Instruction Injection Guard
-  if (bodyObj.systemInstruction || bodyObj.system_instruction) {
-    return res.status(403).json({
-      error: 'Forbidden: Custom system instruction injection is strictly prohibited on this endpoint.'
-    });
-  }
-
-  // Gemini Embeddings Pipeline
+  // Gemini Embeddings Pipeline (requires Gemini API key + strict model allowlist)
   if (bodyObj.action === 'embedContent' || bodyObj.action === 'batchEmbedContents' || bodyObj.task === 'embedding') {
-    const requestedModel = bodyObj.model || 'gemini-embedding-001';
-    const modelsToTry = [
-      requestedModel,
-      'gemini-embedding-001',
-      'gemini-embedding-2',
-      'text-embedding-004',
-      'embedding-001'
-    ];
-    const uniqueModels = [...new Set(modelsToTry)];
+    if (!API_KEY) {
+      return res.status(503).json({ error: 'Embedding service unavailable: Gemini API key not configured.' });
+    }
+    const ALLOWED_EMBED_MODELS = new Set(['gemini-embedding-001', 'text-embedding-004', 'embedding-001']);
+    const rawRequested = typeof bodyObj.model === 'string' ? bodyObj.model.replace(/^models\//, '') : 'gemini-embedding-001';
+    const safeEmbedModel = ALLOWED_EMBED_MODELS.has(rawRequested) ? rawRequested : 'gemini-embedding-001';
+    const modelsToTry = [...new Set([safeEmbedModel, 'gemini-embedding-001', 'text-embedding-004', 'embedding-001'])];
     const isBatch = bodyObj.action === 'batchEmbedContents' || Array.isArray(bodyObj.texts);
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
+    const timeout = setTimeout(() => controller.abort(), 9000);
 
-    for (const modelName of uniqueModels) {
-      try {
-        const cleanModelName = modelName.startsWith('models/') ? modelName.replace('models/', '') : modelName;
-        const endpoint = isBatch ? 'batchEmbedContents' : 'embedContent';
-        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${cleanModelName}:${endpoint}?key=${API_KEY}`;
+    try {
+      for (const modelName of modelsToTry) {
+        try {
+          const endpoint = isBatch ? 'batchEmbedContents' : 'embedContent';
+          const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:${endpoint}?key=${API_KEY}`;
 
-        let embedPayload;
-        if (isBatch) {
-          const texts = bodyObj.texts || (bodyObj.requests || []).map((r) => r.content?.parts?.[0]?.text || '');
-          embedPayload = {
-            requests: texts.map((t) => ({
-              model: `models/${cleanModelName}`,
-              content: { parts: [{ text: t }] }
-            }))
-          };
-        } else {
-          embedPayload = {
-            content: { parts: [{ text: bodyObj.text || bodyObj.content || '' }] }
-          };
+          let embedPayload;
+          if (isBatch) {
+            const texts = bodyObj.texts || (Array.isArray(bodyObj.requests) ? bodyObj.requests : []).map((r) => r.content?.parts?.[0]?.text || '');
+            embedPayload = {
+              requests: texts.map((t) => ({
+                model: `models/${modelName}`,
+                content: { parts: [{ text: String(t) }] }
+              }))
+            };
+          } else {
+            embedPayload = {
+              content: { parts: [{ text: String(bodyObj.text || bodyObj.content || '') }] }
+            };
+          }
+
+          const embedRes = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(embedPayload),
+            signal: controller.signal
+          });
+
+          if (embedRes.ok) {
+            const data = await embedRes.json();
+            clearTimeout(timeout);
+            return res.status(200).json(data);
+          }
+        } catch (err) {
+          if (err.name === 'AbortError') throw err;
         }
-
-        const embedRes = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(embedPayload),
-          signal: controller.signal
-        });
-
-        const data = await embedRes.json();
-        if (embedRes.ok) {
-          clearTimeout(timeout);
-          return res.status(200).json(data);
-        }
-      } catch (err) {
-        if (err.name === 'AbortError') throw err;
       }
+      clearTimeout(timeout);
+      return res.status(502).json({ error: 'Embedding inference cascade exhausted' });
+    } catch (err) {
+      clearTimeout(timeout);
+      const isTimeout = err.name === 'AbortError';
+      return res.status(isTimeout ? 504 : 500).json({ error: isTimeout ? 'Embedding gateway timeout' : 'Embedding error' });
     }
-    clearTimeout(timeout);
-    return res.status(500).json({ error: 'Embedding inference cascade exhausted' });
   }
 
   // ── 5. Persona Selection & Authentication Boundary ───────────────────
@@ -389,7 +389,13 @@ export default async function handler(req, res) {
   };
 
   const requestedAgent = typeof bodyObj.agent === 'string' ? bodyObj.agent.toUpperCase() : 'MINI_ADHY';
-  const isOwner = verifyOwnerToken(req.headers['authorization']);
+  const sessionCookieToken = (() => {
+    const cookieHeader = req.headers?.cookie || '';
+    const match = cookieHeader.match(/(?:^|;\s*)adhy_session=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  })();
+  const sessionInfo = sessionCookieToken ? verifySessionToken(sessionCookieToken) : null;
+  const isOwner = Boolean((sessionInfo && sessionInfo.role === 'owner') || verifyOwnerToken(req.headers['authorization']));
 
   // Public visitor restriction: Unauthenticated visitors CANNOT invoke internal owner agents
   if (['JARVIS', 'ULTRON', 'FRIDAY'].includes(requestedAgent) && !isOwner) {
@@ -433,8 +439,9 @@ export default async function handler(req, res) {
   const clampedTemperature = Math.min(2.0, Math.max(0.0, Number(genCfg.temperature ?? bodyObj.temperature ?? 0.72)));
   const clampedMaxTokens = Math.min(4096, Math.max(1, Math.floor(Number(genCfg.maxOutputTokens ?? bodyObj.maxOutputTokens ?? 1800))));
 
+  const safeContents = Array.isArray(bodyObj.contents) ? bodyObj.contents : [];
   const requestBody = {
-    contents: bodyObj.contents || [],
+    contents: safeContents,
     systemInstruction,
     generationConfig: {
       temperature: clampedTemperature,
@@ -457,7 +464,7 @@ export default async function handler(req, res) {
   if (API_KEY) {
     try {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 11000);
+      const timeout = setTimeout(() => controller.abort(), 7500);
 
       for (const modelName of uniqueModels) {
         const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${API_KEY}`;
@@ -469,21 +476,23 @@ export default async function handler(req, res) {
             signal: controller.signal
           });
 
-          const data = await geminiRes.json();
-          if (geminiRes.ok && data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-            clearTimeout(timeout);
-            return res.status(200).json({
-              ...data,
-              _provider: 'gemini',
-              _activeModel: modelName,
-              _fallbackUsed: false,
-              _fallbackReason: null
-            });
+          if (geminiRes.ok) {
+            const data = await geminiRes.json();
+            if (data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+              clearTimeout(timeout);
+              return res.status(200).json({
+                ...data,
+                _provider: 'gemini',
+                _activeModel: modelName,
+                _fallbackUsed: false,
+                _fallbackReason: null
+              });
+            }
           }
           lastRes = geminiRes;
-          lastData = data;
+          try { lastData = await geminiRes.json(); } catch {}
           geminiFailureReason = `GEMINI_HTTP_${geminiRes.status}`;
-          if (geminiRes.status !== 404) break;
+          if (geminiRes.status === 400 || geminiRes.status === 401 || geminiRes.status === 403) break;
         } catch (err) {
           geminiFailureReason = err.name === 'AbortError' ? 'GEMINI_TIMEOUT' : 'GEMINI_NETWORK_ERR';
           if (err.name === 'AbortError') break;
