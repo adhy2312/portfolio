@@ -25,10 +25,14 @@ export function BetaAbout({ embedded = false }) {
       ? aboutData.bioParagraphs
       : [t('about.bio1'), t('about.bio2'), t('about.bio3')];
 
-  const stats = (aboutData?.stats || DEFAULT_STATS).map((s, idx) => ({
-    ...s,
-    label: lang === 'en' ? s.label : t(`about.stat${idx}`, s.label)
-  }));
+  const stats = (aboutData?.stats || DEFAULT_STATS).map((s, idx) => {
+    const isMembersStat = idx === 0 && (/300/.test(String(s.value)) || /years?\s*(of\s*)?learning/i.test(String(s.label || '')));
+    const resolvedLabel = isMembersStat ? 'Members Led (ISTE)' : s.label;
+    return {
+      ...s,
+      label: lang === 'en' ? resolvedLabel : t(`about.stat${idx}`, resolvedLabel)
+    };
+  });
 
   useEffect(() => {
     if (!statsRef.current) return;
