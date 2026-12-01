@@ -453,11 +453,6 @@ export default function BetaChannelExperience() {
         </div>
       </main>
 
-      {/* Elastic Divider before Footer */}
-      <div className="beta-container" style={{ paddingTop: '12px' }}>
-        <BetaElasticDivider color="rgba(255, 255, 255, 0.14)" />
-      </div>
-
       {/* Swiss Editorial Footer */}
       <BetaFooter onSelectSection={openAndScrollTo} />
 

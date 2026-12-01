@@ -93,12 +93,16 @@ export function BetaSocialProof({ embedded = false }) {
         );
       }
       if (brandsTrackRef.current) {
-        brandsTweenRef.current = gsap.to(brandsTrackRef.current, {
-          xPercent: -50,
-          repeat: -1,
-          duration: 26,
-          ease: 'none'
-        });
+        brandsTweenRef.current = gsap.fromTo(
+          brandsTrackRef.current,
+          { xPercent: 0 },
+          {
+            xPercent: -50,
+            repeat: -1,
+            duration: 24,
+            ease: 'none'
+          }
+        );
       }
     });
 
@@ -117,7 +121,14 @@ export function BetaSocialProof({ embedded = false }) {
     setTestimonialsPaused((prev) => !prev);
   };
 
-  const repeatedBrands = useMemo(() => [...brands, ...brands, ...brands, ...brands], [brands]);
+  const halfBrands = useMemo(() => {
+    if (!brands || brands.length === 0) return [];
+    let arr = [...brands];
+    while (arr.length < 8) {
+      arr = [...arr, ...brands];
+    }
+    return arr;
+  }, [brands]);
 
   const body = (
     <>
@@ -209,41 +220,55 @@ export function BetaSocialProof({ embedded = false }) {
             style={{
               display: 'flex',
               width: 'max-content',
-              gap: '36px',
               alignItems: 'center',
               willChange: 'transform'
             }}
           >
-            {repeatedBrands.map((b, i) => (
+            {[0, 1].map((halfIdx) => (
               <div
-                key={`${b._id || b.name}-${i}`}
+                key={halfIdx}
                 style={{
-                  display: 'inline-flex',
+                  display: 'flex',
                   alignItems: 'center',
-                  gap: '12px',
-                  whiteSpace: 'nowrap'
+                  gap: '36px',
+                  paddingRight: '36px',
+                  flexShrink: 0
                 }}
               >
-                {b.logo && (
-                  <img
-                    src={urlFor(b.logo).width(80).url()}
-                    alt={b.name}
-                    loading="lazy"
-                    style={{ height: '24px', width: 'auto', objectFit: 'contain' }}
-                  />
-                )}
-                <span
-                  style={{
-                    fontFamily: 'var(--font-accent)',
-                    fontSize: '0.82rem',
-                    fontWeight: 700,
-                    letterSpacing: '0.12em',
-                    color: 'var(--beta-text)'
-                  }}
-                >
-                  {b.name}
-                </span>
-                <span style={{ color: 'var(--beta-orange)', marginLeft: '14px' }}>✦</span>
+                {halfBrands.map((b, i) => (
+                  <div
+                    key={`${halfIdx}-${b._id || b.name}-${i}`}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {b.logo && (
+                      <img
+                        src={urlFor(b.logo).width(80).url()}
+                        alt={b.name}
+                        width={24}
+                        height={24}
+                        loading="lazy"
+                        style={{ height: '24px', width: '24px', objectFit: 'contain', flexShrink: 0 }}
+                      />
+                    )}
+                    <span
+                      style={{
+                        fontFamily: 'var(--font-accent)',
+                        fontSize: '0.82rem',
+                        fontWeight: 700,
+                        letterSpacing: '0.12em',
+                        color: 'var(--beta-text)'
+                      }}
+                    >
+                      {b.name}
+                    </span>
+                    <span style={{ color: 'var(--beta-orange)', marginLeft: '14px' }}>✦</span>
+                  </div>
+                ))}
               </div>
             ))}
           </div>
