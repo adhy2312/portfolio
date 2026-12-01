@@ -20,7 +20,8 @@ export default {
         }
       ] 
     },
-    { name: 'profileImage', title: 'Profile Image', type: 'image' },
+    { name: 'profileImage', title: 'Profile Image', type: 'image', options: { hotspot: true } },
+    { name: 'resumeUrl', title: 'Resume PDF URL', type: 'url', description: 'Optional override URL (defaults to /resume.pdf).' },
     { name: 'experienceYears', title: 'Years of Experience', type: 'string' },
     { name: 'visualOptions', title: 'Visual & Layout Options', type: 'visualOptions' }
   ]

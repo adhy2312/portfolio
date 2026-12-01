@@ -20,7 +20,7 @@ const DEFAULT_MILESTONES = [
 ];
 
 export function BetaTimeline({ embedded = false }) {
-  const { data: sanityTimeline } = useSanityQuery('*[_type == "timeline"] | order(order asc)');
+  const { data: sanityTimeline } = useSanityQuery('*[_type == "milestone"] | order(order asc)');
   const trackRef = useRef(null);
 
   const items = useMemo(() => {

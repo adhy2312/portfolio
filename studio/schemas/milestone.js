@@ -26,6 +26,12 @@ export default {
       title: 'Description',
       type: 'text',
       validation: Rule => Rule.required()
+    },
+    {
+      name: 'memory',
+      title: 'Memory / Footnote Quote',
+      type: 'string',
+      description: 'Optional italic reflection shown at the bottom of the milestone card.'
     }
   ],
   orderings: [

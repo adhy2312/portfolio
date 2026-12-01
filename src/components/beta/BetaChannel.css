@@ -660,9 +660,16 @@ body.mode-beta .ma-pulse {
 body.mode-beta .ma-window {
   background: #101210 !important;
   border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  border-radius: 2px !important;
+  border-radius: 16px !important;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72) !important;
   color: #F1F0E9 !important;
+}
+
+@media (max-width: 639px) {
+  body.mode-beta .ma-window.ma-window--fullscreen {
+    border-radius: 0 !important;
+    border: none !important;
+  }
 }
 
 body.mode-beta .ma-header {

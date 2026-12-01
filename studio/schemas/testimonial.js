@@ -33,6 +33,13 @@ export default {
       options: { hotspot: true }
     },
     {
+      name: 'stars',
+      title: 'Rating (1–5 Stars)',
+      type: 'number',
+      initialValue: 5,
+      validation: Rule => Rule.min(1).max(5)
+    },
+    {
       name: 'order',
       title: 'Display Order',
       type: 'number',

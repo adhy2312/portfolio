@@ -44,7 +44,7 @@ const playShutterClick = (enabled) => {
 };
 
 export function BetaCreative({ embedded = false }) {
-  const { data: sanityPhotos } = useSanityQuery('*[_type == "photography"] | order(order asc)');
+  const { data: sanityPhotos } = useSanityQuery('*[_type == "photo"] | order(order asc)');
   const { data: sanityDesigns } = useSanityQuery('*[_type == "design"] | order(order asc)');
 
   const [activeTab, setActiveTab] = useState('photography');
@@ -93,7 +93,9 @@ export function BetaCreative({ embedded = false }) {
           }))
       : [];
 
-    const combined = [...san, ...ik];
+    const ikTitles = new Set(ik.map((item) => item.title.toLowerCase()));
+    const uniqueSan = san.filter((item) => !ikTitles.has(item.title.toLowerCase()));
+    const combined = [...ik, ...uniqueSan];
     if (combined.length > 0) return combined;
 
     return [
@@ -145,7 +147,9 @@ export function BetaCreative({ embedded = false }) {
           }))
       : [];
 
-    return [...san, ...ik];
+    const ikTitles = new Set(ik.map((item) => item.title.toLowerCase()));
+    const uniqueSan = san.filter((item) => !ikTitles.has(item.title.toLowerCase()));
+    return [...ik, ...uniqueSan];
   }, [sanityDesigns]);
 
   const items = activeTab === 'photography' ? photoItems : designItems;

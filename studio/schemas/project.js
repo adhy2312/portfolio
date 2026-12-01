@@ -14,6 +14,26 @@ export default {
       type: 'text',
     },
     {
+      name: 'problem',
+      title: 'Problem Statement (Specs Modal)',
+      type: 'text',
+      rows: 3,
+      description: 'Optional technical bottleneck solved by this project.',
+    },
+    {
+      name: 'approach',
+      title: 'Engineering Approach (Specs Modal)',
+      type: 'text',
+      rows: 3,
+      description: 'Optional architecture / implementation summary.',
+    },
+    {
+      name: 'order',
+      title: 'Display Order',
+      type: 'number',
+      description: 'Lower numbers appear first in Featured Projects.',
+    },
+    {
       name: 'category',
       title: 'Category',
       type: 'string',
