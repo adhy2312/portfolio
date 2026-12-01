@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { FiArrowUp, FiX, FiCopy, FiCheck } from 'react-icons/fi';
-import { useSiteMode } from '../../../contexts/SiteModeContext';
 import { CREATOR_PROFILE } from '../data/betaData';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -36,7 +35,6 @@ const MARQUEE_ITEMS = [
 ];
 
 export function BetaFooter({ onSelectSection }) {
-  const { setMode } = useSiteMode();
   const [legalModalTab, setLegalModalTab] = useState(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
 
@@ -521,24 +519,6 @@ export function BetaFooter({ onSelectSection }) {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <button
-              type="button"
-              onClick={() => setMode('normal')}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#E65100',
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-                fontSize: 'inherit',
-                padding: 0,
-                textDecoration: 'underline',
-                textUnderlineOffset: '3px'
-              }}
-            >
-              SWITCH TO CLASSIC PORTFOLIO
-            </button>
-
             <button
               ref={backTopRef}
               type="button"

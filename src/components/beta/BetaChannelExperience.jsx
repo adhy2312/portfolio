@@ -5,7 +5,6 @@ import './BetaChannel.css';
 import { BetaNavbar } from './ui/BetaNavbar';
 import { BetaCollapsibleSection } from './ui/BetaCollapsibleSection';
 import { BetaWireframeLoader } from './ui/BetaWireframeLoader';
-import { BetaSplashLoader } from './ui/BetaSplashLoader';
 import { BetaHero } from './sections/BetaHero';
 import { BetaFooter } from './sections/BetaFooter';
 
@@ -194,28 +193,34 @@ export default function BetaChannelExperience() {
 
     const ctx = gsap.context(() => {
       const cards = gsap.utils.toArray('[data-stack-card]');
-      cards.forEach((card) => {
+      const offset = typeof window !== 'undefined' && window.innerWidth < 640 ? 28 : 64;
+
+      cards.forEach((card, idx) => {
+        const fromLeft = idx % 2 === 0;
         gsap.fromTo(
           card,
           {
-            y: 36,
-            scale: 0.98,
+            x: fromLeft ? -offset : offset,
+            y: 28,
+            scale: 0.96,
+            rotation: fromLeft ? -1.5 : 1.5,
             rotationX: 4,
             transformPerspective: 1200,
             transformOrigin: 'top center',
-            opacity: 0.86
+            opacity: 0.55
           },
           {
+            x: 0,
             y: 0,
             scale: 1,
+            rotation: 0,
             rotationX: 0,
             opacity: 1,
-            duration: 0.65,
             ease: 'power3.out',
             scrollTrigger: {
               trigger: card,
-              start: 'top 92%',
-              end: 'top 62%',
+              start: 'top 94%',
+              end: 'top 64%',
               scrub: 0.45
             }
           }
@@ -232,9 +237,6 @@ export default function BetaChannelExperience() {
       onPointerMove={handlePointerMove}
       className={`beta-root ${isLightMode ? 'beta-theme-light' : ''}`}
     >
-      {/* Lightweight GSAP Swiss Splash (once per session) */}
-      <BetaSplashLoader />
-
       {/* Sticky Minimalist Top Navbar */}
       <BetaNavbar
         onToggleTheme={handleToggleTheme}

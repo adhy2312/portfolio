@@ -4,24 +4,19 @@ import { translate, detectBrowserLanguage, SITE_LANGUAGES } from '../i18n/transl
 
 const SiteModeContext = createContext();
 
-// All available modes
+// All available modes (Beta Redesign is now the primary Default mode; Normal is OG Legacy)
 export const MODES = {
-  NORMAL: 'normal',
-  RECRUITER: 'recruiter',
-  PHOTOGRAPHER: 'photographer',
-  EXPERIMENTAL: 'experimental',
   BETA: 'beta',
+  NORMAL: 'normal',
+  EXPERIMENTAL: 'experimental',
 };
 
-// Accessibility and environment sub-flags
+const MODE_STORAGE_KEY = 'portfolio-mode-v2';
+
+// Clean, functional accessibility sub-flags
 const DEFAULT_A11Y = {
   reducedMotion: false,
-  lowGpu: false,
   highReadability: false,
-  simplifiedInteraction: false,
-  soundFx: true,
-  cardSheen: true,
-  crtScanlines: false,
 };
 
 export function SiteModeProvider({ children }) {
@@ -40,31 +35,33 @@ export function SiteModeProvider({ children }) {
       if (typeof window !== 'undefined') {
         const urlParams = new URLSearchParams(window.location.search);
         const urlMode = urlParams.get('mode');
+        if (urlMode === 'legacy') return MODES.NORMAL;
         if (urlMode && Object.values(MODES).includes(urlMode)) {
           return urlMode;
         }
       }
-      return localStorage.getItem('portfolio-mode') || MODES.NORMAL;
+      const saved = localStorage.getItem(MODE_STORAGE_KEY);
+      if (saved && Object.values(MODES).includes(saved)) {
+        return saved;
+      }
+      return MODES.BETA;
     }
-    catch { return MODES.NORMAL; }
+    catch { return MODES.BETA; }
   });
 
   const [a11y, setA11yState] = useState(() => {
     try {
       const saved = localStorage.getItem('portfolio-a11y');
-      if (saved) return JSON.parse(saved);
-      
-      // Auto-detect hardware for first-time visitors
-      const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-      const cores = navigator.hardwareConcurrency || 4;
-      const memory = navigator.deviceMemory || 4;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          reducedMotion: !!parsed.reducedMotion,
+          highReadability: !!parsed.highReadability,
+        };
+      }
       const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      
-      const isLowEnd = isMobile || cores <= 4 || memory <= 4;
-      
       return {
         ...DEFAULT_A11Y,
-        lowGpu: isLowEnd,
         reducedMotion: prefersReducedMotion,
       };
     } catch { return { ...DEFAULT_A11Y }; }
@@ -96,12 +93,13 @@ export function SiteModeProvider({ children }) {
 
   // Persist mode with smooth 180ms crossfade
   const setMode = useCallback((m) => {
+    const safeMode = Object.values(MODES).includes(m) ? m : MODES.BETA;
     if (typeof document !== 'undefined') {
       document.body.classList.add('mode-switching');
       setTimeout(() => document.body.classList.remove('mode-switching'), 180);
     }
-    setModeState(m);
-    try { localStorage.setItem('portfolio-mode', m); } catch {}
+    setModeState(safeMode);
+    try { localStorage.setItem(MODE_STORAGE_KEY, safeMode); } catch {}
   }, []);
 
   const toggleA11y = useCallback((flag) => {
@@ -139,12 +137,7 @@ export function SiteModeProvider({ children }) {
 
     // A11y classes
     cl.toggle('a11y-reduced-motion', a11y.reducedMotion);
-    cl.toggle('a11y-low-gpu', a11y.lowGpu);
     cl.toggle('a11y-high-readability', a11y.highReadability);
-    cl.toggle('a11y-simplified', a11y.simplifiedInteraction);
-    cl.toggle('fx-sound-enabled', a11y.soundFx !== false);
-    cl.toggle('fx-sheen-enabled', a11y.cardSheen !== false);
-    cl.toggle('fx-crt-scanlines', !!a11y.crtScanlines);
 
     // Also respect OS prefers-reduced-motion
     if (a11y.reducedMotion) {
@@ -222,20 +215,8 @@ export function SiteModeProvider({ children }) {
 
   // Section visibility based on mode
   const isSectionVisible = useCallback((sectionName) => {
-    if (mode === MODES.RECRUITER) {
-      // Streamlined view, hide complex/abstract sections
-      const hiddenInRecruiter = ['NeuralMap', 'StackVisualizer', 'stackVisualizerSection', 'Timeline', 'DigitalScars', 'KineticMarquee', 'ScrollCanvasSequence'];
-      return !hiddenInRecruiter.includes(sectionName);
-    }
-    
-    if (mode === MODES.PHOTOGRAPHER) {
-      // Tech-heavy view, hide purely aesthetic/infra sections
-      const hiddenInPhotographer = ['DigitalScars', 'TrustedBy', 'Timeline', 'StackVisualizer', 'stackVisualizerSection'];
-      return !hiddenInPhotographer.includes(sectionName);
-    }
-    
     if (mode === MODES.NORMAL) {
-       // Standard view, hide deep experimental & stack architecture features
+       // OG Legacy view, hide deep experimental & stack architecture features
        const hiddenInNormal = ['DigitalScars', 'NeuralMap', 'ScrollCanvasSequence', 'StackVisualizer', 'stackVisualizerSection'];
        return !hiddenInNormal.includes(sectionName);
     }
@@ -273,8 +254,8 @@ export function SiteModeProvider({ children }) {
     isDarkMode,
     toggleDarkMode,
     isSectionVisible,
-    isRecruiter: mode === MODES.RECRUITER,
-    isPhotographer: mode === MODES.PHOTOGRAPHER,
+    isRecruiter: false,
+    isPhotographer: false,
     isExperimental: mode === MODES.EXPERIMENTAL,
     isBeta: mode === MODES.BETA,
     lang,

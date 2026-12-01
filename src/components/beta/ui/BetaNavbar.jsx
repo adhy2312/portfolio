@@ -2,7 +2,6 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { FiMoon, FiSun, FiMenu, FiX } from 'react-icons/fi';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useSiteMode } from '../../../contexts/SiteModeContext';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -16,7 +15,6 @@ const NAV_LINKS = [
 ];
 
 export function BetaNavbar({ onToggleTheme, isLightMode, onSelectSection }) {
-  const { setMode } = useSiteMode();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeId, setActiveId] = useState(null);
@@ -349,21 +347,6 @@ export function BetaNavbar({ onToggleTheme, isLightMode, onSelectSection }) {
             }}
           >
             {isLightMode ? <FiMoon size={13} /> : <FiSun size={13} />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMode('normal')}
-            className="beta-btn beta-btn--outline"
-            style={{
-              padding: '5px 12px',
-              fontSize: '0.66rem',
-              letterSpacing: '0.1em',
-              borderRadius: '9999px'
-            }}
-            title="Return to the original default portfolio mode"
-          >
-            CLASSIC
           </button>
 
           <button

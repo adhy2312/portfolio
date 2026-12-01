@@ -1,15 +1,12 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { ScrollTrigger } from './hooks/useGSAPAnimations';
 import './index.css';
-import './modes/RecruiterMode.css';
 import './modes/ExperimentalMode.css';
-import './modes/PhotographerMode.css';
 import './modes/BetaMode.css';
 import { client } from './sanity';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
-import PageLoader from './components/PageLoader';
-import DreamStateLoader from './components/DreamStateLoader';
+import { BetaSplashLoader } from './components/beta/ui/BetaSplashLoader';
 import EasterEggOverlay from './components/EasterEggOverlay';
 import { StoryProvider } from './contexts/StoryContext';
 import { ConsciousnessProvider, useConsciousness } from './contexts/ConsciousnessContext';
@@ -24,7 +21,6 @@ import AgentPortal from './components/AgentPortal';
 import pipeline from './core/WorkerPipeline';
 import { useHybridMotion } from './hooks/useHybridMotion';
 import { initSpecularSheen } from './utils/specularSheen';
-import { readEchoes } from './utils/digitalEchoesStore';
 // Initialize core pipelining & smooth scrolling
 pipeline.init();
 
@@ -32,7 +28,6 @@ pipeline.init();
 const NowPlaying = lazy(() => import('./components/NowPlaying'));
 const MiniAdhy = lazy(() => import('./components/MiniAdhy'));
 const StatsBento = lazy(() => import('./components/StatsBento'));
-const CameraViewfinder = lazy(() => import('./components/CameraViewfinder'));
 const ExperimentalLabSuite = lazy(() => import('./components/experimental/ExperimentalLabSuite'));
 const BetaChannelExperience = lazy(() => import('./components/beta/BetaChannelExperience'));
 const NotFoundTerminal = lazy(() => import('./components/NotFoundTerminal'));
@@ -195,11 +190,6 @@ function AppContent() {
     };
     fetchPage();
   }, []);
-  const [dreamState, setDreamState] = useState(() => {
-    const memory = readEchoes();
-    const last = memory.lastInteraction || Date.now();
-    return (Date.now() - last > 3600000); // 1 hour offline
-  });
   const [activeEgg, setActiveEgg] = useState(null);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
   const [loadWidgets, setLoadWidgets] = useState(false);
@@ -413,12 +403,13 @@ function AppContent() {
   };
 
   /* ══════════════════════════════════════════════════════════════════
-     BETA CHANNEL — Completely Isolated Master Redesign Experience
-     (Default Mode remains 100% untouched below)
+     DEFAULT EXPERIENCE (Modern Swiss Redesign)
+     OG Legacy & Experimental Lab remain accessible via SiteModeSwitcher
      ══════════════════════════════════════════════════════════════════ */
   if (mode === 'beta') {
     return (
       <>
+        <BetaSplashLoader onDone={() => setLoading(false)} />
         <SiteModeSwitcher />
         <Suspense
           fallback={
@@ -442,10 +433,8 @@ function AppContent() {
 
   return (
     <>
-      {dreamState && <DreamStateLoader onAwake={() => setDreamState(false)} />}
-
+      <BetaSplashLoader onDone={() => setLoading(false)} />
       <SiteModeSwitcher />
-      {loading && <PageLoader onDone={() => setLoading(false)} />}
 
       <Navbar />
 
@@ -498,12 +487,6 @@ function AppContent() {
         )}
 
       </div>
-
-      {mode === 'photographer' && (
-        <Suspense fallback={null}>
-          <CameraViewfinder />
-        </Suspense>
-      )}
 
       {/* Easter egg overlay — outside Suspense so it is never hidden by a fallback */}
       <EasterEggOverlay egg={activeEgg} />
