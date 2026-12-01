@@ -419,18 +419,6 @@ export function BetaNavbar({ onToggleTheme, isLightMode, onSelectSection }) {
               <span className="beta-mono-dim">0{idx + 1}</span>
             </button>
           ))}
-
-          <button
-            type="button"
-            className="beta-btn beta-btn--primary beta-mobile-nav-item"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              setMode('normal');
-            }}
-            style={{ marginTop: '6px', borderRadius: '9999px' }}
-          >
-            CLASSIC PORTFOLIO
-          </button>
         </div>
       )}
     </header>
