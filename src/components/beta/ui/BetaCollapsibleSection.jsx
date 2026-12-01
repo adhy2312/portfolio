@@ -18,10 +18,43 @@ export function BetaCollapsibleSection({
 }) {
   const bodyRef = useRef(null);
   const contentRef = useRef(null);
+  const titleRef = useRef(null);
   const iconRef = useRef(null);
   const idxRef = useRef(null);
   const isFirstMountRef = useRef(true);
   const [hasOpened, setHasOpened] = React.useState(Boolean(isOpen));
+
+  // SplitText masked word reveal on section heading when scrolled into view
+  useEffect(() => {
+    if (!titleRef.current) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.beta-collapse-split-word',
+        { yPercent: 108, rotation: 2, opacity: 0 },
+        {
+          yPercent: 0,
+          rotation: 0,
+          opacity: 1,
+          duration: 0.5,
+          stagger: 0.035,
+          ease: 'power4.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: titleRef.current,
+            start: 'top 92%',
+            once: true
+          }
+        }
+      );
+    }, titleRef);
+
+    return () => ctx.revert();
+  }, [titleWhite, titleOrange]);
 
   useEffect(() => {
     if (isOpen && !hasOpened) setHasOpened(true);
@@ -131,11 +164,40 @@ export function BetaCollapsibleSection({
             </div>
 
             <h2
+              ref={titleRef}
               className="beta-display-h2"
               style={{ color: isPaper ? 'var(--beta-paper-ink)' : 'var(--beta-text)' }}
             >
-              {titleWhite}{' '}
-              {titleOrange && <span className="beta-accent-word">{titleOrange}</span>}
+              {String(titleWhite)
+                .split(/\s+/)
+                .filter(Boolean)
+                .map((word, wIdx) => (
+                  <span
+                    key={`w-${wIdx}`}
+                    style={{ display: 'inline-block', overflow: 'hidden', verticalAlign: 'bottom', marginRight: '0.26em' }}
+                  >
+                    <span className="beta-collapse-split-word" style={{ display: 'inline-block', willChange: 'transform' }}>
+                      {word}
+                    </span>
+                  </span>
+                ))}
+              {titleOrange && (
+                <span className="beta-accent-word">
+                  {String(titleOrange)
+                    .split(/\s+/)
+                    .filter(Boolean)
+                    .map((word, oIdx) => (
+                      <span
+                        key={`o-${oIdx}`}
+                        style={{ display: 'inline-block', overflow: 'hidden', verticalAlign: 'bottom', marginRight: '0.22em' }}
+                      >
+                        <span className="beta-collapse-split-word" style={{ display: 'inline-block', willChange: 'transform' }}>
+                          {word}
+                        </span>
+                      </span>
+                    ))}
+                </span>
+              )}
             </h2>
 
             {!isOpen && summary && (

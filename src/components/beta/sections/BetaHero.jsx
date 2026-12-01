@@ -87,24 +87,25 @@ export function BetaHero({ onOpenSection }) {
           { x: -50, opacity: 0 },
           {
             x: 260,
-            opacity: 0.9,
-            duration: 1.5,
-            delay: 0.7,
+            opacity: 0.95,
+            duration: 1.15,
+            delay: 0.55,
             repeat: -1,
-            repeatDelay: 2.4,
+            repeatDelay: 1.15,
             ease: 'power2.inOut'
           }
         );
       }
 
-      // 1. Masked character rise (opacity stays 1 for instant FCP/LCP paint)
+      // 1. Masked SplitText character rise with subtle rotation settle (opacity stays 1 for instant FCP/LCP paint)
       gsap.fromTo(
         '.beta-hero-char',
-        { yPercent: 105 },
+        { yPercent: 105, rotation: 2.5 },
         {
           yPercent: 0,
-          duration: 0.65,
-          stagger: 0.02,
+          rotation: 0,
+          duration: 0.68,
+          stagger: 0.022,
           ease: 'power4.out',
           clearProps: 'transform'
         }
@@ -157,6 +158,18 @@ export function BetaHero({ onOpenSection }) {
           start: 'top top',
           end: 'bottom top',
           scrub: 0.5
+        }
+      });
+
+      // 5. Kinetic Typography Tracking Breath on scroll
+      gsap.to('.beta-display-hero', {
+        letterSpacing: '0.015em',
+        ease: 'none',
+        scrollTrigger: {
+          trigger: heroRef.current,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.6
         }
       });
     }, heroRef);

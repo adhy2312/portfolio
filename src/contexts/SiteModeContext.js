@@ -4,11 +4,10 @@ import { translate, detectBrowserLanguage, SITE_LANGUAGES } from '../i18n/transl
 
 const SiteModeContext = createContext();
 
-// All available modes (Beta Redesign is now the primary Default mode; Normal is OG Legacy)
+// All available modes (Modern Swiss Redesign is Default; Normal is OG Legacy)
 export const MODES = {
   BETA: 'beta',
   NORMAL: 'normal',
-  EXPERIMENTAL: 'experimental',
 };
 
 const MODE_STORAGE_KEY = 'portfolio-mode-v2';
@@ -222,7 +221,7 @@ export function SiteModeProvider({ children }) {
     }
 
     if (mode === MODES.BETA) {
-      // Clean next-gen UI redesign without Experimental-only lab/stack clutter;
+      // Clean next-gen UI redesign without legacy clutter;
       // replaces StatsBento/TrustedBy, Experience/Timeline, CallToAction/Contact with unified Beta sections
       const hiddenInBeta = [
         'DigitalScars', 'digitalScarsSection',
@@ -238,11 +237,6 @@ export function SiteModeProvider({ children }) {
       return !hiddenInBeta.includes(sectionName);
     }
 
-    if (mode === MODES.EXPERIMENTAL) {
-      // Show everything in Experimental mode
-      return true;
-    }
-
     return true;
   }, [mode]);
 
@@ -256,7 +250,7 @@ export function SiteModeProvider({ children }) {
     isSectionVisible,
     isRecruiter: false,
     isPhotographer: false,
-    isExperimental: mode === MODES.EXPERIMENTAL,
+    isExperimental: false,
     isBeta: mode === MODES.BETA,
     lang,
     setLang,

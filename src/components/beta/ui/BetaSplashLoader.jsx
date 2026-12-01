@@ -53,8 +53,9 @@ export function BetaSplashLoader({ onDone }) {
   const [visible, setVisible] = useState(() => !hasPlayedBetaSplash);
 
   const overlayRef = useRef(null);
-  const rectRef = useRef(null);
-  const wordRef = useRef(null);
+  const frameRef = useRef(null);
+  const sigPathRef = useRef(null);
+  const dotRef = useRef(null);
   const rippleOuterRef = useRef(null);
   const rippleInnerRef = useRef(null);
 
@@ -81,9 +82,15 @@ export function BetaSplashLoader({ onDone }) {
       if (onDone) onDone();
     };
 
-    const safetyTimer = setTimeout(finishSplash, 2600);
+    const safetyTimer = setTimeout(finishSplash, 2900);
 
     const ctx = gsap.context(() => {
+      const sigPath = sigPathRef.current;
+      const len = sigPath && sigPath.getTotalLength ? sigPath.getTotalLength() : 960;
+      if (sigPath) {
+        gsap.set(sigPath, { strokeDasharray: len, strokeDashoffset: len });
+      }
+
       const tl = gsap.timeline({
         onComplete: () => {
           clearTimeout(safetyTimer);
@@ -91,47 +98,56 @@ export function BetaSplashLoader({ onDone }) {
         }
       });
 
-      // 1. Compact dot/pill stretches into a crisp Swiss rectangle
+      // 1. Compact pill stretches into a sleek Swiss frame
       tl.fromTo(
-        rectRef.current,
-        { scaleX: 0.06, scaleY: 0.14, opacity: 0.4, borderRadius: '999px' },
+        frameRef.current,
+        { scaleX: 0.08, scaleY: 0.16, opacity: 0.4, borderRadius: '999px' },
         {
-          scaleX: 1.12,
+          scaleX: 1.04,
           scaleY: 1,
           opacity: 1,
-          borderRadius: '14px',
-          duration: 0.42,
+          borderRadius: '18px',
+          duration: 0.36,
           ease: 'expo.inOut'
         }
       )
-        // 2. Snap settle & morph rectangle into framed "ADHY" wordmark
-        .to(rectRef.current, {
+        .to(frameRef.current, {
           scaleX: 1,
-          borderColor: 'rgba(230, 81, 0, 0.75)',
-          backgroundColor: 'rgba(23, 26, 23, 0.96)',
-          duration: 0.24,
-          ease: 'power3.out'
+          borderColor: 'rgba(230, 81, 0, 0.55)',
+          backgroundColor: 'rgba(20, 22, 20, 0.96)',
+          duration: 0.2,
+          ease: 'power2.out'
         })
-        .fromTo(
-          wordRef.current,
-          { yPercent: 110, opacity: 0, scale: 0.9 },
+        // 2. Draw cursive "adhy" SVG stroke continuously
+        .to(
+          sigPath,
           {
-            yPercent: 0,
-            opacity: 1,
-            scale: 1,
-            duration: 0.36,
-            ease: 'power4.out'
+            strokeDashoffset: 0,
+            duration: 0.92,
+            ease: 'power2.inOut'
           },
-          '-=0.18'
+          '-=0.1'
         )
-        // Brief poise on ADHY
-        .to({}, { duration: 0.18 })
-        // 3. Dual concentric ripple burst into the page
+        // Pop the orange signature dot
+        .fromTo(
+          dotRef.current,
+          { scale: 0, opacity: 0, transformOrigin: 'center center' },
+          {
+            scale: 1,
+            opacity: 1,
+            duration: 0.26,
+            ease: 'elastic.out(1, 0.55)'
+          },
+          '-=0.14'
+        )
+        // Brief poise
+        .to({}, { duration: 0.14 })
+        // 3. Dual concentric ripple entrance to website
         .fromTo(
           rippleOuterRef.current,
-          { scale: 0.2, opacity: 0.85 },
+          { scale: 0.2, opacity: 0.88 },
           {
-            scale: 18,
+            scale: 19,
             opacity: 0,
             duration: 0.72,
             ease: 'power3.out'
@@ -139,9 +155,9 @@ export function BetaSplashLoader({ onDone }) {
         )
         .fromTo(
           rippleInnerRef.current,
-          { scale: 0.15, opacity: 0.7 },
+          { scale: 0.15, opacity: 0.72 },
           {
-            scale: 14,
+            scale: 15,
             opacity: 0,
             duration: 0.66,
             ease: 'power3.out'
@@ -149,7 +165,7 @@ export function BetaSplashLoader({ onDone }) {
           '<0.08'
         )
         .to(
-          [rectRef.current, wordRef.current],
+          frameRef.current,
           {
             scale: 1.12,
             opacity: 0,
@@ -204,7 +220,7 @@ export function BetaSplashLoader({ onDone }) {
           height: '120px',
           borderRadius: '9999px',
           border: '2px solid #E65100',
-          boxShadow: '0 0 32px rgba(230, 81, 0, 0.35)',
+          boxShadow: '0 0 36px rgba(230, 81, 0, 0.35)',
           opacity: 0,
           pointerEvents: 'none',
           willChange: 'transform, opacity'
@@ -224,38 +240,41 @@ export function BetaSplashLoader({ onDone }) {
         }}
       />
 
-      {/* Stretching Rectangle -> ADHY Stamp */}
+      {/* Stretching Swiss Frame + Cursive DrawSVG "adhy." */}
       <div
-        ref={rectRef}
+        ref={frameRef}
         style={{
           position: 'relative',
-          padding: '14px 34px',
-          border: '1.5px solid rgba(255, 255, 255, 0.3)',
+          padding: '18px 34px',
+          border: '1.5px solid rgba(255, 255, 255, 0.22)',
           backgroundColor: '#E65100',
-          borderRadius: '14px',
-          overflow: 'hidden',
+          borderRadius: '18px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.55)',
+          boxShadow: '0 22px 54px rgba(0, 0, 0, 0.55)',
           willChange: 'transform, opacity'
         }}
       >
-        <div
-          ref={wordRef}
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 'clamp(1.6rem, 4vw, 2.3rem)',
-            fontWeight: 800,
-            letterSpacing: '0.18em',
-            color: '#F1F0E9',
-            lineHeight: 1,
-            paddingLeft: '0.18em',
-            willChange: 'transform, opacity'
-          }}
+        <svg
+          viewBox="0 0 280 112"
+          width="210"
+          height="84"
+          fill="none"
+          style={{ display: 'block', overflow: 'visible' }}
         >
-          ADHY<span style={{ color: '#E65100' }}>.</span>
-        </div>
+          {/* Continuous single-stroke cursive "adhy" signature */}
+          <path
+            ref={sigPathRef}
+            d="M 62 50 C 44 40 24 52 28 68 C 32 82 54 78 64 52 L 62 76 C 62 80 72 76 80 62 C 92 44 114 44 114 54 C 114 44 84 44 82 64 C 80 80 106 82 115 58 C 122 36 124 14 117 14 C 110 14 113 54 115 76 C 116 80 128 72 138 56 C 148 38 152 14 145 14 C 138 14 139 54 139 78 C 144 54 166 44 173 56 C 177 64 172 78 182 76 C 190 74 195 56 197 48 C 195 66 202 78 214 74 C 223 70 227 56 228 48 L 222 96 C 219 108 202 106 204 94 C 206 82 232 68 250 62"
+            stroke="#F1F0E9"
+            strokeWidth="3.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          {/* Crisp accent dot */}
+          <circle ref={dotRef} cx="262" cy="74" r="4" fill="#E65100" opacity="0" />
+        </svg>
       </div>
     </div>
   );

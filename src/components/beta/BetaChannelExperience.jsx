@@ -5,6 +5,7 @@ import './BetaChannel.css';
 import { BetaNavbar } from './ui/BetaNavbar';
 import { BetaCollapsibleSection } from './ui/BetaCollapsibleSection';
 import { BetaWireframeLoader } from './ui/BetaWireframeLoader';
+import { BetaElasticDivider } from './ui/BetaElasticDivider';
 import { BetaHero } from './sections/BetaHero';
 import { BetaFooter } from './sections/BetaFooter';
 
@@ -192,6 +193,23 @@ export default function BetaChannelExperience() {
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.beta-deck-indexbar',
+        { y: 14, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.45,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.beta-deck-indexbar',
+            start: 'top 92%',
+            once: true
+          }
+        }
+      );
+
       const cards = gsap.utils.toArray('[data-stack-card]');
       const offset = typeof window !== 'undefined' && window.innerWidth < 640 ? 28 : 64;
 
@@ -248,9 +266,14 @@ export default function BetaChannelExperience() {
         {/* 00: Hero with Non-Overlapping Portrait & Interactive GSAP Typography */}
         <BetaHero onOpenSection={openAndScrollTo} />
 
+        {/* Elastic Rubber-Band Divider */}
+        <div className="beta-container" style={{ marginBottom: '6px' }}>
+          <BetaElasticDivider />
+        </div>
+
         {/* Minimal Index Bar: Expand / Collapse All */}
         <div
-          className="beta-container"
+          className="beta-container beta-deck-indexbar"
           style={{
             display: 'flex',
             justifyContent: 'space-between',
@@ -429,6 +452,11 @@ export default function BetaChannelExperience() {
           </BetaCollapsibleSection>
         </div>
       </main>
+
+      {/* Elastic Divider before Footer */}
+      <div className="beta-container" style={{ paddingTop: '12px' }}>
+        <BetaElasticDivider color="rgba(255, 255, 255, 0.14)" />
+      </div>
 
       {/* Swiss Editorial Footer */}
       <BetaFooter onSelectSection={openAndScrollTo} />

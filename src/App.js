@@ -1,7 +1,6 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { ScrollTrigger } from './hooks/useGSAPAnimations';
 import './index.css';
-import './modes/ExperimentalMode.css';
 import './modes/BetaMode.css';
 import { client } from './sanity';
 import Navbar from './components/Navbar';
@@ -28,7 +27,6 @@ pipeline.init();
 const NowPlaying = lazy(() => import('./components/NowPlaying'));
 const MiniAdhy = lazy(() => import('./components/MiniAdhy'));
 const StatsBento = lazy(() => import('./components/StatsBento'));
-const ExperimentalLabSuite = lazy(() => import('./components/experimental/ExperimentalLabSuite'));
 const BetaChannelExperience = lazy(() => import('./components/beta/BetaChannelExperience'));
 const NotFoundTerminal = lazy(() => import('./components/NotFoundTerminal'));
 
@@ -440,13 +438,6 @@ function AppContent() {
 
       <div className={`App ${activeEgg ? `egg-${activeEgg}` : ''} ${isLateNight ? 'late-night-mode' : ''}`}>
         <Hero />
-
-        {/* Experimental Lab Suite — Exclusively active in Experimental Mode */}
-        {mode === 'experimental' && (
-          <Suspense fallback={<div className="lazy-loading-skeleton" style={{ minHeight: '300px' }} />}>
-            <ExperimentalLabSuite />
-          </Suspense>
-        )}
 
         {/* Lazy load sections ONLY when near viewport to save LCP/FCP */}
         {pageData && pageData.sections && pageData.sections.length > 0 ? (

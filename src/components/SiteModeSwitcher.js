@@ -1,16 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSiteMode, MODES } from '../contexts/SiteModeContext';
-import { FiSettings, FiX, FiZap, FiEye, FiType, FiActivity, FiLayers } from 'react-icons/fi';
+import { FiSettings, FiX, FiEye, FiType, FiActivity, FiLayers } from 'react-icons/fi';
 import './SiteModeSwitcher.css';
 
 export const SiteModePanel = ({ inline = false, onClose }) => {
   const { mode, setMode, a11y, toggleA11y } = useSiteMode();
 
   const modes = [
-    { key: MODES.BETA,         icon: <FiActivity size={16} />, label: 'Default (Modern)', desc: 'Swiss editorial & interactive GSAP experience' },
-    { key: MODES.NORMAL,       icon: <FiLayers size={16} />,   label: 'OG Legacy',        desc: 'Original classic portfolio layout' },
-    { key: MODES.EXPERIMENTAL, icon: <FiZap size={16} />,      label: 'Experimental Lab', desc: 'Bleeding-edge lab & visualizers' },
+    { key: MODES.BETA,   icon: <FiActivity size={16} />, label: 'Default (Modern)', desc: 'Swiss editorial & interactive GSAP experience' },
+    { key: MODES.NORMAL, icon: <FiLayers size={16} />,   label: 'OG Legacy',        desc: 'Original classic portfolio layout' },
   ];
 
   const accessibilitySettings = [

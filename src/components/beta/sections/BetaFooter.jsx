@@ -167,11 +167,16 @@ export function BetaFooter({ onSelectSection }) {
     return () => ctx.revert();
   }, []);
 
-  // Subtle restrained GSAP hover on ADHY.TECH characters
+  // Subtle restrained GSAP hover + kinetic tracking breath on ADHY.TECH
   const handleWordmarkHover = (hoverIdx) => {
     const el = charRefs.current[hoverIdx];
-    if (!el) return;
-    gsap.to(el, { y: -5, duration: 0.22, ease: 'power2.out', overwrite: 'auto' });
+    if (el) {
+      gsap.to(el, { y: -5, duration: 0.22, ease: 'power2.out', overwrite: 'auto' });
+    }
+    if (footerRef.current) {
+      const h2 = footerRef.current.querySelector('.beta-footer-wordmark');
+      if (h2) gsap.to(h2, { letterSpacing: '0.005em', duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
+    }
   };
 
   const handleWordmarkLeave = () => {
@@ -179,6 +184,10 @@ export function BetaFooter({ onSelectSection }) {
       if (!el) return;
       gsap.to(el, { y: 0, duration: 0.3, ease: 'power2.out', overwrite: 'auto' });
     });
+    if (footerRef.current) {
+      const h2 = footerRef.current.querySelector('.beta-footer-wordmark');
+      if (h2) gsap.to(h2, { letterSpacing: '-0.04em', duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
+    }
   };
 
   // GSAP Link Slide Micro-Interaction
@@ -285,6 +294,7 @@ export function BetaFooter({ onSelectSection }) {
             </div>
 
             <h2
+              className="beta-footer-wordmark"
               onMouseLeave={handleWordmarkLeave}
               style={{
                 fontFamily: 'var(--font-display)',
