@@ -147,6 +147,104 @@
   color: #e65100;
 }
 
+.nf-shell--matrix .nf-terminal,
+.nf-shell--matrix .nf-line--info,
+.nf-shell--matrix .nf-line--accent {
+  color: #c4ff00 !important;
+  text-shadow: 0 0 8px rgba(196, 255, 0, 0.35);
+}
+
+.nf-stickers-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.nf-sticker {
+  display: inline-block;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f1f0e9;
+  cursor: grab;
+  user-select: none;
+}
+
+.nf-sticker--orange {
+  background: rgba(230, 81, 0, 0.14);
+  border-color: rgba(230, 81, 0, 0.45);
+  color: #ff8a65;
+}
+
+.nf-sticker--neon {
+  background: rgba(196, 255, 0, 0.12);
+  border-color: rgba(196, 255, 0, 0.4);
+  color: #c4ff00;
+}
+
+.nf-sdr-box {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #0d100d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.nf-sdr-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.64rem;
+  margin-bottom: 6px;
+}
+
+.nf-sdr-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #a8aca8;
+}
+
+.nf-sdr-label strong {
+  color: #f1f0e9;
+}
+
+.nf-sdr-state {
+  color: #e65100;
+}
+
+.nf-sdr-state--locked {
+  color: #c4ff00;
+}
+
+.nf-sdr-canvas {
+  width: 100%;
+  height: 42px;
+  display: block;
+}
+
+.nf-sdr-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.nf-sdr-slider {
+  flex: 1;
+  accent-color: #e65100;
+  cursor: pointer;
+}
+
 .nf-code {
   margin: 0 0 4px;
   font-family: 'Fira Code', monospace;
@@ -195,6 +293,21 @@
 }
 
 .nf-line--cmd { color: #fafafa; }
+.nf-line--route {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  font-family: inherit;
+  font-size: inherit;
+  color: #c4ff00;
+  cursor: pointer;
+}
+.nf-line--route:hover {
+  text-decoration: underline;
+}
 .nf-line--err { color: #f87171; font-weight: 700; }
 .nf-line--muted { color: #71717a; }
 .nf-line--info { color: #d4d4d8; }

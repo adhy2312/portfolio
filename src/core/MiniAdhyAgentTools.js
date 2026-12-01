@@ -18,7 +18,7 @@ export const VERIFIED_PORTFOLIO_DATA = {
     roles: [
       'Media Secretary @ MBCET College Senate',
       'Co-Founder & Director of External Affairs @ Finance Club MBCET',
-      'Chairperson @ ISTE SC MBCET (Aug–Oct 2026)',
+      'Ex-Chairperson @ ISTE SC MBCET (Aug–Oct 2026)',
       'Lead Photographer @ FRAMES MBCET',
       'Full-Stack Developer & ECE Hardware Engineer'
     ],
@@ -49,7 +49,7 @@ export const VERIFIED_PORTFOLIO_DATA = {
       highlight: 'Established financial analytics workshops, industry partnerships, and digital platform infrastructure.'
     },
     {
-      role: 'Chairperson',
+      role: 'Ex-Chairperson',
       organization: 'ISTE SC MBCET',
       period: 'Aug 2026 – Oct 2026',
       highlight: 'Led 300+ student members across technical workshops, state conventions, and oversaw the official ISTE MBCET Next.js + Sanity portal.'

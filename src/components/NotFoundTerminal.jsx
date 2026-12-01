@@ -1,37 +1,57 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import gsap from 'gsap';
-import { FiArrowLeft, FiCpu, FiTerminal, FiZap } from 'react-icons/fi';
+import { Draggable } from 'gsap/Draggable';
+import { FiArrowLeft, FiCpu, FiTerminal, FiZap, FiCompass, FiRadio } from 'react-icons/fi';
 import './NotFoundTerminal.css';
 
+gsap.registerPlugin(Draggable);
+
 const HELP_TEXT = [
-  'Available commands:',
+  'Available commands (Tab to autocomplete, ↑/↓ for history):',
   '  help      — show available commands',
+  '  scan      — probe nearest valid portfolio routes',
   '  whoami    — print Adhithya Mohan dossier',
+  '  hire      — print recruiter quick-connect brief',
   '  ls        — list valid portfolio routes',
   '  ping      — check adhy.tech latency',
   '  glitch    — trigger optical signal glitch',
+  '  flip      — 360° 3D workbench barrel-roll',
+  '  matrix    — engage neon phosphor overdrive',
+  '  coffee    — check workbench caffeine telemetry',
   '  clear     — clear terminal buffer',
   '  cd /      — return to main portfolio',
 ];
 
-const QUICK_COMMANDS = ['help', 'whoami', 'ls', 'ping', 'glitch', 'cd /'];
+const QUICK_COMMANDS = ['scan', 'glitch', 'flip', 'matrix', 'whoami', 'hire', 'cd /'];
+const ALL_CMDS = ['help', 'scan', 'whoami', 'hire', 'ls', 'ping', 'glitch', 'flip', 'matrix', 'coffee', 'clear', 'cd /', 'cd /agentp'];
 
 export default function NotFoundTerminal({ path, onGoHome, onOpenAgentPortal }) {
   const cleanPath = path || (typeof window !== 'undefined' ? window.location.pathname : '/unknown');
   const [history, setHistory] = useState([
     { type: 'cmd', text: `adhy@mbcet-lab:~$ resolve --route "${cleanPath}"` },
-    { type: 'err', text: 'ERR_ROUTE_UNMAPPED // 404: Identity not found.' },
+    { type: 'err', text: 'ERR_ROUTE_UNMAPPED // 404: Signal lost in routing table.' },
     { type: 'muted', text: 'Scanned React Router, Sanity CMS, and ESP32 telemetry nodes — 0 matching routes.' },
-    { type: 'info', text: 'Type "help" or tap any quick command below.' },
+    { type: 'info', text: 'Drag the stickers, tune the 404 MHz SDR carrier below, or try "scan" / "flip" / "matrix".' },
   ]);
   const [cmd, setCmd] = useState('');
+  const [cmdHistory, setCmdHistory] = useState([]);
+  const [historyIdx, setHistoryIdx] = useState(-1);
+  const [freq, setFreq] = useState(392.4);
+  const [matrixMode, setMatrixMode] = useState(false);
+
   const shellRef = useRef(null);
   const cardRef = useRef(null);
   const inputRef = useRef(null);
   const bodyRef = useRef(null);
+  const canvasRef = useRef(null);
+  const stickersRef = useRef(null);
   const rectRef = useRef(null);
   const quickTiltX = useRef(null);
   const quickTiltY = useRef(null);
+  const freqRef = useRef(freq);
+  freqRef.current = freq;
+
+  const isLocked = Math.abs(freq - 404.0) <= 0.6;
 
   useLayoutEffect(() => {
     if (!shellRef.current) return;
@@ -40,58 +60,106 @@ export default function NotFoundTerminal({ path, onGoHome, onOpenAgentPortal }) 
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) return;
 
+    let draggables = [];
     const ctx = gsap.context(() => {
-      // 1. 3D Card Entrance
       gsap.fromTo(
         cardRef.current,
-        { y: 28, scale: 0.94, rotationX: 6, transformPerspective: 1200, opacity: 0 },
-        { y: 0, scale: 1, rotationX: 0, opacity: 1, duration: 0.7, ease: 'power4.out', clearProps: 'transform,opacity' }
+        { y: 32, scale: 0.93, rotationX: 7, transformPerspective: 1200, opacity: 0 },
+        { y: 0, scale: 1, rotationX: 0, opacity: 1, duration: 0.72, ease: 'power4.out', clearProps: 'transform,opacity' }
       );
 
-      // 2. Giant 404 SplitText Digit Bounce
       gsap.fromTo(
         '.nf-digit',
-        { yPercent: 115, rotation: 5, opacity: 0 },
-        { yPercent: 0, rotation: 0, opacity: 1, duration: 0.72, stagger: 0.08, ease: 'elastic.out(1, 0.55)', delay: 0.12 }
+        { yPercent: 115, rotation: 6, opacity: 0 },
+        { yPercent: 0, rotation: 0, opacity: 1, duration: 0.75, stagger: 0.08, ease: 'elastic.out(1, 0.55)', delay: 0.1 }
       );
 
-      // 3. Signal Trace Path Draw
       gsap.fromTo(
         '.nf-trace-path',
         { strokeDashoffset: 360 },
-        { strokeDashoffset: 0, duration: 1.05, ease: 'power3.out', delay: 0.2 }
+        { strokeDashoffset: 0, duration: 1.05, ease: 'power3.out', delay: 0.18 }
       );
 
-      // 4. Orbiting Radar Ring
       gsap.to('.nf-radar-ring', {
         rotation: 360,
         repeat: -1,
-        duration: 18,
+        duration: 20,
         ease: 'none'
       });
 
-      // 5. Terminal Boot Lines Stagger
       gsap.fromTo(
-        '.nf-boot-line',
-        { x: -12, opacity: 0 },
-        { x: 0, opacity: 1, duration: 0.35, stagger: 0.07, ease: 'power2.out', delay: 0.25 }
+        '.nf-sticker',
+        { scale: 0, rotation: -12, opacity: 0 },
+        { scale: 1, rotation: (i) => (i % 2 === 0 ? -3 : 3), opacity: 1, duration: 0.5, stagger: 0.07, ease: 'elastic.out(1, 0.55)', delay: 0.25 }
       );
 
-      // 6. Quick Command Pills Wave
-      gsap.fromTo(
-        '.nf-quick-chip',
-        { y: 10, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.35, stagger: 0.04, ease: 'power3.out', delay: 0.38 }
-      );
+      if (stickersRef.current) {
+        draggables = Draggable.create('.nf-sticker', {
+          bounds: cardRef.current,
+          inertia: false,
+          onPress() {
+            gsap.to(this.target, { scale: 1.08, duration: 0.15, ease: 'power2.out' });
+          },
+          onRelease() {
+            gsap.to(this.target, { scale: 1, duration: 0.25, ease: 'elastic.out(1, 0.5)' });
+          }
+        });
+      }
 
-      // 7. Subtle 3D Tilt on desktop hover
       if (window.matchMedia('(hover: hover)').matches && cardRef.current) {
         quickTiltX.current = gsap.quickTo(cardRef.current, 'rotationX', { duration: 0.4, ease: 'power3.out' });
         quickTiltY.current = gsap.quickTo(cardRef.current, 'rotationY', { duration: 0.4, ease: 'power3.out' });
       }
     }, shellRef);
 
-    return () => ctx.revert();
+    return () => {
+      draggables.forEach((d) => d && d.kill());
+      ctx.revert();
+    };
+  }, []);
+
+  // Real-time 60fps DSP SDR Oscilloscope Waveform
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx2d = canvas.getContext('2d');
+    let rafId = null;
+    let phase = 0;
+
+    const renderWave = () => {
+      if (typeof document !== 'undefined' && document.hidden) {
+        rafId = requestAnimationFrame(renderWave);
+        return;
+      }
+      const w = canvas.width;
+      const h = canvas.height;
+      const delta = Math.abs(freqRef.current - 404.0);
+      const locked = delta <= 0.6;
+      const noiseAmp = locked ? 0.6 : Math.min(13, delta * 0.85);
+
+      ctx2d.clearRect(0, 0, w, h);
+      ctx2d.lineWidth = 1.8;
+      ctx2d.strokeStyle = locked ? '#C4FF00' : '#E65100';
+      ctx2d.beginPath();
+
+      for (let x = 0; x <= w; x += 3) {
+        const norm = x / w;
+        const carrier = Math.sin(norm * Math.PI * 8 + phase) * (locked ? 12 : 8);
+        const harmonic = Math.sin(norm * Math.PI * 16 - phase * 1.4) * (locked ? 3 : 2);
+        const jitter = (Math.random() - 0.5) * noiseAmp * 2;
+        const y = h / 2 + carrier + harmonic + jitter;
+        if (x === 0) ctx2d.moveTo(x, y);
+        else ctx2d.lineTo(x, y);
+      }
+      ctx2d.stroke();
+      phase += locked ? 0.08 : 0.14;
+      rafId = requestAnimationFrame(renderWave);
+    };
+
+    rafId = requestAnimationFrame(renderWave);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   useEffect(() => {
@@ -107,9 +175,18 @@ export default function NotFoundTerminal({ path, onGoHome, onOpenAgentPortal }) 
   const triggerGlitchBurst = () => {
     if (!cardRef.current) return;
     const tl = gsap.timeline();
-    tl.to('.nf-digit', { x: -6, skewX: 8, color: '#C4FF00', duration: 0.06, stagger: 0.02 })
-      .to('.nf-digit', { x: 6, skewX: -8, color: '#E65100', duration: 0.06, stagger: 0.02 })
-      .to('.nf-digit', { x: 0, skewX: 0, color: '#F1F0E9', duration: 0.24, ease: 'elastic.out(1, 0.4)' });
+    tl.to('.nf-digit', { x: -7, skewX: 10, color: '#C4FF00', duration: 0.06, stagger: 0.02 })
+      .to('.nf-digit', { x: 7, skewX: -10, color: '#E65100', duration: 0.06, stagger: 0.02 })
+      .to('.nf-digit', { x: 0, skewX: 0, color: '#F1F0E9', duration: 0.26, ease: 'elastic.out(1, 0.4)' });
+  };
+
+  const triggerFlip = () => {
+    if (!cardRef.current) return;
+    gsap.fromTo(
+      cardRef.current,
+      { rotationY: 0, transformPerspective: 1200 },
+      { rotationY: 360, duration: 0.85, ease: 'power3.inOut' }
+    );
   };
 
   const exitWithRipple = (cb) => {
@@ -118,10 +195,10 @@ export default function NotFoundTerminal({ path, onGoHome, onOpenAgentPortal }) 
       return;
     }
     gsap.to(cardRef.current, {
-      scale: 0.95,
-      y: -16,
+      scale: 0.92,
+      y: -18,
       opacity: 0,
-      duration: 0.25,
+      duration: 0.26,
       ease: 'power2.in',
       onComplete: () => cb?.()
     });
@@ -130,23 +207,47 @@ export default function NotFoundTerminal({ path, onGoHome, onOpenAgentPortal }) 
   const runCommand = (raw) => {
     const trimmed = raw.trim();
     if (!trimmed) return;
+    setCmdHistory((prev) => [trimmed, ...prev.slice(0, 19)]);
+    setHistoryIdx(-1);
+
     const lower = trimmed.toLowerCase();
     const next = [{ type: 'cmd', text: `adhy@mbcet-lab:~$ ${trimmed}` }];
 
     if (lower === 'help') {
       HELP_TEXT.forEach((line) => next.push({ type: 'info', text: line }));
+    } else if (lower === 'scan') {
+      triggerGlitchBurst();
+      next.push({ type: 'accent', text: '📡 Scanning adhy.tech route table — 4 live endpoints found:' });
+      next.push({ type: 'route', text: '  → /             (Main Swiss Portfolio)', action: () => exitWithRipple(onGoHome) });
+      next.push({ type: 'route', text: '  → /agentp       (10-Agent AI Portal)', action: () => exitWithRipple(onOpenAgentPortal) });
+      next.push({ type: 'info', text: '  → /#works       (Featured Engineering Projects)' });
+      next.push({ type: 'info', text: '  → /#creative    (ImageKit Photography Rangefinder)' });
     } else if (lower === 'whoami') {
-      next.push({ type: 'accent', text: 'Adhithya Mohan — Full-Stack Dev · ECE Engineer · Media Secretary @ MBCET Senate · Co-Founder @ Finance Club' });
+      next.push({ type: 'accent', text: 'Adhithya Mohan — Full-Stack Dev · ECE Engineer · Media Secretary @ MBCET Senate · Co-Founder @ Finance Club · Ex-Chairperson @ ISTE' });
+    } else if (lower === 'hire') {
+      next.push({ type: 'accent', text: '⚡ Open for Research, Internships & Full-Stack / ECE Engineering Roles.' });
+      next.push({ type: 'info', text: '   Email: adhithyamohan2312@gmail.com | GitHub: github.com/adhy2312' });
     } else if (lower === 'ls') {
       next.push({ type: 'info', text: 'drwxr-xr-x   /           (Main Portfolio)' });
       next.push({ type: 'info', text: 'drwxr-xr-x   /agentp     (10-Agent Portal)' });
       next.push({ type: 'info', text: '-rw-r--r--   /#works     (Featured Projects)' });
-      next.push({ type: 'info', text: '-rw-r--r--   /#skills    (Precision Dial & Capabilities)' });
+      next.push({ type: 'info', text: '-rw-r--r--   /#creative  (Photography & Design)' });
     } else if (lower === 'ping') {
       next.push({ type: 'accent', text: '64 bytes from adhy.tech (IST Asia/Kolkata): icmp_seq=1 ttl=64 time=1.2 ms' });
     } else if (lower === 'glitch') {
       triggerGlitchBurst();
       next.push({ type: 'accent', text: '⚡ Optical signal glitch injected across 404 carrier wave.' });
+    } else if (lower === 'flip') {
+      triggerFlip();
+      next.push({ type: 'accent', text: '🌀 Executing 360° 3D workbench barrel-roll...' });
+    } else if (lower === 'matrix') {
+      setMatrixMode(true);
+      setTimeout(() => setMatrixMode(false), 4500);
+      next.push({ type: 'accent', text: '🟢 Phosphor matrix overdrive active for 4.5s.' });
+    } else if (lower === 'coffee') {
+      next.push({ type: 'accent', text: '☕ HTTP 418: I am a teapot — brewing espresso for late-night STM32 & GSAP debugging.' });
+    } else if (lower === 'sudo' || lower.startsWith('sudo ')) {
+      next.push({ type: 'err', text: 'Nice try. This incident has been logged to Mini-Adhy DEFCON-5.' });
     } else if (lower === 'clear') {
       setHistory([]);
       setCmd('');
@@ -158,11 +259,35 @@ export default function NotFoundTerminal({ path, onGoHome, onOpenAgentPortal }) 
       exitWithRipple(onOpenAgentPortal);
       return;
     } else {
-      next.push({ type: 'err', text: `zsh: command not found: ${trimmed}. Try "help" or "cd /".` });
+      next.push({ type: 'err', text: `zsh: command not found: ${trimmed}. Try "help", "scan", or "cd /".` });
     }
 
     setHistory((prev) => [...prev, ...next]);
     setCmd('');
+  };
+
+  const handleInputKeyDown = (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const match = ALL_CMDS.find((c) => c.startsWith(cmd.toLowerCase()));
+      if (match) setCmd(match);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (cmdHistory.length === 0) return;
+      const nextIdx = Math.min(historyIdx + 1, cmdHistory.length - 1);
+      setHistoryIdx(nextIdx);
+      setCmd(cmdHistory[nextIdx]);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (historyIdx <= 0) {
+        setHistoryIdx(-1);
+        setCmd('');
+      } else {
+        const nextIdx = historyIdx - 1;
+        setHistoryIdx(nextIdx);
+        setCmd(cmdHistory[nextIdx]);
+      }
+    }
   };
 
   const handleCardEnter = (e) => {
@@ -185,7 +310,7 @@ export default function NotFoundTerminal({ path, onGoHome, onOpenAgentPortal }) 
   };
 
   return (
-    <main ref={shellRef} className="nf-shell" onClick={() => inputRef.current?.focus()}>
+    <main ref={shellRef} className={`nf-shell ${matrixMode ? 'nf-shell--matrix' : ''}`} onClick={() => inputRef.current?.focus()}>
       <div className="nf-radar-ring" aria-hidden="true" />
 
       <div
@@ -204,11 +329,19 @@ export default function NotFoundTerminal({ path, onGoHome, onOpenAgentPortal }) 
           <span className="nf-titlebar-text">
             <FiTerminal size={12} /> adhy@mbcet-lab — zsh — 404
           </span>
-          <span className="nf-status-pill">404 // UNMAPPED</span>
+          <span className="nf-status-pill">{isLocked ? '404 // LOCKED' : '404 // UNMAPPED'}</span>
         </div>
 
         <div className="nf-hero-band">
-          <div className="nf-digits-row" aria-hidden="true">
+          <div
+            className="nf-digits-row"
+            onClick={(e) => {
+              e.stopPropagation();
+              triggerGlitchBurst();
+            }}
+            title="Click to glitch 404 signal"
+            style={{ cursor: 'pointer' }}
+          >
             {['4', '0', '4'].map((d, idx) => (
               <span key={idx} className="nf-digit-mask">
                 <span className={`nf-digit ${idx === 1 ? 'nf-digit--accent' : ''}`}>{d}</span>
@@ -226,18 +359,79 @@ export default function NotFoundTerminal({ path, onGoHome, onOpenAgentPortal }) 
             </svg>
           </div>
 
-          <h1 className="nf-heading">Route Not Found</h1>
+          <h1 className="nf-heading">Signal Lost — Route Not Found</h1>
           <p className="nf-sub">
             The route <code>{cleanPath}</code> doesn’t exist in this build — maybe it’s still on Adhy’s workbench or never shipped.
           </p>
+
+          {/* Draggable Lab Stickers */}
+          <div ref={stickersRef} className="nf-stickers-row" onClick={(e) => e.stopPropagation()}>
+            <span className="nf-sticker">f/1.8 LOST FOCUS</span>
+            <span className="nf-sticker nf-sticker--orange">PACKET DROPPED</span>
+            <span className="nf-sticker nf-sticker--neon">DRAG US AROUND</span>
+          </div>
+
+          {/* Interactive SDR Carrier Tuner */}
+          <div className="nf-sdr-box" onClick={(e) => e.stopPropagation()}>
+            <div className="nf-sdr-meta">
+              <span className="nf-sdr-label">
+                <FiRadio size={12} /> SDR CARRIER: <strong>{freq.toFixed(1)} MHz</strong>
+              </span>
+              <span className={`nf-sdr-state ${isLocked ? 'nf-sdr-state--locked' : ''}`}>
+                {isLocked ? '● HARMONIC LOCK (404.0 MHz)' : '○ TUNE TO 404.0 MHz'}
+              </span>
+            </div>
+            <canvas ref={canvasRef} width={680} height={42} className="nf-sdr-canvas" />
+            <div className="nf-sdr-controls">
+              <input
+                type="range"
+                min="385"
+                max="420"
+                step="0.2"
+                value={freq}
+                onChange={(e) => setFreq(parseFloat(e.target.value))}
+                className="nf-sdr-slider"
+                aria-label="Tune SDR carrier frequency"
+              />
+              <button
+                type="button"
+                className="nf-quick-chip"
+                onClick={() => {
+                  const obj = { f: freq };
+                  gsap.to(obj, {
+                    f: 404.0,
+                    duration: 0.65,
+                    ease: 'power3.out',
+                    onUpdate: () => setFreq(obj.f)
+                  });
+                }}
+              >
+                AUTO-LOCK
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="nf-terminal" ref={bodyRef}>
-          {history.map((line, i) => (
-            <div key={i} className={`nf-line nf-line--${line.type} ${i < 4 ? 'nf-boot-line' : ''}`}>
-              {line.text}
-            </div>
-          ))}
+          {history.map((line, i) =>
+            line.type === 'route' ? (
+              <button
+                key={i}
+                type="button"
+                className="nf-line nf-line--route"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  line.action?.();
+                }}
+              >
+                {line.text}
+              </button>
+            ) : (
+              <div key={i} className={`nf-line nf-line--${line.type} ${i < 4 ? 'nf-boot-line' : ''}`}>
+                {line.text}
+              </div>
+            )
+          )}
 
           <form
             className="nf-prompt-row"
@@ -253,7 +447,8 @@ export default function NotFoundTerminal({ path, onGoHome, onOpenAgentPortal }) 
               className="nf-prompt-input"
               value={cmd}
               onChange={(e) => setCmd(e.target.value)}
-              placeholder="type 'help' or 'cd /'..."
+              onKeyDown={handleInputKeyDown}
+              placeholder="type 'help', 'scan', 'flip', or 'cd /'..."
               aria-label="Terminal command input"
               autoComplete="off"
               spellCheck={false}
@@ -269,7 +464,7 @@ export default function NotFoundTerminal({ path, onGoHome, onOpenAgentPortal }) 
               className="nf-quick-chip"
               onClick={() => runCommand(q)}
             >
-              <FiZap size={10} />
+              {q === 'scan' ? <FiCompass size={10} /> : <FiZap size={10} />}
               <span>{q}</span>
             </button>
           ))}
@@ -282,7 +477,7 @@ export default function NotFoundTerminal({ path, onGoHome, onOpenAgentPortal }) 
             onClick={() => exitWithRipple(onGoHome)}
           >
             <FiArrowLeft size={14} />
-            <span>Return to Portfolio</span>
+            <span>{isLocked ? 'Signal Locked — Enter Portfolio' : 'Return to Portfolio'}</span>
           </button>
           <button
             type="button"

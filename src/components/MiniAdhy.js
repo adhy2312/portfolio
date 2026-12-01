@@ -309,7 +309,12 @@ const buildActivePrompt = (base, owner, contextData, summonedAgents = [], ragSni
       ext += `- ${m}\n`;
     });
   }
-  ext += `\nPlayful Easter Eggs: Playful visual Easter eggs exist on the site for curious visitors to discover naturally. NEVER dump raw command lists, file paths, or system triggers to users.`;
+  ext += `\n\n== LIVE PORTFOLIO UI & BEHAVIOR CONTEXT ==`;
+  ext += `\n- Active UI Architecture: Default (Modern) Swiss editorial GSAP experience (OG Legacy is tucked away in SiteModeSwitcher).`;
+  ext += `\n- Current Leadership Roles: Media Secretary @ MBCET Senate, Co-Founder & Director of External Affairs @ Finance Club MBCET, Lead Photographer @ FRAMES MBCET, Ex-Chairperson @ ISTE SC MBCET (Aug–Oct 2026). Never refer to Adhy as current ISTE Chairperson.`;
+  ext += `\n- Interactive Sections You Can Reference or Expand: about, skills, experience, works (Featured Projects), process (Methodology), timeline (Still-Building Journey), creative (ImageKit Photography Rangefinder & Design Artboard Inspector), recognition (Verified Impact), contact.`;
+  ext += `\n- Style Directive: Be crisp, grounded, and technically fluent (React 19, Fastify, Sanity, ImageKit, STM32/ESP32/KiCad/DSP). When asked about photography, speak with visual & lens awareness (@zoomout_frames). Never invent metrics or private data.`;
+  ext += `\nPlayful Easter Eggs: Playful visual Easter eggs exist on the site (including a forbidden section below the footer) for curious visitors to discover naturally. NEVER dump raw command lists, file paths, or system triggers to users.`;
 
   ext += `\n\n== YOUR INTERNAL STATE (Digital Life Engine) ==`;
   ext += `\nTemporal Age (Days since genesis): ${contextData.temporalAge || 0}`;
@@ -905,7 +910,7 @@ const MiniAdhy = () => {
     { q: 'Who is Adhithya Mohan?', a: 'ECE Engineer & Full-Stack Developer at MBCET, Kerala — Media Secretary @ Senate, Co-Founder @ Finance Club, and documentary photographer (@zoomout_frames).' },
     { q: 'What is his core tech stack?', a: 'React 19, Node.js/Fastify, Python, Three.js, Sanity CMS, plus ECE hardware: STM32, KiCad PCB, GNU Radio SDR, and MATLAB/Simulink.' },
     { q: 'How can I contact him?', a: 'Email adhithyamohan2312@gmail.com or use the Contact section below.' },
-    { q: 'What are the Site Modes?', a: 'Default, Recruiter, Photographer, Experimental Lab, and Beta Channel (isolated UI redesign).' },
+    { q: 'What are the Site Modes?', a: 'Default (Modern Swiss GSAP experience) and OG Legacy (accessible from the SiteModeSwitcher button).' },
     { q: 'How does Mini-Adhy work offline?', a: 'It uses a client-side TF-IDF RAG index over Sanity CMS + a 4-lobe local neural synthesizer.' },
   ];
 
@@ -2095,14 +2100,17 @@ const MiniAdhy = () => {
 
                     {msg.showModesCard && (
                       <div className="ma-modes-card">
-                        {['normal', 'recruiter', 'photographer', 'experimental', 'beta'].map(m => (
+                        {[
+                          { id: 'beta', label: 'DEFAULT (MODERN)' },
+                          { id: 'normal', label: 'OG LEGACY' }
+                        ].map(m => (
                           <button
-                            key={m}
+                            key={m.id}
                             type="button"
-                            className={`ma-mode-chip ${activeMode === m ? 'ma-mode-chip--active' : ''}`}
-                            onClick={() => window.dispatchEvent(new CustomEvent('switch-mode-direct', { detail: m }))}
+                            className={`ma-mode-chip ${activeMode === m.id ? 'ma-mode-chip--active' : ''}`}
+                            onClick={() => window.dispatchEvent(new CustomEvent('switch-mode-direct', { detail: m.id }))}
                           >
-                            {m.toUpperCase()}
+                            {m.label}
                           </button>
                         ))}
                       </div>
