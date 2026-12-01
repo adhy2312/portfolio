@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { FiPlus, FiMinus } from 'react-icons/fi';
+import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 export function BetaCollapsibleSection({
@@ -16,6 +17,8 @@ export function BetaCollapsibleSection({
   children
 }) {
   const bodyRef = useRef(null);
+  const iconRef = useRef(null);
+  const idxRef = useRef(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -23,6 +26,24 @@ export function BetaCollapsibleSection({
     }, 460);
     return () => clearTimeout(timer);
   }, [isOpen]);
+
+  const handleRowEnter = () => {
+    if (iconRef.current) {
+      gsap.to(iconRef.current, { rotation: isOpen ? 0 : 90, scale: 1.15, duration: 0.35, ease: 'elastic.out(1, 0.5)', overwrite: 'auto' });
+    }
+    if (idxRef.current) {
+      gsap.to(idxRef.current, { x: 5, duration: 0.25, ease: 'power2.out', overwrite: 'auto' });
+    }
+  };
+
+  const handleRowLeave = () => {
+    if (iconRef.current) {
+      gsap.to(iconRef.current, { rotation: 0, scale: 1, duration: 0.3, ease: 'power2.out', overwrite: 'auto' });
+    }
+    if (idxRef.current) {
+      gsap.to(idxRef.current, { x: 0, duration: 0.25, ease: 'power2.out', overwrite: 'auto' });
+    }
+  };
 
   const variantClass =
     variant === 'paper'
@@ -47,9 +68,11 @@ export function BetaCollapsibleSection({
           aria-expanded={isOpen}
           aria-controls={`${id}-panel`}
           onClick={onToggle}
+          onMouseEnter={handleRowEnter}
+          onMouseLeave={handleRowLeave}
         >
           <div style={{ minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+            <div ref={idxRef} style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
               <span
                 className="beta-mono-label"
                 style={{ color: isPaper ? 'var(--beta-orange)' : 'var(--beta-neon)' }}
@@ -93,7 +116,9 @@ export function BetaCollapsibleSection({
           </div>
 
           <span className="beta-collapse-pill">
-            {isOpen ? <FiMinus size={13} /> : <FiPlus size={13} />}
+            <span ref={iconRef} style={{ display: 'inline-flex', alignItems: 'center' }}>
+              {isOpen ? <FiMinus size={13} /> : <FiPlus size={13} />}
+            </span>
             <span>{isOpen ? 'COLLAPSE' : 'EXPAND'}</span>
           </span>
         </button>

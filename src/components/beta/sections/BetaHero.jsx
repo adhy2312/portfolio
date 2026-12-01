@@ -1,9 +1,13 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { FiArrowRight, FiMessageSquare, FiZap } from 'react-icons/fi';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useSanityQuery } from '../../../hooks/useSanityQuery';
 import { useSiteMode } from '../../../contexts/SiteModeContext';
+import { PopWord } from '../ui/PopWord';
 import betaHeroPortrait from '../../../assets/beta-hero-cutout.png';
+
+gsap.registerPlugin(ScrollTrigger);
 
 function getTimeGreeting(t) {
   try {
@@ -16,6 +20,20 @@ function getTimeGreeting(t) {
   } catch {
     return 'Welcome to adhy.tech.';
   }
+}
+
+function renderPopBio(text) {
+  const keywords = ['responsive web apps', 'IoT solutions', 'Senate Media Secretary', 'Finance Club Co-Founder'];
+  const regex = new RegExp(`(${keywords.join('|')})`, 'gi');
+  return text.split(regex).map((part, idx) => {
+    const matched = keywords.some((k) => k.toLowerCase() === part.toLowerCase());
+    if (!matched) return part;
+    return (
+      <PopWord key={idx} accentColor={idx % 2 === 0 ? '#E65100' : '#C4FF00'}>
+        {part}
+      </PopWord>
+    );
+  });
 }
 
 export function BetaHero({ onOpenSection }) {
@@ -90,10 +108,31 @@ export function BetaHero({ onOpenSection }) {
           clearProps: 'transform,opacity'
         }
       );
+
+      // 4. GSAP Scrubbed Geometric Orbit Ring behind portrait
+      gsap.to('.beta-hero-orbit-ring', {
+        rotation: 120,
+        scale: 1.06,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: heroRef.current,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.5
+        }
+      });
     }, heroRef);
 
     return () => ctx.revert();
   }, []);
+
+  const handleBtnEnter = (e) => {
+    gsap.to(e.currentTarget, { y: -3, scale: 1.03, duration: 0.28, ease: 'elastic.out(1, 0.55)', overwrite: 'auto' });
+  };
+
+  const handleBtnLeave = (e) => {
+    gsap.to(e.currentTarget, { y: 0, scale: 1, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
+  };
 
   const handleCharEnter = (e) => {
     gsap.to(e.currentTarget, {
@@ -129,7 +168,7 @@ export function BetaHero({ onOpenSection }) {
       ref={heroRef}
       className="beta-section"
       style={{
-        paddingTop: 'clamp(32px, 5vw, 64px)',
+        paddingTop: 'clamp(96px, 11vw, 128px)',
         paddingBottom: 'clamp(48px, 7vw, 84px)',
         overflow: 'hidden'
       }}
@@ -230,7 +269,7 @@ export function BetaHero({ onOpenSection }) {
                 margin: '0 0 26px 0'
               }}
             >
-              {bio}
+              {renderPopBio(bio)}
             </p>
 
             {/* Primary CTAs */}
@@ -240,6 +279,8 @@ export function BetaHero({ onOpenSection }) {
             >
               <button
                 type="button"
+                onMouseEnter={handleBtnEnter}
+                onMouseLeave={handleBtnLeave}
                 onClick={() => onOpenSection && onOpenSection('works')}
                 className="beta-btn beta-btn--primary"
               >
@@ -249,6 +290,8 @@ export function BetaHero({ onOpenSection }) {
 
               <button
                 type="button"
+                onMouseEnter={handleBtnEnter}
+                onMouseLeave={handleBtnLeave}
                 onClick={() => onOpenSection && onOpenSection('contact')}
                 className="beta-btn beta-btn--outline"
               >
@@ -258,6 +301,8 @@ export function BetaHero({ onOpenSection }) {
 
               <button
                 type="button"
+                onMouseEnter={handleBtnEnter}
+                onMouseLeave={handleBtnLeave}
                 onClick={handleAskMiniAdhy}
                 className="beta-btn beta-btn--neon"
               >
@@ -278,6 +323,23 @@ export function BetaHero({ onOpenSection }) {
               width: '100%'
             }}
           >
+            {/* GSAP Scrubbed Geometric Orbit Ring */}
+            <div
+              className="beta-hero-orbit-ring"
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                width: 'min(420px, 92%)',
+                aspectRatio: '1 / 1',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                borderRadius: '50%',
+                border: '1px dashed rgba(230, 81, 0, 0.28)',
+                pointerEvents: 'none',
+                zIndex: 0
+              }}
+            />
             <div
               style={{
                 position: 'relative',
