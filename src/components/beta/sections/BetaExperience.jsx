@@ -146,13 +146,16 @@ export function BetaExperience({ embedded = false }) {
                       alt={exp.organization}
                       loading="lazy"
                       style={{
-                        width: '52px',
-                        height: '52px',
-                        objectFit: 'cover',
+                        width: '54px',
+                        height: '54px',
+                        padding: '4px',
+                        objectFit: 'contain',
                         borderRadius: '2px',
-                        border: '1px solid var(--beta-surface-border)',
+                        border: '1px solid rgba(255, 255, 255, 0.16)',
                         flexShrink: 0,
-                        background: '#ffffff'
+                        background: '#171a17',
+                        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.45)',
+                        filter: 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7))'
                       }}
                     />
                   )}

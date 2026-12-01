@@ -31,7 +31,6 @@ const MARQUEE_ITEMS = [
   'ECE @ MBCET',
   'MEDIA SECRETARY @ SENATE',
   'CO-FOUNDER @ FINANCE CLUB',
-  'CHAIRPERSON @ ISTE SC',
   'LEAD PHOTOGRAPHER @ FRAMES',
   'FULL-STACK & EMBEDDED AI'
 ];
@@ -67,17 +66,16 @@ export function BetaFooter({ onSelectSection }) {
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
-      // 1. 3D Masked Rise for ADHY.TECH wordmark
+      // 1. Clean Masked Rise for ADHY.TECH wordmark
       gsap.fromTo(
         '.beta-footer-char',
-        { yPercent: 115, rotateX: 28, opacity: 0 },
+        { yPercent: 105, opacity: 0 },
         {
           yPercent: 0,
-          rotateX: 0,
           opacity: 1,
-          duration: 0.85,
-          stagger: 0.035,
-          ease: 'power4.out',
+          duration: 0.7,
+          stagger: 0.025,
+          ease: 'power3.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: footerRef.current,
@@ -164,34 +162,17 @@ export function BetaFooter({ onSelectSection }) {
     return () => ctx.revert();
   }, []);
 
-  // Neighbor-aware GSAP Wave across ADHY.TECH characters
+  // Subtle restrained GSAP hover on ADHY.TECH characters
   const handleWordmarkHover = (hoverIdx) => {
-    charRefs.current.forEach((el, idx) => {
-      if (!el) return;
-      const dist = Math.abs(idx - hoverIdx);
-      const y = dist === 0 ? -16 : dist === 1 ? -8 : dist === 2 ? -3 : 0;
-      const scale = dist === 0 ? 1.08 : 1;
-      gsap.to(el, {
-        y,
-        scale,
-        duration: 0.28,
-        ease: 'power2.out',
-        overwrite: 'auto'
-      });
-    });
+    const el = charRefs.current[hoverIdx];
+    if (!el) return;
+    gsap.to(el, { y: -5, duration: 0.22, ease: 'power2.out', overwrite: 'auto' });
   };
 
   const handleWordmarkLeave = () => {
-    charRefs.current.forEach((el, idx) => {
+    charRefs.current.forEach((el) => {
       if (!el) return;
-      gsap.to(el, {
-        y: 0,
-        scale: 1,
-        duration: 0.55,
-        delay: idx * 0.015,
-        ease: 'elastic.out(1, 0.45)',
-        overwrite: 'auto'
-      });
+      gsap.to(el, { y: 0, duration: 0.3, ease: 'power2.out', overwrite: 'auto' });
     });
   };
 
@@ -370,13 +351,15 @@ export function BetaFooter({ onSelectSection }) {
           </button>
         </div>
 
-        {/* Scroll-Velocity GSAP Marquee Ticker */}
+        {/* Full-Screen Edge-to-Edge Scroll-Velocity GSAP Marquee Ticker */}
         <div
           style={{
+            width: '100vw',
+            marginLeft: 'calc(50% - 50vw)',
             overflow: 'hidden',
             borderTop: '1px solid rgba(255, 255, 255, 0.1)',
             borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-            padding: '12px 0',
+            padding: '13px 0',
             marginBottom: 'var(--space-xl)',
             userSelect: 'none'
           }}
@@ -394,7 +377,7 @@ export function BetaFooter({ onSelectSection }) {
               willChange: 'transform'
             }}
           >
-            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((text, idx) => (
+            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS, ...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((text, idx) => (
               <span key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: '32px', whiteSpace: 'nowrap' }}>
                 <span>{text}</span>
                 <span style={{ color: '#E65100' }}>✦</span>
@@ -448,7 +431,7 @@ export function BetaFooter({ onSelectSection }) {
             <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <li><a href="#experience" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'experience')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Media Secretary, Senate</a></li>
               <li><a href="#experience" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'experience')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Co-Founder, Finance Club</a></li>
-              <li><a href="#experience" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'experience')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Chairperson, ISTE SC</a></li>
+              <li><a href="#experience" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'experience')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Lead Photographer, FRAMES</a></li>
               <li><a href="#timeline" onMouseEnter={handleLinkEnter} onMouseLeave={handleLinkLeave} onClick={(e) => handleSectionLink(e, 'timeline')} style={{ display: 'inline-block', color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>2024 – 2026 Timeline</a></li>
             </ul>
           </div>

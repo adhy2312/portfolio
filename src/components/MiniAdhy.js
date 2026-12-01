@@ -1449,6 +1449,42 @@ const MiniAdhy = () => {
 
     const safeText = sanitizeUserInput(trimmed);
 
+    /* ── Direct Natural-Language Beta Section Expand / Collapse Skill ── */
+    if (activeMode === 'beta') {
+      const sectionIntent = safeText.match(/\b(expand|open|show|collapse|close|hide)\s+(?:the\s+)?(all(?:\s+sections?)?|about|skills?|experience|works?|projects?|process|methodology|timeline|journey|photography|creative|designs?|recognition|achievements?|testimonials?|contact)(?:\s+section)?\b/i);
+      if (sectionIntent) {
+        const verb = sectionIntent[1].toLowerCase();
+        const rawTarget = sectionIntent[2].toLowerCase().replace(/\s+sections?$/, '').replace(/s$/, '');
+        const normalizeMap = {
+          skill: 'skills',
+          work: 'works',
+          project: 'works',
+          design: 'creative',
+          journey: 'timeline',
+          achievement: 'recognition',
+          testimonial: 'recognition'
+        };
+        const target = normalizeMap[rawTarget] || rawTarget;
+        const isCollapse = verb === 'collapse' || verb === 'close' || verb === 'hide';
+        window.dispatchEvent(
+          new CustomEvent(isCollapse ? 'beta:collapse-section' : 'beta:open-section', {
+            detail: { id: target }
+          })
+        );
+        setMessages((prev) => [
+          ...prev,
+          { role: 'user', text: safeText },
+          {
+            role: 'bot',
+            text: `${isCollapse ? 'Collapsed' : 'Expanded and navigated to'} **${target.toUpperCase()}**.`,
+            toolMeta: { name: 'toggleSection', arg: `${isCollapse ? 'collapse' : 'expand'}:${target}` }
+          }
+        ]);
+        setInput('');
+        return;
+      }
+    }
+
     /* ── Normal AI message (with enhanced prompt if owner active) ── */
     setMessages(prev => [...prev, { role: 'user', text: safeText }]);
     setInput('');
@@ -2071,7 +2107,14 @@ const MiniAdhy = () => {
                     {msg.role === 'bot' && (msg.text?.toLowerCase().includes('project') || msg.text?.includes('adhithyamohan2312@gmail.com')) && (
                       <div className="ma-inline-actions">
                         {msg.text.toLowerCase().includes('project') && (
-                          <button type="button" className="ma-inline-card-btn" onClick={() => document.querySelector('#works, .my-works-section')?.scrollIntoView({ behavior: 'smooth' })}>
+                          <button
+                            type="button"
+                            className="ma-inline-card-btn"
+                            onClick={() => {
+                              window.dispatchEvent(new CustomEvent('beta:open-section', { detail: { id: 'works' } }));
+                              document.querySelector('#works, .my-works-section')?.scrollIntoView({ behavior: 'smooth' });
+                            }}
+                          >
                             View Projects →
                           </button>
                         )}

@@ -185,18 +185,24 @@ export const AgentTools = {
     return `Adhithya is a Full-Stack Engineer and ECE student who builds high-performance reactive web applications (React 19, GSAP, WebGL, custom physics) backed by solid math, hardware modeling, and systems engineering. Available for internships and developer roles.`;
   },
 
-  // 7. Navigation
+  // 7. Navigation (expands collapsible Beta sections + scrolls)
   navigateTo: (section = 'works') => {
     const sec = section.toLowerCase().trim();
+    window.dispatchEvent(new CustomEvent('beta:open-section', { detail: { id: sec } }));
     const map = {
       hero: '#hero',
       about: '#about',
       skills: '#skills',
+      experience: '#experience',
       works: '#works',
       projects: '#works',
+      process: '#process',
+      methodology: '#process',
       timeline: '#timeline',
-      achievements: '#achievements',
-      photography: '#photography',
+      achievements: '#recognition, #achievements',
+      recognition: '#recognition',
+      photography: '#creative, #photography',
+      creative: '#creative',
       contact: '#contact'
     };
     const selector = map[sec] || `#${sec}`;
@@ -206,6 +212,18 @@ export const AgentTools = {
       return `Gliding to [${sec.toUpperCase()}]`;
     }
     return `Could not find section [${sec}]`;
+  },
+
+  // 7b. Expand / Collapse Beta Sections
+  toggleSection: (arg = 'expand:all') => {
+    const raw = (arg || '').toLowerCase().trim();
+    const [action, target = 'all'] = raw.includes(':') ? raw.split(':') : ['expand', raw || 'all'];
+    if (action === 'collapse' || action === 'close') {
+      window.dispatchEvent(new CustomEvent('beta:collapse-section', { detail: { id: target } }));
+      return `Collapsed [${target.toUpperCase()}] section`;
+    }
+    window.dispatchEvent(new CustomEvent('beta:open-section', { detail: { id: target } }));
+    return `Expanded [${target.toUpperCase()}] section`;
   },
 
   // 8. Site Mode Switcher

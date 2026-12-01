@@ -92,15 +92,20 @@ export const MINI_ADHY_SKILLS = [
     command: 'SCROLL',
     execute: (value) => {
       const targetKey = (value || '').toLowerCase().trim();
+      window.dispatchEvent(new CustomEvent('beta:open-section', { detail: { id: targetKey } }));
       const selectorMap = {
         hero: '#hero, .hero-section',
         about: '#about, .about-section',
         skills: '#skills, .skills-section',
+        experience: '#experience, .experience-section',
         works: '#works, .projects-section, .my-works-section',
-        projects: '#projects, .projects-section, .my-works-section',
+        projects: '#works, #projects, .projects-section, .my-works-section',
+        process: '#process',
         timeline: '#timeline, .timeline-section',
-        achievements: '#achievements, .stats-bento, .achievements-section',
-        photography: '#photography, .photography-section',
+        achievements: '#recognition, #achievements, .stats-bento, .achievements-section',
+        recognition: '#recognition',
+        photography: '#creative, #photography, .photography-section',
+        creative: '#creative',
         contact: '#contact, .contact-section'
       };
       const selector = selectorMap[targetKey] || `#${targetKey}`;
@@ -110,6 +115,24 @@ export const MINI_ADHY_SKILLS = [
         return `Navigated to [${targetKey.toUpperCase()}]`;
       }
       return `Target section [${targetKey}] not found`;
+    }
+  },
+  {
+    id: 'beta_section_controller',
+    name: 'Beta Section Controller',
+    category: 'Navigation',
+    icon: '📂',
+    description: 'Autonomously expands or collapses Beta Channel sections (e.g. expand:works, expand:all, collapse:all).',
+    command: 'SECTION',
+    execute: (value) => {
+      const raw = (value || '').toLowerCase().trim();
+      const [action, target = 'all'] = raw.includes(':') ? raw.split(':') : ['expand', raw || 'all'];
+      if (action === 'collapse' || action === 'close') {
+        window.dispatchEvent(new CustomEvent('beta:collapse-section', { detail: { id: target } }));
+        return `Collapsed [${target.toUpperCase()}]`;
+      }
+      window.dispatchEvent(new CustomEvent('beta:open-section', { detail: { id: target } }));
+      return `Expanded [${target.toUpperCase()}]`;
     }
   },
   {

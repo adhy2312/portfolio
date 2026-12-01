@@ -73,10 +73,38 @@ export default function BetaChannelExperience() {
   }, []);
 
   const openAndScrollTo = useCallback((id) => {
-    setOpenSections((prev) => ({ ...prev, [id]: true }));
+    const aliasMap = {
+      projects: 'works',
+      myworks: 'works',
+      photography: 'creative',
+      designs: 'creative',
+      achievements: 'recognition',
+      testimonials: 'recognition',
+      trusted: 'recognition',
+      methodology: 'process'
+    };
+    const normalized = (id || '').toLowerCase().trim();
+    if (normalized === 'all') {
+      const all = {};
+      SECTION_IDS.forEach((sec) => {
+        all[sec] = true;
+      });
+      setOpenSections(all);
+      setTimeout(() => ScrollTrigger.refresh(), 460);
+      return;
+    }
+    if (normalized === 'hero') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const mapped = aliasMap[normalized] || normalized;
+    if (!SECTION_IDS.includes(mapped)) return;
+
+    setOpenSections((prev) => ({ ...prev, [mapped]: true }));
     requestAnimationFrame(() => {
       setTimeout(() => {
-        const el = document.getElementById(id);
+        const el = document.getElementById(mapped);
         if (el) {
           const top = el.getBoundingClientRect().top + window.scrollY - 84;
           window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
@@ -85,6 +113,29 @@ export default function BetaChannelExperience() {
       }, 60);
     });
   }, []);
+
+  useEffect(() => {
+    const onOpenSection = (e) => {
+      const targetId = e?.detail?.id;
+      if (targetId) openAndScrollTo(targetId);
+    };
+    const onCollapseSection = (e) => {
+      const targetId = (e?.detail?.id || 'all').toLowerCase().trim();
+      if (targetId === 'all') {
+        setOpenSections({});
+      } else {
+        setOpenSections((prev) => ({ ...prev, [targetId]: false }));
+      }
+      setTimeout(() => ScrollTrigger.refresh(), 460);
+    };
+
+    window.addEventListener('beta:open-section', onOpenSection);
+    window.addEventListener('beta:collapse-section', onCollapseSection);
+    return () => {
+      window.removeEventListener('beta:open-section', onOpenSection);
+      window.removeEventListener('beta:collapse-section', onCollapseSection);
+    };
+  }, [openAndScrollTo]);
 
   const anyOpen = SECTION_IDS.some((id) => openSections[id]);
 
