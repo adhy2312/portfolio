@@ -1866,5 +1866,20 @@ body.dark-mode .ma-menu-divider {
   margin-right: auto;
 }
 
+.ma-stream-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 13px;
+  margin-left: 4px;
+  vertical-align: text-bottom;
+  background: #e65100;
+  border-radius: 1px;
+  animation: ma-cursor-blink 0.75s steps(2, start) infinite;
+}
+
+@keyframes ma-cursor-blink {
+  to { visibility: hidden; }
+}
+
 
 

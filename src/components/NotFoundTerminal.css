@@ -1,8 +1,10 @@
 .nf-shell {
   min-height: 100vh;
   width: 100%;
-  background: radial-gradient(circle at 20% 15%, rgba(229, 193, 88, 0.08), transparent 45%), #0b0e16;
-  color: #f4f4f5;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 20% 15%, rgba(230, 81, 0, 0.12), transparent 45%), #0f0f10;
+  color: #f1f0e9;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -11,13 +13,25 @@
   font-family: 'Space Grotesk', system-ui, sans-serif;
 }
 
+.nf-radar-ring {
+  position: absolute;
+  width: min(680px, 110vw);
+  aspect-ratio: 1 / 1;
+  border-radius: 9999px;
+  border: 1px dashed rgba(230, 81, 0, 0.18);
+  pointer-events: none;
+}
+
 .nf-card {
-  width: min(760px, 100%);
+  position: relative;
+  z-index: 2;
+  width: min(780px, 100%);
   border-radius: 20px;
-  background: #121724;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  background: #171a17;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 26px 68px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.09);
   overflow: hidden;
+  transform-style: preserve-3d;
 }
 
 .nf-titlebar {
@@ -68,6 +82,69 @@
 .nf-hero-band {
   padding: 22px 24px 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.nf-digits-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.nf-digit-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.nf-digit {
+  display: inline-block;
+  font-size: clamp(2.1rem, 5vw, 3.2rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: #f1f0e9;
+  will-change: transform;
+}
+
+.nf-digit--accent {
+  color: #e65100;
+}
+
+.nf-trace-svg {
+  flex: 1;
+  height: 12px;
+  margin-left: 10px;
+}
+
+.nf-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.nf-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'Fira Code', monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  color: #f1f0e9;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.nf-quick-chip:hover {
+  border-color: #e65100;
+  color: #e65100;
 }
 
 .nf-code {

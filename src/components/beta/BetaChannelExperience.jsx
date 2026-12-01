@@ -456,6 +456,37 @@ export default function BetaChannelExperience() {
       {/* Swiss Editorial Footer */}
       <BetaFooter onSelectSection={openAndScrollTo} />
 
+      {/* Playful Prank Section Below Footer */}
+      <BetaCollapsibleSection
+        id="forbidden-vault"
+        index="XX"
+        topic="RESTRICTED"
+        titleWhite="Never ever open"
+        titleOrange="this section."
+        summary="Seriously. Do not click expand."
+        variant="ink"
+        zIndex={26}
+        isOpen={!!openSections['forbidden-vault']}
+        onToggle={() => toggleSection('forbidden-vault')}
+      >
+        <div
+          style={{
+            padding: '24px',
+            borderRadius: '16px',
+            border: '1px dashed rgba(230, 81, 0, 0.45)',
+            background: 'rgba(230, 81, 0, 0.06)',
+            textAlign: 'center'
+          }}
+        >
+          <p style={{ margin: '0 0 8px 0', fontSize: '1.05rem', fontWeight: 600, color: 'var(--beta-text)' }}>
+            Humans does whatever they are told not to do
+          </p>
+          <p style={{ margin: 0, fontFamily: 'var(--font-accent)', fontSize: '0.82rem', color: 'var(--beta-neon)' }}>
+            Have a nice day
+          </p>
+        </div>
+      </BetaCollapsibleSection>
+
       {/* Floating Mini-Adhy & Spotify Docks (Swiss-themed via body.mode-beta) */}
       {loadWidgets && (
         <Suspense fallback={null}>

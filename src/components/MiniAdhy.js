@@ -1626,26 +1626,27 @@ const MiniAdhy = () => {
       const elapsedMs = cacheHit ? 0 : Math.max(1, Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - reqStart));
       const metaBadge = `${replySource} · ${elapsedMs}ms`;
 
-      // Progressive chunked reveal for instant perceived token streaming
+      // Token-by-token streaming typewriter reveal with live blinking cursor
       const words = finalBotText.split(' ');
-      if (words.length <= 12 || cacheHit || ns.performanceTier <= 1) {
+      if (words.length <= 8 || cacheHit || ns.performanceTier <= 1) {
         setMessages(prev => [
           ...prev,
-          { role: 'bot', text: finalBotText, toolMeta: executedTool, summonedAgents: summoned, metaBadge }
+          { role: 'bot', text: finalBotText, toolMeta: executedTool, summonedAgents: summoned, metaBadge, isStreaming: false }
         ]);
       } else {
         setMessages(prev => [
           ...prev,
-          { role: 'bot', text: words.slice(0, 6).join(' '), toolMeta: executedTool, summonedAgents: summoned, metaBadge }
+          { role: 'bot', text: words.slice(0, 2).join(' '), toolMeta: executedTool, summonedAgents: summoned, metaBadge, isStreaming: true }
         ]);
-        const chunkSize = Math.max(4, Math.ceil(words.length / 8));
-        for (let i = 6; i < words.length; i += chunkSize) {
-          await new Promise(r => setTimeout(r, 22));
-          const partial = words.slice(0, i + chunkSize).join(' ');
+        const step = Math.max(2, Math.ceil(words.length / 26));
+        for (let i = 2; i < words.length; i += step) {
+          await new Promise(r => setTimeout(r, 18));
+          const partial = words.slice(0, i + step).join(' ');
+          const done = i + step >= words.length;
           setMessages(prev => {
             const copy = [...prev];
             if (copy.length > 0) {
-              copy[copy.length - 1] = { ...copy[copy.length - 1], text: partial };
+              copy[copy.length - 1] = { ...copy[copy.length - 1], text: partial, isStreaming: !done };
             }
             return copy;
           });
@@ -2083,7 +2084,10 @@ const MiniAdhy = () => {
 
                     <div className="ma-bubble-text">
                       {msg.role === 'bot' ? (
-                        <MiniAdhyFormattedText content={msg.text} />
+                        <>
+                          <MiniAdhyFormattedText content={msg.text} />
+                          {msg.isStreaming && <span className="ma-stream-cursor" aria-hidden="true" />}
+                        </>
                       ) : (
                         msg.text
                       )}

@@ -456,4 +456,50 @@ export const publicRoutes: FastifyPluginAsync<{
       }
     }
   );
+
+  // Unified Portfolio Semantic Search Endpoint (#40)
+  const SEARCH_INDEX = [
+    { id: 'proj-iste', type: 'project', title: 'ISTE MBCET Portal', summary: 'Next.js + Sanity CMS + Supabase portal for 300+ members.', section: 'works', tags: ['Next.js', 'Sanity', 'Supabase', 'GSAP'] },
+    { id: 'proj-cert', type: 'project', title: 'Automated Certificate Gen', summary: 'Bulk template rendering & automated SMTP dispatch.', section: 'works', tags: ['React', 'Node.js', 'Express'] },
+    { id: 'proj-odoo', type: 'project', title: 'Odoo - KiCad BOM Sync', summary: 'Python XML-RPC daemon syncing KiCad BOMs into Odoo ERP.', section: 'works', tags: ['Python', 'Odoo', 'KiCad', 'ERP'] },
+    { id: 'proj-esp32', type: 'project', title: 'Smart Lighting System (IoT)', summary: 'Closed-loop ESP32 PWM dimming with LDR & BLE.', section: 'works', tags: ['ESP32', 'Embedded C', 'IoT'] },
+    { id: 'proj-miniadhy', type: 'project', title: 'Portfolio & Mini-Adhy AI', summary: 'React 19 + Fastify 10-agent cognitive monolith with W3C tracing.', section: 'works', tags: ['React 19', 'Fastify', 'Gemini', 'Groq', 'GSAP'] },
+    { id: 'exp-senate', type: 'experience', title: 'Media Secretary, MBCET Senate', summary: 'Official campus communications & digital media strategy.', section: 'experience', tags: ['Leadership', 'Senate', 'Media'] },
+    { id: 'exp-finance', type: 'experience', title: 'Co-Founder, Finance Club MBCET', summary: 'Director of External Affairs & financial literacy.', section: 'experience', tags: ['Finance', 'Leadership'] },
+    { id: 'exp-iste', type: 'experience', title: 'Ex-Chairperson, ISTE SC MBCET', summary: 'Led 300+ student members and technical conventions.', section: 'experience', tags: ['ISTE', 'Leadership'] },
+    { id: 'exp-frames', type: 'experience', title: 'Lead Photographer, FRAMES MBCET', summary: 'Documentary, portrait & institutional photography.', section: 'creative', tags: ['Photography', 'Lightroom', 'FRAMES'] },
+    { id: 'skill-ece', type: 'skill', title: 'Electronics, IoT & DSP', summary: 'Arduino, ESP32, STM32 ARM, KiCad PCB, MATLAB, Simulink, GNU Radio.', section: 'skills', tags: ['STM32', 'KiCad', 'MATLAB', 'GNU Radio'] }
+  ];
+
+  fastify.get(
+    '/api/search',
+    {
+      schema: {
+        description: 'Search portfolio projects, experiences, and capabilities',
+        tags: ['Public']
+      }
+    },
+    async (request, reply) => {
+      const parsed = z.object({ q: z.string().trim().min(1).max(120) }).safeParse(request.query);
+      if (!parsed.success) {
+        return reply.status(400).send({ success: false, error: 'Query parameter "q" is required (1-120 chars).' });
+      }
+      const terms = parsed.data.q.toLowerCase().split(/\s+/).filter(Boolean);
+      const results = SEARCH_INDEX
+        .map((item) => {
+          const hay = `${item.title} ${item.summary} ${item.tags.join(' ')} ${item.type}`.toLowerCase();
+          const score = terms.reduce((acc, term) => acc + (hay.includes(term) ? (item.title.toLowerCase().includes(term) ? 3 : 1) : 0), 0);
+          return { ...item, score };
+        })
+        .filter((r) => r.score > 0)
+        .sort((a, b) => b.score - a.score);
+
+      return reply.status(200).send({
+        success: true,
+        query: parsed.data.q,
+        total: results.length,
+        results
+      });
+    }
+  );
 };

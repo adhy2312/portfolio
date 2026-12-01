@@ -68,4 +68,24 @@ export const healthRoutes: FastifyPluginAsync<{
       return reply.status(200).send({ alive: true });
     }
   );
+
+  fastify.get(
+    '/api/health/providers',
+    {
+      schema: {
+        description: 'Edge rate-limit, failover metrics & AI provider circuit breaker health',
+        tags: ['System']
+      }
+    },
+    async (_request, reply) => {
+      const providerHealth = opts.providerGateway ? await opts.providerGateway.getHealthStatus() : {};
+      const metrics = opts.providerGateway ? opts.providerGateway.getMetrics() : null;
+      return reply.status(200).send({
+        status: 'ok',
+        timestamp: new Date().toISOString(),
+        metrics,
+        providers: providerHealth
+      });
+    }
+  );
 };
