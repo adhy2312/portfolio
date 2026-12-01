@@ -456,36 +456,65 @@ export default function BetaChannelExperience() {
       {/* Swiss Editorial Footer */}
       <BetaFooter onSelectSection={openAndScrollTo} />
 
-      {/* Playful Prank Section Below Footer */}
-      <BetaCollapsibleSection
+      {/* Quiet Compact Prank Easter-Egg Strip Below Footer */}
+      <section
         id="forbidden-vault"
-        index="XX"
-        topic="RESTRICTED"
-        titleWhite="Never ever open"
-        titleOrange="this section."
-        summary="Seriously. Do not click expand."
-        variant="ink"
-        zIndex={26}
-        isOpen={!!openSections['forbidden-vault']}
-        onToggle={() => toggleSection('forbidden-vault')}
+        style={{
+          background: '#070807',
+          borderTop: '1px solid rgba(255, 255, 255, 0.05)',
+          padding: '14px 0',
+          position: 'relative',
+          zIndex: 26
+        }}
       >
-        <div
-          style={{
-            padding: '24px',
-            borderRadius: '16px',
-            border: '1px dashed rgba(230, 81, 0, 0.45)',
-            background: 'rgba(230, 81, 0, 0.06)',
-            textAlign: 'center'
-          }}
-        >
-          <p style={{ margin: '0 0 8px 0', fontSize: '1.05rem', fontWeight: 600, color: 'var(--beta-text)' }}>
-            Humans does whatever they are told not to do
-          </p>
-          <p style={{ margin: 0, fontFamily: 'var(--font-accent)', fontSize: '0.82rem', color: 'var(--beta-neon)' }}>
-            Have a nice day
-          </p>
+        <div className="beta-container">
+          <button
+            type="button"
+            aria-expanded={!!openSections['forbidden-vault']}
+            onClick={() => toggleSection('forbidden-vault')}
+            style={{
+              width: '100%',
+              background: 'transparent',
+              border: 'none',
+              padding: '4px 0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              cursor: 'pointer',
+              color: '#5C615C',
+              fontFamily: 'var(--font-accent)',
+              fontSize: '0.72rem',
+              letterSpacing: '0.08em'
+            }}
+          >
+            <span>Never ever open this section</span>
+            <span style={{ fontSize: '0.66rem', opacity: 0.75 }}>
+              {openSections['forbidden-vault'] ? '[−]' : '[+]'}
+            </span>
+          </button>
+
+          {openSections['forbidden-vault'] && (
+            <div
+              style={{
+                marginTop: '10px',
+                padding: '12px 16px',
+                borderRadius: '10px',
+                border: '1px dashed rgba(255, 255, 255, 0.1)',
+                background: 'rgba(255, 255, 255, 0.02)',
+                textAlign: 'center'
+              }}
+            >
+              <p style={{ margin: '0 0 4px 0', fontSize: '0.82rem', color: '#8A8F8A' }}>
+                Humans does whatever they are told not to do
+              </p>
+              <p style={{ margin: 0, fontFamily: 'var(--font-accent)', fontSize: '0.72rem', color: '#6E736E' }}>
+                Have a nice day
+              </p>
+            </div>
+          )}
         </div>
-      </BetaCollapsibleSection>
+      </section>
 
       {/* Floating Mini-Adhy & Spotify Docks (Swiss-themed via body.mode-beta) */}
       {loadWidgets && (
