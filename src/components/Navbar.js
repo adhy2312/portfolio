@@ -291,23 +291,25 @@ const Navbar = () => {
 
           {/* Desktop Nav Links */}
           <ul className="desktop-nav-links" onMouseLeave={handlePillLeave} style={{ position: 'relative' }}>
-            <div 
-              ref={pillRef}
-              className="nav-pill-bg"
-              style={{
-                opacity: 0,
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                pointerEvents: 'none',
-                background: 'rgba(255, 255, 255, 0.1)',
-                backdropFilter: 'blur(12px)',
-                WebkitBackdropFilter: 'blur(12px)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-                zIndex: 0
-              }}
-            />
+            <li aria-hidden="true" style={{ listStyle: 'none', position: 'static', margin: 0, padding: 0 }}>
+              <div 
+                ref={pillRef}
+                className="nav-pill-bg"
+                style={{
+                  opacity: 0,
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  pointerEvents: 'none',
+                  background: 'rgba(255, 255, 255, 0.1)',
+                  backdropFilter: 'blur(12px)',
+                  WebkitBackdropFilter: 'blur(12px)',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+                  zIndex: 0
+                }}
+              />
+            </li>
             {links.map((link, i) => (
               <li 
                 key={link.target} 

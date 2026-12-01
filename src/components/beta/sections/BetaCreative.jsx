@@ -22,13 +22,17 @@ const FILM_SIMULATIONS = [
   { id: 'velvia', label: 'Velvia', filter: 'contrast(1.14) saturate(1.28)' }
 ];
 
+let sharedCreativeAudioCtx = null;
 const playShutterClick = (enabled) => {
   if (!enabled) return;
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    if (ctx.state === 'suspended') ctx.resume();
+    if (!sharedCreativeAudioCtx || sharedCreativeAudioCtx.state === 'closed') {
+      sharedCreativeAudioCtx = new AudioCtx();
+    }
+    const ctx = sharedCreativeAudioCtx;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';

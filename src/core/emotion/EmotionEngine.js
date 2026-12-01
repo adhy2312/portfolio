@@ -847,13 +847,41 @@ Maintain technical excellence, ruthless precision, dark wit, and razor-sharp int
   }
 
   getSnapshot() {
+    const valence = Math.round(this.state.valence * 100) / 100;
+    const arousal = Math.round(this.state.arousal * 100) / 100;
+    const control = Math.round(this.state.control * 100) / 100;
+
+    const valenceDesc = valence >= 0.4 ? 'Warm / Positive' : valence <= -0.2 ? 'Guarded / Tense' : 'Grounded / Neutral';
+    const arousalDesc = arousal >= 0.65 ? 'High Kinetic Focus' : arousal >= 0.35 ? 'Alert / Engaged' : 'Calm / Steady';
+    const dominanceDesc = control >= 0.65 ? 'Sovereign Agency' : control >= 0.35 ? 'Balanced Control' : 'Receptive';
+
+    const dominant = Object.entries(this.state.emotions || {})
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([key, val]) => ({
+        key,
+        label: key.charAt(0).toUpperCase() + key.slice(1),
+        percentage: Math.round((Number(val) || 0) * 100)
+      }));
+
+    const compositeLabel = this.state.activeEmotion ||
+      (dominant.slice(0, 2).map(d => d.label).join(' · ') || 'Epistemic Cortex');
+
     return {
       agent: this.agentId,
+      valence,
+      arousal,
+      dominance: control,
+      compositeLabel,
+      dominant,
       pad: {
-        valence: Math.round(this.state.valence * 100) / 100,
-        arousal: Math.round(this.state.arousal * 100) / 100,
-        control: Math.round(this.state.control * 100) / 100,
-        orientation: this.state.socialOrientation
+        valence,
+        arousal,
+        control,
+        orientation: this.state.socialOrientation,
+        valenceDesc,
+        arousalDesc,
+        dominanceDesc
       },
       emotions: { ...this.state.emotions },
       activeCluster: this.state.activeCluster,

@@ -27,7 +27,7 @@ class ErrorBoundary extends React.Component {
   }
 
   handleKeyDown = (e) => {
-    if (e.key === 'Escape') {
+    if (this.state.hasError && e.key === 'Escape') {
       this.handleReboot();
     }
   };

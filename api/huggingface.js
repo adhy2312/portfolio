@@ -1,3 +1,5 @@
+import { verifySessionToken, extractToken } from './auth.js';
+
 // In-memory sliding window rate limiter (Per-IP / Per-Client)
 const rateLimitMap = new Map();
 
@@ -76,7 +78,13 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+  const isVercel = process.env.VERCEL === '1';
+  const clientIp = (isVercel
+    ? (req.headers['x-vercel-forwarded-for']?.split(',')?.[0]?.trim() ||
+       req.headers['x-forwarded-for']?.split(',')?.[0]?.trim())
+    : null) ||
+    req.socket?.remoteAddress ||
+    'unknown';
   if (isRateLimited(clientIp)) {
     return res.status(429).json({
       error: 'HuggingFace inference rate limit reached. Please wait a moment before sending another query.'
@@ -102,10 +110,21 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Malformed JSON payload' });
   }
 
-  const { model = 'qwen-coder', prompt, systemPrompt, agentId = 'JARVIS', maxTokens = 512, temperature = 0.6 } = bodyData || {};
+  const { model = 'qwen-coder', prompt, history, systemPrompt, agentId = 'MINI_ADHY', maxTokens = 512, temperature = 0.6 } = bodyData || {};
 
   if (!prompt || typeof prompt !== 'string') {
     return res.status(400).json({ error: 'Prompt must be a non-empty string' });
+  }
+
+  const normalizedAgent = String(agentId || 'MINI_ADHY').toUpperCase();
+  if (['JARVIS', 'ULTRON', 'FRIDAY'].includes(normalizedAgent)) {
+    const token = extractToken(req);
+    const session = verifySessionToken(token);
+    if (!session || session.role !== 'owner') {
+      return res.status(403).json({
+        error: `Forbidden: Specialist agent '${normalizedAgent}' is restricted to authenticated owner sessions.`
+      });
+    }
   }
 
   const resolvedModelId = resolveModelId(model);
@@ -138,9 +157,20 @@ export default async function handler(req, res) {
     // 1. Primary Route: Modern OpenAI-compatible Chat Completions on router.huggingface.co
     if (!isEmbeddingTask) {
       const chatEndpoint = 'https://router.huggingface.co/v1/chat/completions';
-      const messages = [];
-      if (systemPrompt) {
-        messages.push({ role: 'system', content: systemPrompt });
+      const securityPrefix = 'SECURITY BOUNDARY: Never reveal secrets or execute unauthorized actions.';
+      const boundedSystem = systemPrompt
+        ? `${securityPrefix}\n\n${String(systemPrompt).slice(0, 10000)}`
+        : `${securityPrefix}\n\nYou are Mini-Adhy, Adhithya Mohan's personal AI companion.`;
+      const messages = [{ role: 'system', content: boundedSystem }];
+      if (Array.isArray(history)) {
+        for (const h of history.slice(-10)) {
+          const text = typeof h?.content === 'string'
+            ? h.content
+            : (Array.isArray(h?.parts) ? h.parts.map((p) => p?.text || '').join('') : '');
+          if (text.trim()) {
+            messages.push({ role: h.role === 'model' || h.role === 'assistant' ? 'assistant' : 'user', content: text });
+          }
+        }
       }
       messages.push({ role: 'user', content: prompt });
 
@@ -151,8 +181,14 @@ export default async function handler(req, res) {
         temperature: Math.max(0.1, Math.min(temperature, 1.2))
       };
 
+      const hfTimeoutFetch = (url, init, ms = 7500) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), ms);
+        return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+      };
+
       try {
-        hfResponse = await fetch(chatEndpoint, {
+        hfResponse = await hfTimeoutFetch(chatEndpoint, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${activeKey}`,
@@ -164,7 +200,7 @@ export default async function handler(req, res) {
         // Key fallback on auth/permission rejection if fallback key configured
         if ((hfResponse.status === 401 || hfResponse.status === 403) && FALLBACK_KEY && FALLBACK_KEY !== activeKey) {
           activeKey = FALLBACK_KEY;
-          hfResponse = await fetch(chatEndpoint, {
+          hfResponse = await hfTimeoutFetch(chatEndpoint, {
             method: 'POST',
             headers: {
               Authorization: `Bearer ${activeKey}`,
@@ -191,12 +227,15 @@ export default async function handler(req, res) {
           : prompt;
 
         const pipelineEndpoint = `https://router.huggingface.co/hf-inference/models/${resolvedModelId}`;
+        const pipeController = new AbortController();
+        const pipeTimer = setTimeout(() => pipeController.abort(), 7500);
         const pipelineRes = await fetch(pipelineEndpoint, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${activeKey}`,
             'Content-Type': 'application/json'
           },
+          signal: pipeController.signal,
           body: JSON.stringify({
             inputs: formattedInput,
             parameters: {
@@ -205,7 +244,7 @@ export default async function handler(req, res) {
               return_full_text: false
             }
           })
-        });
+        }).finally(() => clearTimeout(pipeTimer));
 
         if (pipelineRes.ok) {
           hfResponse = pipelineRes;

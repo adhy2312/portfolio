@@ -59,6 +59,32 @@ const Footer = () => {
   // GSAP Footer Animations
   useEffect(() => {
     if (!footerRef.current) return;
+    const popupEl = popupRef.current;
+
+    const handlePopupEnter = () => {
+      if (!popupEl) return;
+      gsap.to(popupEl, {
+        y: -15, rotateX: 10, rotateY: -5,
+        boxShadow: '0 30px 60px rgba(0,0,0,0.5)',
+        duration: 0.4,
+        ease: 'power2.out',
+      });
+    };
+    const handlePopupLeave = () => {
+      if (!popupEl) return;
+      gsap.to(popupEl, {
+        y: 0, rotateX: 0, rotateY: 0,
+        boxShadow: '0 15px 35px rgba(0,0,0,0.3)',
+        duration: 0.6,
+        ease: 'elastic.out(1, 0.5)',
+      });
+    };
+
+    const isMobile = window.matchMedia('(max-width: 768px)').matches;
+    if (popupEl && !isMobile) {
+      popupEl.addEventListener('mouseenter', handlePopupEnter);
+      popupEl.addEventListener('mouseleave', handlePopupLeave);
+    }
 
     const ctx = gsap.context(() => {
       // Footer fade-in
@@ -72,37 +98,16 @@ const Footer = () => {
       );
 
       // 3D Pop-up Card — cinematic spring entrance
-      if (popupRef.current) {
-        gsap.fromTo(popupRef.current,
+      if (popupEl) {
+        gsap.fromTo(popupEl,
           { y: 100, opacity: 0, rotateX: 45, scale: 0.8 },
           {
             y: 0, opacity: 1, rotateX: 0, scale: 1,
             duration: 1.2,
             ease: 'back.out(1.4)',
-            scrollTrigger: { trigger: popupRef.current, start: 'top 85%', once: true }
+            scrollTrigger: { trigger: popupEl, start: 'top 85%', once: true }
           }
         );
-
-        // Hover 3D tilt
-        const isMobile = window.matchMedia('(max-width: 768px)').matches;
-        if (!isMobile) {
-          popupRef.current.addEventListener('mouseenter', () => {
-            gsap.to(popupRef.current, {
-              y: -15, rotateX: 10, rotateY: -5,
-              boxShadow: '0 30px 60px rgba(0,0,0,0.5)',
-              duration: 0.4,
-              ease: 'power2.out',
-            });
-          });
-          popupRef.current.addEventListener('mouseleave', () => {
-            gsap.to(popupRef.current, {
-              y: 0, rotateX: 0, rotateY: 0,
-              boxShadow: '0 15px 35px rgba(0,0,0,0.3)',
-              duration: 0.6,
-              ease: 'elastic.out(1, 0.5)',
-            });
-          });
-        }
       }
 
       // Main row slide up
@@ -247,7 +252,7 @@ const Footer = () => {
           <div className="bottom-flex">
             <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
               <p className="retro-copy" style={{ opacity: 0.6, fontSize: '0.65rem', margin: 0 }}>
-                <span className="retro-text-muted">HINT:</span> TRY CLICKING THE LOGO 5 TIMES ✨
+                <span className="retro-text-muted">HINT:</span> TRY CLICKING THE LOGO 3 TIMES ✨
               </p>
             </div>
             <div className="retro-made">

@@ -381,28 +381,32 @@ export class GroqAdapter extends BaseAdapter {
 
       if (reader) {
         let buffer = '';
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
 
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
 
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              const jsonStr = line.slice(6).trim();
-              if (!jsonStr || jsonStr === '[DONE]') continue;
-              try {
-                const parsed = JSON.parse(jsonStr);
-                const delta = parsed.choices?.[0]?.delta?.content || '';
-                if (delta) {
-                  fullText += delta;
-                  onChunk({ delta, done: false, providerId: this.id });
-                }
-              } catch { /* skip malformed SSE lines */ }
+            for (const line of lines) {
+              if (line.startsWith('data: ')) {
+                const jsonStr = line.slice(6).trim();
+                if (!jsonStr || jsonStr === '[DONE]') continue;
+                try {
+                  const parsed = JSON.parse(jsonStr);
+                  const delta = parsed.choices?.[0]?.delta?.content || '';
+                  if (delta) {
+                    fullText += delta;
+                    onChunk({ delta, done: false, providerId: this.id });
+                  }
+                } catch { /* skip malformed SSE lines */ }
+              }
             }
           }
+        } finally {
+          reader.releaseLock();
         }
       }
 
@@ -546,28 +550,32 @@ export class HuggingFaceAdapter extends BaseAdapter {
 
       if (reader) {
         let buffer = '';
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
 
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
 
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              const jsonStr = line.slice(6).trim();
-              if (!jsonStr || jsonStr === '[DONE]') continue;
-              try {
-                const parsed = JSON.parse(jsonStr);
-                const delta = parsed.choices?.[0]?.delta?.content || '';
-                if (delta) {
-                  fullText += delta;
-                  onChunk({ delta, done: false, providerId: this.id });
-                }
-              } catch { /* skip malformed SSE lines */ }
+            for (const line of lines) {
+              if (line.startsWith('data: ')) {
+                const jsonStr = line.slice(6).trim();
+                if (!jsonStr || jsonStr === '[DONE]') continue;
+                try {
+                  const parsed = JSON.parse(jsonStr);
+                  const delta = parsed.choices?.[0]?.delta?.content || '';
+                  if (delta) {
+                    fullText += delta;
+                    onChunk({ delta, done: false, providerId: this.id });
+                  }
+                } catch { /* skip malformed SSE lines */ }
+              }
             }
           }
+        } finally {
+          reader.releaseLock();
         }
       }
 
@@ -716,28 +724,32 @@ export class OpenRouterAdapter extends BaseAdapter {
 
       if (reader) {
         let buffer = '';
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
 
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
 
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              const jsonStr = line.slice(6).trim();
-              if (!jsonStr || jsonStr === '[DONE]') continue;
-              try {
-                const parsed = JSON.parse(jsonStr);
-                const delta = parsed.choices?.[0]?.delta?.content || '';
-                if (delta) {
-                  fullText += delta;
-                  onChunk({ delta, done: false, providerId: this.id });
-                }
-              } catch { /* skip malformed SSE lines */ }
+            for (const line of lines) {
+              if (line.startsWith('data: ')) {
+                const jsonStr = line.slice(6).trim();
+                if (!jsonStr || jsonStr === '[DONE]') continue;
+                try {
+                  const parsed = JSON.parse(jsonStr);
+                  const delta = parsed.choices?.[0]?.delta?.content || '';
+                  if (delta) {
+                    fullText += delta;
+                    onChunk({ delta, done: false, providerId: this.id });
+                  }
+                } catch { /* skip malformed SSE lines */ }
+              }
             }
           }
+        } finally {
+          reader.releaseLock();
         }
       }
 
@@ -862,26 +874,30 @@ export class OllamaAdapter extends BaseAdapter {
 
       if (reader) {
         let buffer = '';
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
 
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
 
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed) continue;
-            try {
-              const parsed = JSON.parse(trimmed);
-              const delta = parsed.message?.content || '';
-              if (delta) {
-                fullText += delta;
-                onChunk({ delta, done: Boolean(parsed.done), providerId: this.id });
-              }
-            } catch { /* skip malformed line */ }
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (!trimmed) continue;
+              try {
+                const parsed = JSON.parse(trimmed);
+                const delta = parsed.message?.content || '';
+                if (delta) {
+                  fullText += delta;
+                  onChunk({ delta, done: Boolean(parsed.done), providerId: this.id });
+                }
+              } catch { /* skip malformed line */ }
+            }
           }
+        } finally {
+          reader.releaseLock();
         }
       }
 

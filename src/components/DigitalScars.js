@@ -125,35 +125,41 @@ const ScarCard = ({ scar, index }) => {
   // GSAP scroll entrance
   useEffect(() => {
     if (!cardRef.current) return;
-    gsap.fromTo(cardRef.current,
-      { y: 50, opacity: 0 },
-      {
-        y: 0, opacity: 1,
-        duration: 0.7,
-        delay: index * 0.08,
-        ease: 'power3.out',
-        scrollTrigger: {
-          trigger: cardRef.current,
-          start: 'top 88%',
-          once: true,
+    const ctx = gsap.context(() => {
+      gsap.fromTo(cardRef.current,
+        { y: 50, opacity: 0 },
+        {
+          y: 0, opacity: 1,
+          duration: 0.7,
+          delay: index * 0.08,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: cardRef.current,
+            start: 'top 88%',
+            once: true,
+          }
         }
-      }
-    );
+      );
+    }, cardRef);
+    return () => ctx.revert();
   }, [index]);
 
   // GSAP expand animation
   useEffect(() => {
     if (!detailRef.current) return;
-    if (expanded) {
-      gsap.fromTo(detailRef.current,
-        { height: 0, opacity: 0 },
-        { height: 'auto', opacity: 1, duration: 0.45, ease: 'power3.out' }
-      );
-    } else {
-      gsap.to(detailRef.current,
-        { height: 0, opacity: 0, duration: 0.3, ease: 'power2.in' }
-      );
-    }
+    const ctx = gsap.context(() => {
+      if (expanded) {
+        gsap.fromTo(detailRef.current,
+          { height: 0, opacity: 0 },
+          { height: 'auto', opacity: 1, duration: 0.45, ease: 'power3.out' }
+        );
+      } else {
+        gsap.to(detailRef.current,
+          { height: 0, opacity: 0, duration: 0.3, ease: 'power2.in' }
+        );
+      }
+    }, cardRef);
+    return () => ctx.revert();
   }, [expanded]);
 
   return (

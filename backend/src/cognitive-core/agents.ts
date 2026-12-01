@@ -259,18 +259,18 @@ export class AgentWorkerRegistry {
       };
     }
 
-    // ULTRON Autonomous Sovereign Invariant: ULTRON has unrestricted strategic authority
-    if (worker.role === 'SOVEREIGN_STRATEGIC' && worker.agentId === 'ULTRON') {
-      return { permitted: true, requiresApproval: false };
-    }
-
-    // Owner domain isolation: unauthenticated public callers cannot execute owner-only tools
-    if (worker.domain === 'OWNER_ONLY' && !isOwnerAuthenticated) {
+    // Owner / Sovereign domain isolation: unauthenticated public callers cannot execute owner-only or sovereign tools
+    if ((worker.domain === 'OWNER_ONLY' || worker.domain === 'SOVEREIGN') && !isOwnerAuthenticated) {
       return {
         permitted: false,
         requiresApproval: false,
         reason: `Agent '${worker.agentId}' is restricted to authenticated owner sessions; caller is unauthenticated public visitor.`
       };
+    }
+
+    // ULTRON Autonomous Sovereign Invariant: ULTRON has unrestricted strategic authority for authenticated owner
+    if (worker.role === 'SOVEREIGN_STRATEGIC' && worker.agentId === 'ULTRON') {
+      return { permitted: true, requiresApproval: false };
     }
 
     // Human Approval Check for High-Impact or Critical Actuation
@@ -1163,11 +1163,14 @@ export class AgentToolExecutor {
 
     // 7. Execute adapter with timeout guard
     let adapterResult: ToolExecutionAdapterResult<any>;
+    let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
     try {
       const timeoutMs = adapter.timeoutMs || 5000;
       adapterResult = await Promise.race([
         adapter.execute(inputValidation.parsed ?? ctx.input, ctx),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`Tool execution timed out after ${timeoutMs}ms`)), timeoutMs))
+        new Promise<never>((_, reject) => {
+          timeoutTimer = setTimeout(() => reject(new Error(`Tool execution timed out after ${timeoutMs}ms`)), timeoutMs);
+        })
       ]);
     } catch (err: any) {
       return {
@@ -1177,6 +1180,8 @@ export class AgentToolExecutor {
         reason: 'EXECUTION_FAILED',
         error: err.message || 'Tool adapter threw an error during execution.'
       };
+    } finally {
+      if (timeoutTimer) clearTimeout(timeoutTimer);
     }
 
     // 8. Validate output with adapter

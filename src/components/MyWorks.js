@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './MyWorks.css';
-import { FiGithub, FiArrowRight, FiGlobe, FiZap, FiStar, FiPenTool, FiCamera, FiHome } from 'react-icons/fi';
+import { FiGithub, FiArrowRight, FiGlobe, FiZap, FiStar, FiPenTool, FiCamera } from 'react-icons/fi';
 import { useSanityQuery } from '../hooks/useSanityQuery';
 import { useStory } from '../contexts/StoryContext';
 import { useSiteMode } from '../contexts/SiteModeContext';
@@ -94,7 +94,6 @@ const projects = [
 const filters = [
   { label: 'All', value: 'all' },
   { label: 'Full-Stack', value: 'fullstack' },
-  { label: 'Frontend', value: 'frontend' },
   { label: 'Design', value: 'design' },
   { label: 'Electronics', value: 'electronics' },
   { label: 'Photography', value: 'photography' },

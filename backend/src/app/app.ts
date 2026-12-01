@@ -28,7 +28,7 @@ export async function buildApp(appConfig: AppConfig): Promise<FastifyInstance> {
     genReqId: () => generateRequestId(),
     bodyLimit: 1048576, // 1MB payload limit
     connectionTimeout: 10000,
-    requestTimeout: 15000
+    requestTimeout: 35000
   });
 
   // 0. OpenTelemetry Distributed Tracing

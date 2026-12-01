@@ -1,6 +1,7 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import hfHandler from '../../api/huggingface.js';
+import { createSessionToken } from '../../api/auth.js';
 
 describe('Hugging Face Router & Serverless Fallback Remediation', () => {
   const originalEnv = { ...process.env };
@@ -118,9 +119,10 @@ describe('Hugging Face Router & Serverless Fallback Remediation', () => {
     }) as any;
 
     try {
+      const ownerToken = createSessionToken('owner');
       const req: any = {
         method: 'POST',
-        headers: {},
+        headers: { authorization: `Bearer ${ownerToken}` },
         body: {
           prompt: 'Hello AI assistant',
           systemPrompt: 'You are JARVIS',

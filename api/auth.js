@@ -90,7 +90,7 @@ if (!SIGNING_SECRET) {
   }
 }
 
-function createSessionToken(role = 'owner') {
+export function createSessionToken(role = 'owner') {
   if (!SIGNING_SECRET) {
     throw new Error('Security configuration missing: session signing unavailable.');
   }
@@ -157,7 +157,7 @@ function isTrustedOrigin(headerValue) {
     if (hostname === 'adhy.tech' || hostname.endsWith('.adhy.tech')) return true;
     if (hostname === 'localhost' || hostname === '127.0.0.1') return true;
     if (process.env.VERCEL_URL && hostname === process.env.VERCEL_URL.toLowerCase()) return true;
-    if (hostname.startsWith('portfolio-') && hostname.endsWith('.vercel.app')) return true;
+    if (process.env.VERCEL_BRANCH_URL && hostname === process.env.VERCEL_BRANCH_URL.toLowerCase()) return true;
     return false;
   } catch {
     return false;
@@ -170,9 +170,13 @@ export default async function handler(req, res) {
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
 
-  const clientIp = req.headers['x-forwarded-for']?.split(',')?.[0]?.trim() || 
-                   req.socket?.remoteAddress || 
-                   'unknown';
+  const isVercel = process.env.VERCEL === '1';
+  const clientIp = (isVercel
+    ? (req.headers['x-vercel-forwarded-for']?.split(',')?.[0]?.trim() ||
+       req.headers['x-forwarded-for']?.split(',')?.[0]?.trim())
+    : null) ||
+    req.socket?.remoteAddress ||
+    'unknown';
 
   const action = req.query.action || req.body?.action || (req.method === 'POST' ? 'login' : 'verify');
 
@@ -278,7 +282,8 @@ export default async function handler(req, res) {
       res.setHeader('Allow', 'POST');
       return res.status(405).json({ error: 'Method Not Allowed' });
     }
-    res.setHeader('Set-Cookie', 'adhy_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict');
+    const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+    res.setHeader('Set-Cookie', `adhy_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict${isProd ? '; Secure' : ''}`);
     return res.status(200).json({
       success: true,
       authenticated: false,

@@ -40,11 +40,23 @@ export default async function handler(req, res) {
     });
   }
 
-  // 2. Weekly Report Dispatch (Protected: Requires Authenticated Owner)
+  // 2. Weekly Report Dispatch (Protected: Requires Authenticated Owner or Vercel CRON_SECRET)
   if (action === 'weekly_report') {
     const token = extractToken(req);
     const session = verifySessionToken(token);
-    if (!session || session.role !== 'owner') {
+    const cronSecret = process.env.CRON_SECRET;
+    const authHeader = req.headers?.authorization || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    let isValidCron = false;
+    if (cronSecret && bearer && bearer.length === cronSecret.length) {
+      try {
+        const crypto = await import('crypto');
+        isValidCron = crypto.timingSafeEqual(Buffer.from(bearer), Buffer.from(cronSecret));
+      } catch {
+        isValidCron = false;
+      }
+    }
+    if ((!session || session.role !== 'owner') && !isValidCron) {
       return res.status(401).json({
         success: false,
         error: 'Unauthorized: Privileged owner session token required to generate or dispatch intelligence reports.'
@@ -145,6 +157,8 @@ export default async function handler(req, res) {
     `;
 
     if (RESEND_API_KEY) {
+      const resendController = new AbortController();
+      const resendTimer = setTimeout(() => resendController.abort(), 7000);
       try {
         const emailRes = await fetch('https://api.resend.com/emails', {
           method: 'POST',
@@ -152,6 +166,7 @@ export default async function handler(req, res) {
             'Authorization': `Bearer ${RESEND_API_KEY}`,
             'Content-Type': 'application/json'
           },
+          signal: resendController.signal,
           body: JSON.stringify({
             from: 'Mini-Adhy <ai@adhy.tech>',
             to: [OWNER_EMAIL],
@@ -165,6 +180,8 @@ export default async function handler(req, res) {
         }
       } catch (e) {
         console.warn('[WeeklyReport] Resend delivery attempt skipped:', e.message);
+      } finally {
+        clearTimeout(resendTimer);
       }
     }
 

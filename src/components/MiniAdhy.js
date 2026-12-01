@@ -346,8 +346,6 @@ const buildActivePrompt = (base, owner, contextData, summonedAgents = [], ragSni
   return base + ext;
 };
 
-const API_URL = '/api/gemini';
-
 /* ─── Sentence Completion & Truncation Safeguard ─── */
 const repairSentenceCutoff = (text = '') => {
   if (!text || typeof text !== 'string') return text;
@@ -479,8 +477,6 @@ const sendToMiniAdhy = async (
     text: repairSentenceCutoff(result.text || '')
   };
 };
-
-const sendToGemini = sendToMiniAdhy;
 
 
 /* ────────────────────────────────────────────────
@@ -944,7 +940,7 @@ const MiniAdhy = () => {
       },
       { rate: voiceRate, lang: voiceLang }
     );
-  }, [speakingMsgIndex, isSpeaking]);
+  }, [speakingMsgIndex, isSpeaking, voiceRate, voiceLang]);
 
   const handleCopyMessage = useCallback((text, index) => {
     if (navigator.clipboard) {
@@ -1538,17 +1534,19 @@ const MiniAdhy = () => {
     }
   };
 
+  const sendMessageRef = useRef(null);
+  sendMessageRef.current = sendMessage;
+
   // Listen for Project-Aware "Ask Mini-Adhy" events from MyWorks
   useEffect(() => {
     const onAskProject = (e) => {
       const prompt = e.detail?.prompt;
       if (!prompt) return;
       setOpen(true);
-      setTimeout(() => sendMessage(prompt), 120);
+      setTimeout(() => sendMessageRef.current?.(prompt), 120);
     };
     window.addEventListener('miniadhy:ask', onAskProject);
     return () => window.removeEventListener('miniadhy:ask', onAskProject);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

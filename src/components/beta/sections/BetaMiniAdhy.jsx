@@ -4,6 +4,7 @@ import { BetaSectionHeading } from '../ui/BetaSectionHeading';
 import { identityCompiler } from '../../../core/identity/IdentityCompiler';
 import { miniAdhyIntelligence } from '../../../core/ai/MiniAdhyIntelligenceService';
 import { portfolioRagIndex } from '../../../core/ai/PortfolioRagAndCache';
+import { inspectPromptSecurity, sanitizeUserInput } from '../../../core/MiniAdhyAgentTools';
 
 export function BetaMiniAdhy() {
   const [queryInput, setQueryInput] = useState('');
@@ -18,9 +19,21 @@ export function BetaMiniAdhy() {
 
   const handleSend = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
-    const prompt = queryInput.trim();
-    if (!prompt || isLoading) return;
+    const rawPrompt = queryInput.trim();
+    if (!rawPrompt || isLoading) return;
 
+    const securityCheck = inspectPromptSecurity(rawPrompt);
+    if (!securityCheck.safe) {
+      setMessages((prev) => [
+        ...prev,
+        { role: 'user', text: rawPrompt },
+        { role: 'assistant', text: securityCheck.message || 'Security guard intercepted unsafe prompt pattern.' }
+      ]);
+      setQueryInput('');
+      return;
+    }
+
+    const prompt = sanitizeUserInput(rawPrompt);
     setMessages((prev) => [...prev, { role: 'user', text: prompt }]);
     setQueryInput('');
     setIsLoading(true);
@@ -45,7 +58,9 @@ export function BetaMiniAdhy() {
       });
 
       const replyText = result?.text || 'Mini-Adhy is temporarily offline. Reach Adhithya directly at adhithyamohan2312@gmail.com.';
-      historyRef.current = [...nextHistory, { role: 'model', parts: [{ text: replyText }] }].slice(-16);
+      if (result?.success) {
+        historyRef.current = [...nextHistory, { role: 'model', parts: [{ text: replyText }] }].slice(-16);
+      }
       setMessages((prev) => [...prev, { role: 'assistant', text: replyText }]);
     } catch {
       setMessages((prev) => [

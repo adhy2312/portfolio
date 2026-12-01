@@ -1,4 +1,9 @@
 export default async function handler(req, res) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return res.status(405).json({ error: 'Method Not Allowed', isPlaying: false });
+  }
+
   // Prevent all browser & edge CDN caching for live real-time sync
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
   res.setHeader('Pragma', 'no-cache');
@@ -56,10 +61,10 @@ export default async function handler(req, res) {
     if (!tokenRes.ok) {
       const errBody = await tokenRes.text();
       const tokenRevoked = errBody.includes('invalid_grant') || errBody.includes('revoked');
+      console.error('[Spotify] Token refresh failed:', tokenRes.status);
       return res.status(tokenRes.status).json({
         error: 'Spotify token refresh failed',
         tokenRevoked,
-        details: errBody,
         isPlaying: false
       });
     }
@@ -103,6 +108,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({ isPlaying: false });
   } catch (error) {
-    return res.status(500).json({ error: 'Spotify API error: ' + (error?.message || error), isPlaying: false });
+    console.error('[Spotify] API error:', error?.message || error);
+    return res.status(500).json({ error: 'Spotify integration temporarily unavailable.', isPlaying: false });
   }
 }

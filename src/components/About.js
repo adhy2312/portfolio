@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import './About.css';
 import dp from '../assets/dp.jpg';
 import { FiDownload, FiMapPin } from 'react-icons/fi';
@@ -54,10 +54,6 @@ const About = () => {
     profileImage: aboutData?.profileImage ? urlFor(aboutData.profileImage).url() : dp,
     experienceYears: aboutData?.experienceYears || "2+"
   };
-
-  if (!displayData.profileImage && !dp) {
-    displayData.profileImage = "https://via.placeholder.com/400";
-  }
 
   // GSAP Scroll Animations
   useEffect(() => {

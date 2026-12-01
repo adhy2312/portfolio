@@ -92,7 +92,9 @@ export default async function handler(req, res) {
     const match = cookieHeader.match(/(?:^|;\s*)adhy_session=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : null;
   })();
-  const sessionInfo = sessionCookieToken ? verifySessionToken(sessionCookieToken) : null;
+  const authHeader = req.headers?.authorization || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  const sessionInfo = verifySessionToken(sessionCookieToken || bearerToken);
   const isOwner = Boolean(sessionInfo && sessionInfo.role === 'owner');
 
   const requestedAgent = typeof bodyObj.agent === 'string' ? bodyObj.agent.toUpperCase() : 'MINI_ADHY';

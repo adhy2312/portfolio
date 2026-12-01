@@ -60,8 +60,7 @@ export function BetaHero({ onOpenSection }) {
     t('hero.bio', 'Building responsive web apps and IoT solutions with modern tech stacks.');
 
   useLayoutEffect(() => {
-    if (!heroRef.current || hasAnimatedRef.current) return;
-    hasAnimatedRef.current = true;
+    if (!heroRef.current) return;
 
     const prefersReduced =
       typeof window !== 'undefined' &&
@@ -415,7 +414,7 @@ export function BetaHero({ onOpenSection }) {
                 aspectRatio: '1 / 1',
                 top: '50%',
                 left: '50%',
-                transform: 'translate(-50%, -50%)',
+                translate: '-50% -50%',
                 borderRadius: '50%',
                 border: '1px dashed rgba(230, 81, 0, 0.28)',
                 pointerEvents: 'none',

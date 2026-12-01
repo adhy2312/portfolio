@@ -16,24 +16,29 @@ export async function checkRateLimit(ip) {
   let redisStatus = redisUrl && redisToken ? 'connected' : 'unconfigured';
 
   if (redisUrl && redisToken) {
+    const redisController = new AbortController();
+    const redisTimer = setTimeout(() => redisController.abort(), 2500);
     try {
       const key = `rate_limit:gemini:${ip}`;
-      // Execute atomic pipeline INCR and EXPIRE
-      const response = await fetch(`${redisUrl}/pipeline`, {
+      // Execute atomic INCR; only set EXPIRE on first hit so retries don't extend the lockout window
+      const response = await fetch(`${redisUrl}/incr/${encodeURIComponent(key)}`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${redisToken}`,
-          'Content-Type': 'application/json'
+          Authorization: `Bearer ${redisToken}`
         },
-        body: JSON.stringify([
-          ['INCR', key],
-          ['EXPIRE', key, windowSeconds]
-        ])
+        signal: redisController.signal
       });
 
       if (response.ok) {
-        const results = await response.json();
-        const currentCount = results[0]?.result || 1;
+        const data = await response.json();
+        const currentCount = data?.result || 1;
+        if (currentCount === 1) {
+          fetch(`${redisUrl}/expire/${encodeURIComponent(key)}/${windowSeconds}`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${redisToken}` },
+            signal: redisController.signal
+          }).catch(() => {});
+        }
         return {
           limited: currentCount > maxRequests,
           count: currentCount,
@@ -59,6 +64,8 @@ export async function checkRateLimit(ip) {
           error: 'GLOBAL_RATE_LIMITER_OUTAGE_FAIL_CLOSED'
         };
       }
+    } finally {
+      clearTimeout(redisTimer);
     }
   }
 
@@ -342,9 +349,16 @@ export default async function handler(req, res) {
 
           let embedPayload;
           if (isBatch) {
-            const texts = bodyObj.texts || (Array.isArray(bodyObj.requests) ? bodyObj.requests : []).map((r) => r.content?.parts?.[0]?.text || '');
+            const rawTexts = Array.isArray(bodyObj.texts)
+              ? bodyObj.texts
+              : Array.isArray(bodyObj.requests)
+                ? bodyObj.requests.map((r) => r.content?.parts?.[0]?.text || '')
+                : null;
+            if (!rawTexts) {
+              return res.status(400).json({ error: 'Bad Request: texts or requests must be an array.' });
+            }
             embedPayload = {
-              requests: texts.map((t) => ({
+              requests: rawTexts.map((t) => ({
                 model: `models/${modelName}`,
                 content: { parts: [{ text: String(t) }] }
               }))

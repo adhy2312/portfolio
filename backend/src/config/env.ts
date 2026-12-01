@@ -33,7 +33,7 @@ export const EnvSchema = z.object({
   APPROVAL_SIGNING_SECRET: z.string().min(32, 'APPROVAL_SIGNING_SECRET must be at least 32 characters').optional(),
   VISITOR_SESSION_SIGNING_SECRET: z.string().min(32, 'VISITOR_SESSION_SIGNING_SECRET must be at least 32 characters').optional(),
   VISITOR_SESSION_SIGNING_SECRET_PREVIOUS: z.string().min(32).optional(),
-  ALLOW_TEST_AUTH: z.boolean().default(false),
+  ALLOW_TEST_AUTH: z.coerce.boolean().default(false),
   ALLOW_OWNER_DATA_ON_CLOUD: z.coerce.boolean().default(false),
 
   // Rate Limiting & Distributed Redis Cache

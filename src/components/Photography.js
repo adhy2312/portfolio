@@ -50,13 +50,17 @@ const FALLBACK_PHOTOS = [
 ];
 
 /* ── Mechanical Shutter Sound Generator via Web Audio API (0 externals, ~0 weight) ── */
+let sharedShutterAudioCtx = null;
 const playMechanicalShutter = (soundEnabled) => {
   if (!soundEnabled) return;
   try {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
-    const ctx = new AudioContext();
-    if (ctx.state === 'suspended') ctx.resume();
+    if (!sharedShutterAudioCtx || sharedShutterAudioCtx.state === 'closed') {
+      sharedShutterAudioCtx = new AudioContext();
+    }
+    const ctx = sharedShutterAudioCtx;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
 
     // 1. Shutter blade snap (fast pitch drop)
     const osc = ctx.createOscillator();
@@ -590,7 +594,7 @@ const Photography = () => {
                   </div>
 
                   <div className="empty-actions">
-                    <a href="#projects" className="empty-action-primary">
+                    <a href="#works" className="empty-action-primary">
                       <span>Explore Live Implementations</span>
                       <FiArrowUpRight />
                     </a>

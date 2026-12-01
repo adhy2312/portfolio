@@ -20,7 +20,7 @@ export const GROQ_MODELS = {
   FLAGSHIP: 'llama-3.3-70b-versatile',
   FAST: 'llama-3.1-8b-instant',
   HIGH_SPEED: 'llama-3.1-8b-instant',
-  MOE: 'mixtral-8x7b-32768'
+  MOE: 'llama-3.3-70b-versatile'
 };
 
 const AGENT_SYSTEM_PROMPTS = {
@@ -140,14 +140,18 @@ export async function queryGroqLpu(agentId = 'JARVIS', userPrompt = '', context 
 
   const startTime = performance.now();
 
-  // 1. Primary: Serverless Proxy /api/groq (with Content-Type safeguard)
+  // 1. Primary: Serverless Proxy /api/groq (with Content-Type safeguard & timeout)
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), options.timeoutMs || 12000) : null;
   try {
     const res = await fetch('/api/groq', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: controller ? controller.signal : undefined,
       body: JSON.stringify({
         agent: agentId,
         model,
+        systemInstruction: systemPrompt,
         messages,
         temperature: options.temperature ?? 0.7,
         max_tokens: options.max_tokens ?? 850
@@ -176,6 +180,8 @@ export async function queryGroqLpu(agentId = 'JARVIS', userPrompt = '', context 
     }
   } catch (proxyErr) {
     // Failover silently to direct API
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
 
   // 2. Direct Fallback: Handled safely by Serverless Endpoint /api/groq or local resilience

@@ -55,21 +55,27 @@ export async function queryHuggingFace(agentId, prompt, options = {}) {
   const model = options.model || (agentId === 'JARVIS' ? 'qwen-coder' : agentId === 'FRIDAY' || agentId === 'ULTRON' ? 'llama-3.1' : 'gemma-3');
   const systemPrompt = options.systemPrompt || `You are ${agentId}, a high-clearance autonomous cyber-agent embedded within Adhithya Mohan's portfolio ecosystem. Respond with high precision, technical rigor, and concise intelligence.`;
 
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), options.timeoutMs || 12000) : null;
+
   try {
     const res = await fetch('/api/huggingface', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
       },
+      signal: controller ? controller.signal : undefined,
       body: JSON.stringify({
         agentId,
         model,
         prompt,
+        history: Array.isArray(options.history) ? options.history.slice(-10) : [],
         systemPrompt,
         maxTokens: options.maxTokens || 600,
         temperature: options.temperature || 0.6
       })
     });
+    if (timeoutId) clearTimeout(timeoutId);
 
     if (res && res.ok) {
       const contentType = res.headers.get('content-type') || '';

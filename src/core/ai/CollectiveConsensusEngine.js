@@ -120,16 +120,19 @@ class CollectiveConsensusEngine {
     const [groqPromise, geminiPromise, hfPromise] = [
       queryGroqLpu(agentId, cleanedPrompt, options.context || {}).catch(err => ({
         success: false,
+        fallbackMode: true,
         error: err.message,
         response: `[Groq LPU Reflex]: Local fallback engaged. Tactical focus maintained.`
       })),
       queryGeminiAgent(agentId, cleanedPrompt, options.context || {}).catch(err => ({
         success: false,
+        fallbackMode: true,
         error: err.message,
         response: `[Gemini Core]: Local knowledge retrieval engaged.`
       })),
       queryHuggingFace(agentId, cleanedPrompt, { model: 'qwen-coder' }).catch(err => ({
         success: false,
+        fallbackMode: true,
         error: err.message,
         text: `[Hugging Face Open-Weights]: Structural heuristic baseline active.`
       }))
@@ -155,11 +158,15 @@ class CollectiveConsensusEngine {
       modelContributors.push({ model: 'Hugging Face', durationMs: hfResult.durationMs || 580 });
     }
 
-    // Evaluate substantive consensus without fabrication
-    if (groqText && geminiText) {
+    // Evaluate substantive consensus without fabrication (only use non-fallback responses)
+    const liveGroqText = !groqResult.fallbackMode ? groqText : '';
+    const liveGeminiText = !geminiResult.fallbackMode ? geminiText : '';
+    const liveHfText = !hfResult.fallbackMode ? hfText : '';
+
+    if (liveGroqText && liveGeminiText) {
       // Determine real overlap of substantive vocabulary
-      const wordsA = new Set(groqText.toLowerCase().match(/\b[a-z]{4,}\b/g) || []);
-      const wordsB = new Set(geminiText.toLowerCase().match(/\b[a-z]{4,}\b/g) || []);
+      const wordsA = new Set(liveGroqText.toLowerCase().match(/\b[a-z]{4,}\b/g) || []);
+      const wordsB = new Set(liveGeminiText.toLowerCase().match(/\b[a-z]{4,}\b/g) || []);
       const intersection = [...wordsA].filter(w => wordsB.has(w));
       const unionSize = new Set([...wordsA, ...wordsB]).size || 1;
       const overlapRatio = Math.round((intersection.length / unionSize) * 100);
@@ -167,16 +174,16 @@ class CollectiveConsensusEngine {
       // Prefer Gemini for deep grounded explanation, Groq for crisp summary
       const divergenceDetected = overlapRatio < 15;
       if (divergenceDetected) {
-        collectiveSynthesis = `${geminiText}\n\n[Consensus Note: Multi-model perspectives gathered from Google Gemini and Groq LPU with complementary approaches.]`;
+        collectiveSynthesis = `${liveGeminiText}\n\n[Consensus Note: Multi-model perspectives gathered from Google Gemini and Groq LPU with complementary approaches.]`;
       } else {
-        collectiveSynthesis = `${geminiText}\n\n[Consensus Note: Grounded across Google Gemini and Groq LPU.]`;
+        collectiveSynthesis = `${liveGeminiText}\n\n[Consensus Note: Grounded across Google Gemini and Groq LPU.]`;
       }
-    } else if (geminiText) {
-      collectiveSynthesis = geminiText;
-    } else if (groqText) {
-      collectiveSynthesis = groqText;
+    } else if (liveGeminiText) {
+      collectiveSynthesis = liveGeminiText;
+    } else if (liveGroqText) {
+      collectiveSynthesis = liveGroqText;
     } else {
-      collectiveSynthesis = hfText || 'Neural consensus baseline: operational across active nodes.';
+      collectiveSynthesis = liveHfText || 'Neural consensus baseline: operational across active nodes.';
     }
 
     const totalDuration = Date.now() - startTime;
@@ -219,10 +226,10 @@ class CollectiveConsensusEngine {
         huggingface: hfText.slice(0, 300)
       },
       metrics: {
-        consensusScore: '99.4%',
+        consensusScore: modelContributors.length >= 2 ? 'Multi-Model Verified' : modelContributors.length === 1 ? 'Single-Model Grounded' : 'Offline Fallback',
         totalDurationMs: totalDuration,
         tokensProcessed: estTokens,
-        intelligenceGrowthDelta: `+0.05 IQ applied to ${agentId}`
+        intelligenceGrowthDelta: `${modelContributors.length}/3 live contributors (${agentId})`
       }
     };
   }

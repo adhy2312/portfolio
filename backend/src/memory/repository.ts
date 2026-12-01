@@ -184,7 +184,21 @@ export class SupabaseMemoryRepository implements IMemoryRepository {
       builder = builder.eq('owner_id', options.ownerId);
     }
     if (query) {
-      builder = builder.ilike('content', `%${query}%`);
+      const terms = query
+        .toLowerCase()
+        .replace(/[^\w\s]/g, ' ')
+        .split(/\s+/)
+        .filter((t) => t.length >= 3)
+        .slice(0, 6);
+      if (terms.length > 0) {
+        const orFilter = terms
+          .map((t) => `content.ilike.%${t.replace(/[%_]/g, '\\$&')}%`)
+          .join(',');
+        builder = builder.or(orFilter);
+      } else {
+        const escaped = query.trim().replace(/[%_]/g, '\\$&');
+        if (escaped) builder = builder.ilike('content', `%${escaped}%`);
+      }
     }
     if (options?.category) {
       builder = builder.eq('category', options.category);

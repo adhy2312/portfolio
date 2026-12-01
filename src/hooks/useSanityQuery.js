@@ -6,7 +6,6 @@ import { client } from '../sanity';
 const queryCache = new Map();
 
 const DEFAULT_STALE_TIME = 5 * 60 * 1000; // 5 minutes
-const DEFAULT_CACHE_TIME = 15 * 60 * 1000; // 15 minutes
 
 /**
  * Deduplicated, cached Sanity fetch utility
@@ -83,7 +82,7 @@ export function useSanityQuery(query, params = {}, options = {}) {
     setError(null);
 
     try {
-      const result = await cachedSanityFetch(query, params, options);
+      const result = await cachedSanityFetch(query, params, { staleTime, force: options.force });
       if (isMountedRef.current) {
         setData(result);
         setIsLoading(false);
@@ -96,7 +95,7 @@ export function useSanityQuery(query, params = {}, options = {}) {
       }
       return null;
     }
-  }, [query, cacheKey]);
+  }, [query, cacheKey, staleTime, options.force]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -105,13 +104,13 @@ export function useSanityQuery(query, params = {}, options = {}) {
 
     if (cached?.data !== undefined) {
       setData(cached.data);
+      setIsLoading(false);
       if (now - cached.timestamp >= staleTime) {
         // Stale data exists: serve it immediately, revalidate in background
         executeFetch(true);
-      } else {
-        setIsLoading(false);
       }
     } else {
+      setData(initialFallback);
       executeFetch(false);
     }
 

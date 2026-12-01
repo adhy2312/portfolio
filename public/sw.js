@@ -18,11 +18,11 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// Activate: Clean up ALL old caches immediately to bust stale chunks
+// Activate: Clean up old caches immediately to bust stale chunks while preserving active CACHE_NAME
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
-      return Promise.all(keys.map((key) => caches.delete(key)));
+      return Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)));
     })
   );
   self.clients.claim();

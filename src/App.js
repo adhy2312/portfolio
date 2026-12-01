@@ -168,7 +168,8 @@ function AppContent() {
   const [pageData, setPageData] = useState(null);
 
   useEffect(() => {
-    // Fetch Page Builder content
+    if (mode === 'beta' || pageData) return;
+    // Fetch Page Builder content only when non-beta mode needs it
     const fetchPage = async () => {
       try {
         const query = `*[_type == "page" && slug.current == "home"][0]{
@@ -187,7 +188,7 @@ function AppContent() {
       }
     };
     fetchPage();
-  }, []);
+  }, [mode, pageData]);
   const [activeEgg, setActiveEgg] = useState(null);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
   const [loadWidgets, setLoadWidgets] = useState(false);
@@ -501,11 +502,13 @@ function AppContent() {
       )}
 
 
-      {/* Easter egg games — outside Suspense */}
-      {activeGame === 'gameshub' && <GamesHub onClose={() => setActiveGame(null)} />}
-      {activeGame === 'tictactoe' && !isMobile && <TicTacToe onClose={() => setActiveGame(null)} />}
-      {activeGame === 'zip' && isMobile && <ZipGame onClose={() => setActiveGame(null)} />}
-      {activeGame === 'snake' && <SnakeGame onClose={() => setActiveGame(null)} />}
+      {/* Easter egg games — wrapped in Suspense */}
+      <Suspense fallback={null}>
+        {activeGame === 'gameshub' && <GamesHub onClose={() => setActiveGame(null)} />}
+        {activeGame === 'tictactoe' && !isMobile && <TicTacToe onClose={() => setActiveGame(null)} />}
+        {activeGame === 'zip' && isMobile && <ZipGame onClose={() => setActiveGame(null)} />}
+        {activeGame === 'snake' && <SnakeGame onClose={() => setActiveGame(null)} />}
+      </Suspense>
 
     </>
   );
@@ -520,7 +523,7 @@ function App() {
     return (
       p === '/agentp' ||
       p === '/agentp/' ||
-      p.startsWith('/agentp') ||
+      p.startsWith('/agentp/') ||
       h === '#agentp' ||
       h === '#/agentp' ||
       s.includes('agentp')
@@ -554,6 +557,7 @@ function App() {
       } catch {
         window.location.hash = '#agentp';
       }
+      setIsNotFound(false);
       setIsAgentP(true);
     };
 
@@ -563,6 +567,7 @@ function App() {
       } catch {
         window.location.hash = '';
       }
+      setIsNotFound(false);
       setIsAgentP(false);
     };
 
@@ -583,6 +588,7 @@ function App() {
             } catch {
               window.location.hash = '';
             }
+            setIsNotFound(false);
             setIsAgentP(false);
           }} />
         </div>

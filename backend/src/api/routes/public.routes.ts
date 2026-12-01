@@ -401,8 +401,18 @@ export const publicRoutes: FastifyPluginAsync<{
       const { message, sessionId } = request.query as { message: string; sessionId?: string };
       const activeSessionId = sessionId || `pub_sse_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
 
-      // SSE headers
+      // SSE headers (include CORS headers explicitly because reply.hijack() bypasses Fastify's onSend hooks)
       reply.hijack();
+      const reqOrigin = request.headers.origin;
+      if (reqOrigin) {
+        const allowed = opts.config?.allowedOriginsList || [];
+        const originAllowed = allowed.some((a) => a === '*' || a === reqOrigin);
+        if (originAllowed) {
+          reply.raw.setHeader('Access-Control-Allow-Origin', reqOrigin);
+          reply.raw.setHeader('Access-Control-Allow-Credentials', 'true');
+          reply.raw.setHeader('Vary', 'Origin');
+        }
+      }
       reply.raw.setHeader('Content-Type', 'text/event-stream');
       reply.raw.setHeader('Cache-Control', 'no-cache, no-transform');
       reply.raw.setHeader('Connection', 'keep-alive');

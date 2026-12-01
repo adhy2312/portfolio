@@ -104,7 +104,7 @@ export function BetaSocialProof({ embedded = false }) {
           }
         );
       }
-    });
+    }, achGridRef);
 
     return () => ctx.revert();
   }, [brands.length]);
@@ -180,7 +180,7 @@ export function BetaSocialProof({ embedded = false }) {
         onClick={toggleBrandsPause}
         role="button"
         tabIndex={0}
-        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && toggleBrandsPause()}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleBrandsPause(); } }}
         title="Click to pause or resume organizations scroll"
         style={{
           background: 'var(--beta-ink)',
@@ -316,7 +316,7 @@ export function BetaSocialProof({ embedded = false }) {
               onClick={toggleTestimonialsPause}
               role="button"
               tabIndex={0}
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && toggleTestimonialsPause()}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTestimonialsPause(); } }}
               style={{
                 width: '100%',
                 height: '100%',

@@ -8,7 +8,6 @@ import {
   FiRefreshCw,
   FiCheckCircle,
   FiAlertTriangle,
-  FiCheck,
   FiX,
   FiLogOut,
   FiTerminal,
@@ -231,19 +230,19 @@ const AgentPortal = ({ onExit }) => {
       content: "Hermes synchronizes omni-channel notifications, cross-tab events, Hardware Nexus SDR telemetry, and inter-agent message routing with sub-2ms latency."
     },
     {
-      id: 'k4',
+      id: 'k5',
       title: 'Friday Cyber Defense & Defcon-1 Sentinel',
       category: 'Cybersecurity',
       content: "Friday enforces active perimeter defenses, intercepting DOM injections, XSS attacks, prototype pollution, and DDoS bursts using real-time synchronized mesh defense."
     },
     {
-      id: 'k5',
+      id: 'k6',
       title: 'ECE Hardware & Signal Processing Mastery',
       category: 'Hardware & Systems',
       content: "Adhithya builds real-world hardware systems utilizing MATLAB Simulink, GNU Radio, KiCad PCB routing, ESP32 microcontrollers, and low-latency DSP pipelines."
     },
     {
-      id: 'k6',
+      id: 'k7',
       title: 'Mini-Adhy Conscious Avatar Persona',
       category: 'Consciousness',
       content: "Mini-Adhy is the supreme conscious AI embodiment of Adhithya Mohan, equipped with controlled agentic tool invocation, contextual memory, and intelligent visitor greeting."
@@ -425,13 +424,21 @@ const AgentPortal = ({ onExit }) => {
 
   const handleReject = async (id) => {
     try {
-      await fetch('/api/auth?action=execute_privileged', {
+      const res = await fetch('/api/auth?action=execute_privileged', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ command: 'REJECT_ACTION', payload: { id } })
       });
-    } catch {}
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        alert(data?.error || 'Authorization failed. Owner clearance required.');
+        return;
+      }
+    } catch {
+      alert('Authorization service unreachable. Action rejection blocked.');
+      return;
+    }
     agentOrchestrator.rejectAction(id);
     refreshTelemetry();
   };
@@ -459,13 +466,21 @@ const AgentPortal = ({ onExit }) => {
 
   const handleRejectMemory = async (id) => {
     try {
-      await fetch('/api/auth?action=execute_privileged', {
+      const res = await fetch('/api/auth?action=execute_privileged', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ command: 'REJECT_MEMORY', payload: { id } })
       });
-    } catch {}
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        alert(data?.error || 'Authorization failed. Owner clearance required.');
+        return;
+      }
+    } catch {
+      alert('Authorization service unreachable. Memory rejection blocked.');
+      return;
+    }
     memoryService.rejectMemory(id);
     refreshTelemetry();
   };

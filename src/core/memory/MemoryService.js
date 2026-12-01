@@ -646,6 +646,8 @@ export class MemoryService {
     const activeRecords = Array.from(this.records.values()).filter(r => {
       if (r.category === MEMORY_CATEGORIES.SUPERSEDED_INFO) return false;
       if (r.ttlExpiresAt && new Date(r.ttlExpiresAt).getTime() <= nowMs) return false;
+      if (!options.includePrivate && r.sensitivity === 'private') return false;
+      if (options.onlyApproved && !r.userApproved) return false;
       return true;
     });
 

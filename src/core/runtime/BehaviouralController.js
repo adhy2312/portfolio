@@ -38,7 +38,7 @@ export class BehaviouralController {
     const emotionalAssessment = understanding.emotionalAssessment || {};
 
     // 2. Retrieve Relevant Contextual Memories (Filtered by sensitivity & approval)
-    const retrievedMemories = memoryService.retrieveRelevant(text, { limit: options.memoryLimit || 4 });
+    const retrievedMemories = memoryService.retrieveRelevant(text, { limit: options.memoryLimit || 4, onlyApproved: true });
 
     // 3. Infer Baseline Behavioral Mode & Contextual Task Category
     const resolvedMode = options.mode && BEHAVIORAL_MODES[options.mode]
