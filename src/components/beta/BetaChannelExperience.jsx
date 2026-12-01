@@ -356,7 +356,7 @@ export default function BetaChannelExperience() {
       </main>
 
       {/* Swiss Editorial Footer */}
-      <BetaFooter />
+      <BetaFooter onSelectSection={openAndScrollTo} />
 
       {/* Floating Mini-Adhy & Spotify Docks (Swiss-themed via body.mode-beta) */}
       {loadWidgets && (

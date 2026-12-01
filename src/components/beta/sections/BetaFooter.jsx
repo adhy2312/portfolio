@@ -1,7 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { FiArrowUp, FiX } from 'react-icons/fi';
+import React, { useState, useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { FiArrowUp, FiX, FiCopy, FiCheck } from 'react-icons/fi';
 import { useSiteMode } from '../../../contexts/SiteModeContext';
 import { CREATOR_PROFILE } from '../data/betaData';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const LEGAL_TABS = [
   { id: 'privacy', label: 'PRIVACY' },
@@ -11,9 +15,18 @@ const LEGAL_TABS = [
   { id: 'disclaimer', label: 'DISCLAIMER' }
 ];
 
-export function BetaFooter() {
+const WORDMARK_LEFT = 'ADHY';
+const WORDMARK_RIGHT = '.TECH';
+
+export function BetaFooter({ onSelectSection }) {
   const { setMode } = useSiteMode();
   const [legalModalTab, setLegalModalTab] = useState(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const footerRef = useRef(null);
+  const backTopRef = useRef(null);
+  const quickTopX = useRef(null);
+  const quickTopY = useRef(null);
 
   useEffect(() => {
     if (!legalModalTab) return;
@@ -24,125 +37,309 @@ export function BetaFooter() {
     return () => window.removeEventListener('keydown', onKey);
   }, [legalModalTab]);
 
+  // GSAP ScrollTrigger & Magnetic Animations
+  useEffect(() => {
+    if (!footerRef.current) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.beta-footer-char',
+        { yPercent: 110, opacity: 0 },
+        {
+          yPercent: 0,
+          opacity: 1,
+          duration: 0.75,
+          stagger: 0.032,
+          ease: 'power4.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: footerRef.current,
+            start: 'top 85%',
+            once: true
+          }
+        }
+      );
+
+      gsap.fromTo(
+        '.beta-footer-col',
+        { y: 22, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.6,
+          stagger: 0.08,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.beta-footer-grid',
+            start: 'top 90%',
+            once: true
+          }
+        }
+      );
+
+      if (backTopRef.current) {
+        quickTopX.current = gsap.quickTo(backTopRef.current, 'x', { duration: 0.35, ease: 'power3.out' });
+        quickTopY.current = gsap.quickTo(backTopRef.current, 'y', { duration: 0.35, ease: 'power3.out' });
+      }
+    }, footerRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  const handleCharEnter = (e) => {
+    gsap.to(e.currentTarget, {
+      y: -10,
+      duration: 0.24,
+      ease: 'power2.out',
+      overwrite: 'auto'
+    });
+  };
+
+  const handleCharLeave = (e) => {
+    gsap.to(e.currentTarget, {
+      y: 0,
+      duration: 0.5,
+      ease: 'elastic.out(1, 0.45)',
+      overwrite: 'auto'
+    });
+  };
+
+  const handleFooterPointerMove = (e) => {
+    if (!footerRef.current) return;
+    const rect = footerRef.current.getBoundingClientRect();
+    footerRef.current.style.setProperty('--fx', `${e.clientX - rect.left}px`);
+    footerRef.current.style.setProperty('--fy', `${e.clientY - rect.top}px`);
+  };
+
+  const handleBackTopMove = (e) => {
+    if (!backTopRef.current || !quickTopX.current || !quickTopY.current) return;
+    const rect = backTopRef.current.getBoundingClientRect();
+    const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.28;
+    const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.28;
+    quickTopX.current(dx);
+    quickTopY.current(dy);
+  };
+
+  const handleBackTopLeave = () => {
+    if (quickTopX.current) quickTopX.current(0);
+    if (quickTopY.current) quickTopY.current(0);
+  };
+
+  const handleCopyEmail = () => {
+    try {
+      navigator.clipboard.writeText(CREATOR_PROFILE.email);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2200);
+    } catch {}
+  };
+
+  const handleSectionLink = (e, id) => {
+    if (onSelectSection) {
+      e.preventDefault();
+      onSelectSection(id);
+    }
+  };
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
     <footer
+      ref={footerRef}
+      onPointerMove={handleFooterPointerMove}
       style={{
-        background: '#090b09',
+        background:
+          'radial-gradient(520px circle at var(--fx, 50%) var(--fy, 20%), rgba(230, 81, 0, 0.11), transparent 70%), #090b09',
         borderTop: '1px solid rgba(255, 255, 255, 0.14)',
-        paddingTop: 'clamp(48px, 8vw, 84px)',
+        paddingTop: 'clamp(52px, 8vw, 92px)',
         paddingBottom: '36px',
         color: '#F1F0E9',
         position: 'relative',
-        zIndex: 25
+        zIndex: 25,
+        overflow: 'hidden'
       }}
     >
       <div className="beta-container">
-        {/* Top Branding & Tagline */}
-        <div style={{ marginBottom: 'var(--space-3xl)' }}>
-          <div
-            style={{
-              fontFamily: 'var(--font-accent)',
-              fontSize: '0.74rem',
-              color: '#C4FF00',
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
-              marginBottom: '16px'
-            }}
-          >
-            INDEPENDENT SYSTEMS ENGINEERING &amp; DIGITAL CRAFT // KERALA • WORLDWIDE
+        {/* Personal Coordinate & Status Strip */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
+            marginBottom: '22px',
+            fontFamily: 'var(--font-accent)',
+            fontSize: '0.72rem'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#C4FF00', letterSpacing: '0.1em' }}>
+            <span className="beta-pulse-dot" />
+            <span>ENGINEER BY TRAINING · PHOTOGRAPHER BY OBSESSION · BUILDER BY HABIT</span>
           </div>
 
-          <h2
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 'clamp(2.4rem, 7vw, 6.5rem)',
-              fontWeight: 800,
-              textTransform: 'uppercase',
-              letterSpacing: '-0.04em',
-              margin: '0 0 16px 0',
-              lineHeight: 0.95,
-              color: '#F1F0E9'
-            }}
-          >
-            ADHY<span style={{ color: '#E65100' }}>.TECH</span>
-          </h2>
-
-          <p
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 'clamp(1.1rem, 1.8vw, 1.6rem)',
-              color: '#B0B4B0',
-              maxWidth: '680px',
-              margin: 0,
-              lineHeight: 1.3
-            }}
-          >
-            Distinctive by design.{' '}
-            <span style={{ color: '#E65100' }}>Exceptional by engineering.</span>
-          </p>
+          <div style={{ color: '#B0B4B0', letterSpacing: '0.06em' }}>
+            ECE @ MBCET · OPEN FOR RESEARCH, INTERNSHIPS &amp; ENGINEERING ROLES
+          </div>
         </div>
 
-        {/* 4 Swiss Columns */}
+        {/* Personal Sign-Off & Interactive GSAP Wordmark */}
         <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            flexWrap: 'wrap',
+            gap: '28px',
+            marginBottom: 'var(--space-2xl)'
+          }}
+        >
+          <div>
+            <h2
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 'clamp(2.6rem, 7.5vw, 6.8rem)',
+                fontWeight: 800,
+                textTransform: 'uppercase',
+                letterSpacing: '-0.04em',
+                margin: '0 0 14px 0',
+                lineHeight: 0.92,
+                color: '#F1F0E9',
+                overflow: 'hidden',
+                cursor: 'default'
+              }}
+            >
+              <span style={{ display: 'inline-block', overflow: 'hidden', verticalAlign: 'bottom' }}>
+                {WORDMARK_LEFT.split('').map((ch, idx) => (
+                  <span
+                    key={`wl-${idx}`}
+                    className="beta-footer-char"
+                    onMouseEnter={handleCharEnter}
+                    onMouseLeave={handleCharLeave}
+                    style={{ display: 'inline-block', willChange: 'transform' }}
+                  >
+                    {ch}
+                  </span>
+                ))}
+              </span>
+              <span style={{ display: 'inline-block', overflow: 'hidden', verticalAlign: 'bottom', color: '#E65100' }}>
+                {WORDMARK_RIGHT.split('').map((ch, idx) => (
+                  <span
+                    key={`wr-${idx}`}
+                    className="beta-footer-char"
+                    onMouseEnter={handleCharEnter}
+                    onMouseLeave={handleCharLeave}
+                    style={{ display: 'inline-block', willChange: 'transform', color: '#E65100' }}
+                  >
+                    {ch}
+                  </span>
+                ))}
+              </span>
+            </h2>
+
+            <p
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 'clamp(1.05rem, 1.7vw, 1.45rem)',
+                color: '#B0B4B0',
+                maxWidth: '640px',
+                margin: 0,
+                lineHeight: 1.35
+              }}
+            >
+              “Still a beginner in everything —{' '}
+              <span style={{ color: '#E65100' }}>building systems that outlive templates.”</span>
+            </p>
+          </div>
+
+          {/* Direct Personal Email Pill */}
+          <button
+            type="button"
+            onClick={handleCopyEmail}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '10px',
+              background: '#171a17',
+              border: '1px solid rgba(255, 255, 255, 0.16)',
+              borderRadius: '2px',
+              padding: '12px 18px',
+              color: '#F1F0E9',
+              cursor: 'pointer',
+              fontFamily: 'var(--font-accent)',
+              fontSize: '0.78rem',
+              letterSpacing: '0.04em'
+            }}
+          >
+            <span>{CREATOR_PROFILE.email}</span>
+            {copiedEmail ? <FiCheck size={14} color="#C4FF00" /> : <FiCopy size={14} color="#E65100" />}
+          </button>
+        </div>
+
+        {/* 4 Personal Swiss Columns */}
+        <div
+          className="beta-footer-grid"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '36px',
+            gap: '32px',
             borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-            paddingTop: 'var(--space-2xl)',
-            marginBottom: 'var(--space-3xl)'
+            paddingTop: 'var(--space-xl)',
+            marginBottom: 'var(--space-2xl)'
           }}
         >
-          {/* Col 01: Work */}
-          <div>
+          {/* Col 01: Systems Built */}
+          <div className="beta-footer-col">
             <span className="beta-mono-dim" style={{ color: '#E65100' }}>
-              01 / WORK
+              01 / SYSTEMS BUILT
             </span>
             <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <li><a href="#works" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>ISTE MBCET Portal</a></li>
-              <li><a href="#works" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Automated Certificate Gen</a></li>
-              <li><a href="#works" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Odoo - KiCad BOM Sync</a></li>
-              <li><a href="#works" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Smart Lighting (IoT)</a></li>
+              <li><a href="#works" onClick={(e) => handleSectionLink(e, 'works')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>ISTE MBCET Portal</a></li>
+              <li><a href="#works" onClick={(e) => handleSectionLink(e, 'works')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Automated Certificate Gen</a></li>
+              <li><a href="#works" onClick={(e) => handleSectionLink(e, 'works')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Odoo - KiCad BOM Sync</a></li>
+              <li><a href="#works" onClick={(e) => handleSectionLink(e, 'works')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Smart Lighting (ESP32)</a></li>
             </ul>
           </div>
 
-          {/* Col 02: Creative */}
-          <div>
+          {/* Col 02: Through The Lens */}
+          <div className="beta-footer-col">
             <span className="beta-mono-dim" style={{ color: '#E65100' }}>
-              02 / CREATIVE
+              02 / THROUGH THE LENS
             </span>
             <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <li><a href="#creative" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Architecture Street</a></li>
-              <li><a href="#creative" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Documentary Portraits</a></li>
-              <li><a href="#creative" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Typography &amp; Posters</a></li>
+              <li><a href="#creative" onClick={(e) => handleSectionLink(e, 'creative')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Camera Rangefinder</a></li>
+              <li><a href="#creative" onClick={(e) => handleSectionLink(e, 'creative')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Artboard Inspector</a></li>
+              <li><a href="#skills" onClick={(e) => handleSectionLink(e, 'skills')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>ECE &amp; Software Skills</a></li>
               <li><a href={CREATOR_PROFILE.instagram} target="_blank" rel="noopener noreferrer" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>@zoomout_frames [↗]</a></li>
             </ul>
           </div>
 
-          {/* Col 03: Trajectory */}
-          <div>
+          {/* Col 03: Campus & Leadership */}
+          <div className="beta-footer-col">
             <span className="beta-mono-dim" style={{ color: '#E65100' }}>
-              03 / TRAJECTORY
+              03 / LEADERSHIP
             </span>
             <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <li><a href="#experience" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>MBCET Senate</a></li>
-              <li><a href="#experience" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Finance Club MBCET</a></li>
-              <li><a href="#experience" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>ISTE SC Leadership</a></li>
-              <li><a href="#experience" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Socius Global Brains</a></li>
+              <li><a href="#experience" onClick={(e) => handleSectionLink(e, 'experience')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Media Secretary, Senate</a></li>
+              <li><a href="#experience" onClick={(e) => handleSectionLink(e, 'experience')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Co-Founder, Finance Club</a></li>
+              <li><a href="#experience" onClick={(e) => handleSectionLink(e, 'experience')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Chairperson, ISTE SC</a></li>
+              <li><a href="#timeline" onClick={(e) => handleSectionLink(e, 'timeline')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>2024 – 2026 Timeline</a></li>
             </ul>
           </div>
 
-          {/* Col 04: Connect */}
-          <div>
+          {/* Col 04: Direct Channels */}
+          <div className="beta-footer-col">
             <span className="beta-mono-dim" style={{ color: '#E65100' }}>
               04 / CONNECT
             </span>
             <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0 0 0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <li><a href={`mailto:${CREATOR_PROFILE.email}`} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Official Email</a></li>
+              <li><a href="#contact" onClick={(e) => handleSectionLink(e, 'contact')} style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Send a Direct Message</a></li>
               <li><a href={CREATOR_PROFILE.linkedin} target="_blank" rel="noopener noreferrer" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>LinkedIn [↗]</a></li>
               <li><a href={CREATOR_PROFILE.github} target="_blank" rel="noopener noreferrer" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>GitHub [↗]</a></li>
               <li><a href={CREATOR_PROFILE.instagram} target="_blank" rel="noopener noreferrer" style={{ color: '#B0B4B0', textDecoration: 'none', fontSize: '0.9rem' }}>Instagram [↗]</a></li>
@@ -166,7 +363,7 @@ export function BetaFooter() {
           }}
         >
           <div>
-            © 2026 ADHITHYA MOHAN S • DESIGN AND CODE, ONE PERSON
+            © 2026 ADHITHYA MOHAN S • CRAFTED IN KERALA
           </div>
 
           {/* Legal & Policy Links */}
@@ -212,18 +409,22 @@ export function BetaFooter() {
             </button>
 
             <button
+              ref={backTopRef}
               type="button"
               onClick={scrollToTop}
+              onMouseMove={handleBackTopMove}
+              onMouseLeave={handleBackTopLeave}
               style={{
                 background: 'transparent',
                 border: '1px solid rgba(255, 255, 255, 0.18)',
                 color: '#F1F0E9',
-                padding: '6px 12px',
+                padding: '7px 14px',
                 cursor: 'pointer',
                 borderRadius: '2px',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px'
+                gap: '6px',
+                willChange: 'transform'
               }}
             >
               <span>BACK TO TOP</span>
