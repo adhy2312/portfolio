@@ -456,40 +456,38 @@ export default function BetaChannelExperience() {
       {/* Swiss Editorial Footer */}
       <BetaFooter onSelectSection={openAndScrollTo} />
 
-      {/* Quiet Compact Prank Easter-Egg Strip Below Footer */}
+      {/* Balanced Small Prank Easter-Egg Strip Below Footer */}
       <section
         id="forbidden-vault"
         style={{
-          background: '#070807',
+          background: '#060706',
           borderTop: '1px solid rgba(255, 255, 255, 0.05)',
-          padding: '14px 0',
+          padding: '10px 0',
           position: 'relative',
           zIndex: 26
         }}
       >
-        <div className="beta-container">
+        <div className="beta-container" style={{ textAlign: 'center' }}>
           <button
             type="button"
             aria-expanded={!!openSections['forbidden-vault']}
             onClick={() => toggleSection('forbidden-vault')}
             style={{
-              width: '100%',
               background: 'transparent',
               border: 'none',
-              padding: '4px 0',
-              display: 'flex',
+              padding: '3px 10px',
+              display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '12px',
+              gap: '8px',
               cursor: 'pointer',
-              color: '#5C615C',
+              color: '#565B56',
               fontFamily: 'var(--font-accent)',
-              fontSize: '0.72rem',
+              fontSize: '0.68rem',
               letterSpacing: '0.08em'
             }}
           >
             <span>Never ever open this section</span>
-            <span style={{ fontSize: '0.66rem', opacity: 0.75 }}>
+            <span style={{ opacity: 0.75 }}>
               {openSections['forbidden-vault'] ? '[−]' : '[+]'}
             </span>
           </button>
@@ -497,18 +495,19 @@ export default function BetaChannelExperience() {
           {openSections['forbidden-vault'] && (
             <div
               style={{
-                marginTop: '10px',
-                padding: '12px 16px',
+                margin: '8px auto 2px',
+                maxWidth: '420px',
+                padding: '10px 14px',
                 borderRadius: '10px',
-                border: '1px dashed rgba(255, 255, 255, 0.1)',
-                background: 'rgba(255, 255, 255, 0.02)',
+                border: '1px dashed rgba(255, 255, 255, 0.09)',
+                background: 'rgba(255, 255, 255, 0.018)',
                 textAlign: 'center'
               }}
             >
-              <p style={{ margin: '0 0 4px 0', fontSize: '0.82rem', color: '#8A8F8A' }}>
+              <p style={{ margin: '0 0 3px 0', fontSize: '0.78rem', color: '#828782' }}>
                 Humans does whatever they are told not to do
               </p>
-              <p style={{ margin: 0, fontFamily: 'var(--font-accent)', fontSize: '0.72rem', color: '#6E736E' }}>
+              <p style={{ margin: 0, fontFamily: 'var(--font-accent)', fontSize: '0.68rem', color: '#646964' }}>
                 Have a nice day
               </p>
             </div>
