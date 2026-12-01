@@ -91,9 +91,8 @@
       href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@700;800&family=Playfair+Display:wght@700;800&display=swap"
       rel="stylesheet" />
   </noscript>
-  <link rel="preconnect" href="https://api.github.com" crossorigin />
-  <link rel="preconnect" href="https://cdn.sanity.io" crossorigin />
-  <link rel="preconnect" href="https://ik.imagekit.io" crossorigin />
+  <link rel="preconnect" href="https://uefti8ya.api.sanity.io" crossorigin />
+  <link rel="dns-prefetch" href="https://cdn.sanity.io" />
   <link rel="dns-prefetch" href="https://ik.imagekit.io" />
 
   <!-- Critical inline styles for instant LCP / prevent FOUC -->
@@ -120,8 +119,17 @@
       justify-content: center;
     }
   </style>
-  <!-- Model Viewer for AR -->
-  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <!-- Model Viewer for AR (deferred after load so it never blocks FCP/LCP) -->
+  <script>
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        var s = document.createElement('script');
+        s.type = 'module';
+        s.src = 'https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js';
+        document.head.appendChild(s);
+      }, 2500);
+    });
+  </script>
 
   <!-- Structured Data (JSON-LD) for Google Rich Results, Knowledge Graph & Top "Adhithya" Ranking -->
   <script type="application/ld+json">

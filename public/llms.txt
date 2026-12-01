@@ -1,0 +1,10 @@
+# Adhithya Mohan S — adhy.tech
+
+> Official portfolio of Adhithya Mohan S: Electronics & Communication Engineering (ECE) student at MBCET, Full-Stack Developer, Media Secretary at MBCET Senate, Co-Founder of Finance Club MBCET, and Lead Photographer at FRAMES MBCET.
+
+## Key Sections
+- [Portfolio Home](https://adhy.tech/): Main portfolio experience
+- [Beta Swiss Editorial Channel](https://adhy.tech/?mode=beta): Minimalist Swiss editorial redesign
+- [GitHub](https://github.com/adhy2312): Open-source repositories and engineering projects
+- [LinkedIn](https://www.linkedin.com/in/adhithya-mohan-s): Professional profile and experience
+- [Instagram (@zoomout_frames)](https://www.instagram.com/zoomout_frames): Photography archive

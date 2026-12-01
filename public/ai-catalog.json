@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "name": "adhy.tech — Adhithya Mohan S Portfolio",
+  "description": "Engineering, full-stack software, and photography portfolio of Adhithya Mohan S.",
+  "url": "https://adhy.tech",
+  "resources": [
+    {
+      "name": "Portfolio Home",
+      "url": "https://adhy.tech/",
+      "type": "webpage"
+    },
+    {
+      "name": "Beta Editorial Mode",
+      "url": "https://adhy.tech/?mode=beta",
+      "type": "webpage"
+    },
+    {
+      "name": "LLMs Summary",
+      "url": "https://adhy.tech/llms.txt",
+      "type": "documentation"
+    }
+  ]
+}

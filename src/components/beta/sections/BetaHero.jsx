@@ -66,46 +66,41 @@ export function BetaHero({ onOpenSection }) {
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
-      // 1. Masked character reveal on ADHITHYA / MOHAN
+      // 1. Masked character rise (opacity stays 1 for instant FCP/LCP paint)
       gsap.fromTo(
         '.beta-hero-char',
-        { yPercent: 110, opacity: 0 },
+        { yPercent: 105 },
         {
           yPercent: 0,
-          opacity: 1,
-          duration: 0.72,
-          stagger: 0.022,
+          duration: 0.65,
+          stagger: 0.02,
           ease: 'power4.out',
-          clearProps: 'transform,opacity'
+          clearProps: 'transform'
         }
       );
 
-      // 2. Clean stagger for eyebrow, role, bio, and CTAs
+      // 2. Clean subtle y slide on supporting text (no opacity: 0 delay)
       gsap.fromTo(
         '.beta-hero-anim',
-        { y: 18, opacity: 0 },
+        { y: 12 },
         {
           y: 0,
-          opacity: 1,
-          duration: 0.65,
-          stagger: 0.055,
-          delay: 0.12,
+          duration: 0.5,
+          stagger: 0.04,
           ease: 'power3.out',
-          clearProps: 'transform,opacity'
+          clearProps: 'transform'
         }
       );
 
-      // 3. Subtle portrait settle
+      // 3. Subtle LCP portrait scale settle (opacity: 1 from frame 0 for instant LCP)
       gsap.fromTo(
         '.beta-hero-portrait-img',
-        { scale: 1.06, opacity: 0 },
+        { scale: 1.03 },
         {
           scale: 1,
-          opacity: 1,
-          duration: 0.9,
-          delay: 0.15,
+          duration: 0.7,
           ease: 'power3.out',
-          clearProps: 'transform,opacity'
+          clearProps: 'transform'
         }
       );
 
@@ -356,6 +351,10 @@ export function BetaHero({ onOpenSection }) {
               <img
                 src={betaHeroPortrait}
                 alt={name}
+                width={378}
+                height={473}
+                fetchPriority="high"
+                decoding="sync"
                 className="beta-hero-portrait-img"
                 style={{
                   width: '100%',

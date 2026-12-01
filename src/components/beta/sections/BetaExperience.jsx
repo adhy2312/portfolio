@@ -7,7 +7,7 @@ const DEFAULT_EXPERIENCES = [
   {
     _id: 'exp-senate',
     organization: 'MBCET Senate',
-    logo: 'https://cdn.sanity.io/images/uefti8ya/production/20be38f1a8da9be9eb1aa1bdfc10ccdbd931e568-225x225.jpg',
+    logo: 'https://cdn.sanity.io/images/uefti8ya/production/20be38f1a8da9be9eb1aa1bdfc10ccdbd931e568-225x225.jpg?w=112&h=112&fit=crop&auto=format',
     roles: [
       {
         title: 'Media Secretary',
@@ -21,7 +21,7 @@ const DEFAULT_EXPERIENCES = [
   {
     _id: 'exp_finance',
     organization: 'Finance Club MBCET',
-    logo: 'https://cdn.sanity.io/images/uefti8ya/production/1b6babee7cbdb4f20bd959542c9ae2c49c8469cb-1024x1024.jpg',
+    logo: 'https://cdn.sanity.io/images/uefti8ya/production/1b6babee7cbdb4f20bd959542c9ae2c49c8469cb-1024x1024.jpg?w=112&h=112&fit=crop&auto=format',
     roles: [
       {
         title: 'Co-Founder & Director of External Affairs',
@@ -35,7 +35,7 @@ const DEFAULT_EXPERIENCES = [
   {
     _id: 'exp_iste',
     organization: 'ISTE SC MBCET',
-    logo: 'https://cdn.sanity.io/images/uefti8ya/production/0d78126270f91fb665446727aca1d35e015dcec2-117x120.png',
+    logo: 'https://cdn.sanity.io/images/uefti8ya/production/0d78126270f91fb665446727aca1d35e015dcec2-117x120.png?w=112&h=112&fit=crop&auto=format',
     roles: [
       {
         title: 'Chairperson',
@@ -63,7 +63,7 @@ const DEFAULT_EXPERIENCES = [
   {
     _id: 'exp_frames',
     organization: 'FRAMES MBCET — Photography Club',
-    logo: 'https://cdn.sanity.io/images/uefti8ya/production/9c513dc842dbd4fe07c36de20addd8ba26c32231-224x254.png',
+    logo: 'https://cdn.sanity.io/images/uefti8ya/production/9c513dc842dbd4fe07c36de20addd8ba26c32231-224x254.png?w=112&h=112&fit=crop&auto=format',
     roles: [
       {
         title: 'Lead Photographer',
@@ -84,7 +84,7 @@ const DEFAULT_EXPERIENCES = [
   {
     _id: 'exp_socius',
     organization: 'Socius Innovative Global Brains',
-    logo: 'https://cdn.sanity.io/images/uefti8ya/production/cf1043ea1118e0f164018e3d5a95d460757aae2e-756x796.jpg',
+    logo: 'https://cdn.sanity.io/images/uefti8ya/production/cf1043ea1118e0f164018e3d5a95d460757aae2e-756x796.jpg?w=112&h=112&fit=crop&auto=format',
     roles: [
       {
         title: 'Intern',

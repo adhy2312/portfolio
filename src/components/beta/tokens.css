@@ -28,8 +28,8 @@
   
   /* Text Colors */
   --beta-text: #F1F0E9;
-  --beta-text-dim: #A8ACA8;
-  --beta-text-muted: #6B706B;
+  --beta-text-dim: #B8BCB8;
+  --beta-text-muted: #9EA39E;
 
   /* Typography Stacks (with graceful fallbacks) */
   --font-display: 'Pillar Regular', 'Bodoni Moda', 'Playfair Display', Georgia, serif;

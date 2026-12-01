@@ -564,6 +564,7 @@ body.mode-beta .ma-dock-label {
 body.mode-beta .ma-pulse {
   background: #C4FF00 !important;
   box-shadow: 0 0 8px #C4FF00 !important;
+  animation: betaPulse 2.2s infinite ease-in-out !important;
 }
 
 body.mode-beta .ma-window {

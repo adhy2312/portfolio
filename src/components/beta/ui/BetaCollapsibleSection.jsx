@@ -19,13 +19,15 @@ export function BetaCollapsibleSection({
   const bodyRef = useRef(null);
   const iconRef = useRef(null);
   const idxRef = useRef(null);
+  const [hasOpened, setHasOpened] = React.useState(Boolean(isOpen));
 
   useEffect(() => {
+    if (isOpen && !hasOpened) setHasOpened(true);
     const timer = setTimeout(() => {
       ScrollTrigger.refresh();
     }, 460);
     return () => clearTimeout(timer);
-  }, [isOpen]);
+  }, [isOpen, hasOpened]);
 
   const handleRowEnter = () => {
     if (iconRef.current) {
@@ -128,6 +130,8 @@ export function BetaCollapsibleSection({
           ref={bodyRef}
           className={`beta-collapse-body ${isOpen ? 'beta-collapse-body--open' : ''}`}
           aria-hidden={!isOpen}
+          inert={!isOpen ? '' : undefined}
+          style={{ visibility: isOpen ? 'visible' : 'hidden' }}
         >
           <div className="beta-collapse-inner">
             <div
@@ -140,7 +144,7 @@ export function BetaCollapsibleSection({
                 paddingTop: 'clamp(28px, 4vw, 44px)'
               }}
             >
-              {children}
+              {hasOpened ? children : null}
             </div>
           </div>
         </div>
