@@ -47,14 +47,10 @@ export function convertSvgPrimitivesToPaths(svgEl) {
   return createdPaths;
 }
 
+let hasPlayedBetaSplash = false;
+
 export function BetaSplashLoader({ onDone }) {
-  const [visible, setVisible] = useState(() => {
-    try {
-      return !sessionStorage.getItem('beta_splash_seen');
-    } catch {
-      return false;
-    }
-  });
+  const [visible, setVisible] = useState(() => !hasPlayedBetaSplash);
 
   const overlayRef = useRef(null);
   const svgRef = useRef(null);
@@ -70,51 +66,66 @@ export function BetaSplashLoader({ onDone }) {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (prefersReduced) {
-      try { sessionStorage.setItem('beta_splash_seen', '1'); } catch {}
+      hasPlayedBetaSplash = true;
       setVisible(false);
       if (onDone) onDone();
       return;
     }
 
+    const finishSplash = () => {
+      hasPlayedBetaSplash = true;
+      setVisible(false);
+      if (onDone) onDone();
+    };
+
+    const safetyTimer = setTimeout(finishSplash, 2400);
+
     const ctx = gsap.context(() => {
-      const paths = convertSvgPrimitivesToPaths(svgRef.current);
-      paths.forEach((p) => {
-        const len = p.getTotalLength ? p.getTotalLength() : 200;
-        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
-      });
+      if (svgRef.current) {
+        convertSvgPrimitivesToPaths(svgRef.current);
+        const paths = svgRef.current.querySelectorAll('path');
+        paths.forEach((p) => {
+          const len = p.getTotalLength ? p.getTotalLength() : 200;
+          gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
+        });
 
-      const tl = gsap.timeline({
-        onComplete: () => {
-          try { sessionStorage.setItem('beta_splash_seen', '1'); } catch {}
-          setVisible(false);
-          if (onDone) onDone();
-        }
-      });
+        const tl = gsap.timeline({
+          onComplete: () => {
+            clearTimeout(safetyTimer);
+            finishSplash();
+          }
+        });
 
-      tl.to(paths, {
-        strokeDashoffset: 0,
-        duration: 0.52,
-        stagger: 0.08,
-        ease: 'power3.out'
-      })
-        .fromTo(
-          '.beta-splash-word',
-          { yPercent: 105 },
-          { yPercent: 0, duration: 0.42, stagger: 0.06, ease: 'power3.out' },
-          '-=0.3'
-        )
-        .to(
-          overlayRef.current,
-          {
-            yPercent: -100,
-            duration: 0.5,
-            ease: 'power4.inOut'
-          },
-          '+=0.15'
-        );
+        tl.to(paths, {
+          strokeDashoffset: 0,
+          duration: 0.5,
+          stagger: 0.08,
+          ease: 'power3.out'
+        })
+          .fromTo(
+            '.beta-splash-word',
+            { yPercent: 105 },
+            { yPercent: 0, duration: 0.4, stagger: 0.06, ease: 'power3.out' },
+            '-=0.28'
+          )
+          .to(
+            overlayRef.current,
+            {
+              yPercent: -100,
+              duration: 0.5,
+              ease: 'power4.inOut'
+            },
+            '+=0.15'
+          );
+      } else {
+        finishSplash();
+      }
     }, overlayRef);
 
-    return () => ctx.revert();
+    return () => {
+      clearTimeout(safetyTimer);
+      ctx.revert();
+    };
   }, [visible, onDone]);
 
   if (!visible) return null;
