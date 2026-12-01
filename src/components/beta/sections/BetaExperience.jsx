@@ -38,7 +38,7 @@ const DEFAULT_EXPERIENCES = [
     logo: 'https://cdn.sanity.io/images/uefti8ya/production/0d78126270f91fb665446727aca1d35e015dcec2-117x120.png?w=112&h=112&fit=crop&auto=format',
     roles: [
       {
-        title: 'Chairperson',
+        title: 'Ex-Chairperson',
         startDate: 'Aug 2026',
         endDate: 'Oct 2026',
         description:
@@ -133,8 +133,9 @@ export function BetaExperience({ embedded = false }) {
                 style={{
                   background: 'var(--beta-ink)',
                   border: '1px solid var(--beta-surface-border)',
-                  borderRadius: '2px',
-                  padding: 'clamp(22px, 3vw, 32px)',
+                  borderRadius: '16px',
+                  padding: 'clamp(20px, 3vw, 28px)',
+                  boxShadow: '0 16px 36px -12px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
                   transition: 'border-color var(--beta-duration-normal) var(--beta-ease-out)'
                 }}
               >
@@ -150,7 +151,7 @@ export function BetaExperience({ embedded = false }) {
                         height: '54px',
                         padding: '4px',
                         objectFit: 'contain',
-                        borderRadius: '2px',
+                        borderRadius: '12px',
                         border: '1px solid rgba(255, 255, 255, 0.16)',
                         flexShrink: 0,
                         background: '#171a17',

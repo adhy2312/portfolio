@@ -10,7 +10,7 @@ const DEFAULT_MILESTONES = [
   { year: '2025', title: 'Promoted as Creative Curator', description: 'Elevated to Creative Curator at FRAMES MBCET — curating visual stories for the campus.', memory: '"A photo isn\'t taken. It\'s designed at 1/500th of a second."' },
   { year: '2025', title: 'PR & Media Head at ISTE', description: 'Elevated to PR and Media Head at ISTE SC MBCET. Built the digital voice of the chapter.', memory: '"Being a head means your mistakes have a press release now."' },
   { year: '2026', title: "Media Head & Core Coordinator — NEXORA 26'", description: "Led media for NEXORA 26' — the 24th All Kerala ISTE Annual Student State Convention.", memory: '"600 students. 48 hours. One Wi-Fi router. We survived."' },
-  { year: '2026', title: 'Elected Chairperson, ISTE SC MBCET', description: 'Led 300+ members, drove technical events, and shaped the future of the chapter.', memory: '"From writing press releases to signing them. The architecture scales."' },
+  { year: '2026', title: 'Ex-Chairperson, ISTE SC MBCET', description: 'Led 300+ members, drove technical events, and shaped the future of the chapter.', memory: '"From writing press releases to signing them. The architecture scales."' },
   { year: '2026', title: 'Media Secretary, MBCET Senate', description: 'Nominated and selected to the apex student governance body at MBCET.', memory: '"Official campus voice at institutional scale."' },
   { year: '2026', title: 'Co-Founder, Finance Club MBCET', description: 'Co-founded the Finance Club and serving as Director of External Affairs.', memory: '"Connecting engineering talent with financial literacy & industry."' }
 ];
@@ -37,8 +37,9 @@ export function BetaTimeline({ embedded = false }) {
               style={{
                 background: 'var(--beta-surface)',
                 border: '1px solid var(--beta-surface-border)',
-                borderRadius: '2px',
+                borderRadius: '16px',
                 padding: '24px',
+                boxShadow: '0 14px 32px -12px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',

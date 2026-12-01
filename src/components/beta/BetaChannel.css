@@ -403,8 +403,12 @@
   background-color: var(--beta-ink);
   border-top: 1px solid var(--beta-surface-border-strong);
   border-radius: 20px 20px 0 0;
-  box-shadow: 0 -20px 52px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 -22px 54px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   transition: background-color var(--beta-duration-normal) var(--beta-ease-out);
+}
+
+.beta-theme-light .beta-stack-card {
+  box-shadow: 0 -18px 42px -12px rgba(16, 18, 16, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.78);
 }
 
 .beta-stack-card--surface {

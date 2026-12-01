@@ -109,9 +109,9 @@ export function BetaSocialProof({ embedded = false }) {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
           gap: '16px',
-          marginBottom: 'var(--space-2xl)'
+          marginBottom: '28px'
         }}
       >
         {achievements.map((ach, idx) => (
@@ -121,7 +121,8 @@ export function BetaSocialProof({ embedded = false }) {
               background: 'var(--beta-ink)',
               border: '1px solid var(--beta-surface-border)',
               padding: '22px',
-              borderRadius: '2px'
+              borderRadius: '16px',
+              boxShadow: '0 14px 32px -12px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08)'
             }}
           >
             <span className="beta-mono-label" style={{ color: 'var(--beta-orange)' }}>
@@ -130,7 +131,7 @@ export function BetaSocialProof({ embedded = false }) {
             <h3
               style={{
                 fontFamily: 'var(--font-display)',
-                fontSize: '1.15rem',
+                fontSize: '1.12rem',
                 fontWeight: 700,
                 margin: '8px 0 8px 0',
                 color: 'var(--beta-text)'
@@ -145,7 +146,7 @@ export function BetaSocialProof({ embedded = false }) {
         ))}
       </div>
 
-      {/* Full-Bleed Featured Organizations Marquee (Click to Pause / Resume) */}
+      {/* Bounded Rounded Featured Organizations Marquee (Click to Pause / Resume) */}
       <div
         onClick={toggleBrandsPause}
         role="button"
@@ -153,23 +154,26 @@ export function BetaSocialProof({ embedded = false }) {
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && toggleBrandsPause()}
         title="Click to pause or resume organizations scroll"
         style={{
-          width: '100vw',
-          marginLeft: 'calc(50% - 50vw)',
-          borderTop: '1px solid var(--beta-surface-border)',
-          borderBottom: '1px solid var(--beta-surface-border)',
-          padding: '18px 0',
-          marginBottom: 'var(--space-2xl)',
+          background: 'var(--beta-ink)',
+          border: brandsPaused
+            ? '1px solid var(--beta-orange)'
+            : '1px solid var(--beta-surface-border)',
+          borderRadius: '16px',
+          padding: '16px 20px',
+          marginBottom: '32px',
           overflow: 'hidden',
           cursor: 'pointer',
-          userSelect: 'none'
+          userSelect: 'none',
+          boxShadow: '0 14px 32px -12px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08)'
         }}
       >
         <div
-          className="beta-container"
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            gap: '12px',
+            flexWrap: 'wrap',
             marginBottom: '12px'
           }}
         >
@@ -181,58 +185,62 @@ export function BetaSocialProof({ embedded = false }) {
           </span>
         </div>
 
-        <div
-          ref={brandsTrackRef}
-          style={{
-            display: 'flex',
-            width: 'max-content',
-            gap: '40px',
-            alignItems: 'center',
-            willChange: 'transform'
-          }}
-        >
-          {repeatedBrands.map((b, i) => (
-            <div
-              key={`${b._id || b.name}-${i}`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '12px',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              {b.logo && (
-                <img
-                  src={urlFor(b.logo).width(80).url()}
-                  alt={b.name}
-                  loading="lazy"
-                  style={{ height: '24px', width: 'auto', objectFit: 'contain' }}
-                />
-              )}
-              <span
+        <div style={{ overflow: 'hidden', width: '100%' }}>
+          <div
+            ref={brandsTrackRef}
+            style={{
+              display: 'flex',
+              width: 'max-content',
+              gap: '36px',
+              alignItems: 'center',
+              willChange: 'transform'
+            }}
+          >
+            {repeatedBrands.map((b, i) => (
+              <div
+                key={`${b._id || b.name}-${i}`}
                 style={{
-                  fontFamily: 'var(--font-accent)',
-                  fontSize: '0.84rem',
-                  fontWeight: 700,
-                  letterSpacing: '0.12em',
-                  color: 'var(--beta-text)'
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  whiteSpace: 'nowrap'
                 }}
               >
-                {b.name}
-              </span>
-              <span style={{ color: 'var(--beta-orange)', marginLeft: '16px' }}>✦</span>
-            </div>
-          ))}
+                {b.logo && (
+                  <img
+                    src={urlFor(b.logo).width(80).url()}
+                    alt={b.name}
+                    loading="lazy"
+                    style={{ height: '24px', width: 'auto', objectFit: 'contain' }}
+                  />
+                )}
+                <span
+                  style={{
+                    fontFamily: 'var(--font-accent)',
+                    fontSize: '0.82rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.12em',
+                    color: 'var(--beta-text)'
+                  }}
+                >
+                  {b.name}
+                </span>
+                <span style={{ color: 'var(--beta-orange)', marginLeft: '14px' }}>✦</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Infinite GSAP Testimonials Card Deck (Click card to Pause / Resume) */}
-      <div style={{ marginTop: '8px' }}>
+      <div style={{ marginTop: '4px' }}>
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            gap: '12px',
+            flexWrap: 'wrap',
             marginBottom: '12px'
           }}
         >
@@ -256,8 +264,8 @@ export function BetaSocialProof({ embedded = false }) {
 
         <BetaInfiniteCardDeck
           items={testimonials}
-          cardWidth="min(390px, 84vw)"
-          cardHeight="310px"
+          cardWidth="min(420px, 86vw)"
+          cardHeight="380px"
           autoPlay
           paused={testimonialsPaused}
           renderCard={(item) => (
@@ -273,31 +281,51 @@ export function BetaSocialProof({ embedded = false }) {
                 border: testimonialsPaused
                   ? '1px solid var(--beta-orange)'
                   : '1px solid var(--beta-surface-border-strong)',
-                padding: '24px',
-                borderRadius: '4px',
+                padding: 'clamp(20px, 3vw, 26px)',
+                borderRadius: '18px',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 gap: '14px',
-                boxShadow: '0 18px 44px rgba(0, 0, 0, 0.38)',
+                overflow: 'hidden',
+                boxShadow: '0 22px 48px -12px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
                 boxSizing: 'border-box',
                 cursor: 'pointer'
               }}
             >
-              <div>
-                <div style={{ color: 'var(--beta-orange)', fontSize: '0.88rem', marginBottom: '10px', letterSpacing: '2px' }}>
+              <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+                <div style={{ color: 'var(--beta-orange)', fontSize: '0.86rem', marginBottom: '10px', letterSpacing: '2px', flexShrink: 0 }}>
                   {'★'.repeat(item.stars || 5)}
                 </div>
-                <p style={{ fontSize: '0.88rem', color: 'var(--beta-text-dim)', lineHeight: 1.62, margin: 0 }}>
+                <p
+                  style={{
+                    fontSize: '0.86rem',
+                    color: 'var(--beta-text-dim)',
+                    lineHeight: 1.58,
+                    margin: 0,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 7,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden'
+                  }}
+                >
                   "{item.quote}"
                 </p>
               </div>
 
-              <div style={{ borderTop: '1px solid var(--beta-surface-border)', paddingTop: '12px' }}>
+              <div style={{ borderTop: '1px solid var(--beta-surface-border)', paddingTop: '12px', flexShrink: 0 }}>
                 <div style={{ fontWeight: 700, color: 'var(--beta-text)', fontSize: '0.94rem' }}>
                   {item.name}
                 </div>
-                <div className="beta-mono-dim" style={{ marginTop: '2px' }}>
+                <div
+                  className="beta-mono-dim"
+                  style={{
+                    marginTop: '3px',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis'
+                  }}
+                >
                   {item.designation || item.role}
                 </div>
               </div>
