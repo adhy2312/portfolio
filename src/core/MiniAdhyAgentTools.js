@@ -76,18 +76,15 @@ export const VERIFIED_PORTFOLIO_DATA = {
 
 // Dynamic Sanity Cache store updated in background
 let liveProjectsCache = [];
-let liveSkillsCache = [];
 let liveKnowledgeCache = [];
 
 export const syncSanityCache = async () => {
   try {
-    const [projects, skills, knowledge] = await Promise.all([
+    const [projects, knowledge] = await Promise.all([
       client.fetch(`*[_type == "project" && !(_id in path("drafts.**"))] | order(_createdAt asc) { title, description, category, tags, githubLink, liveLink }`),
-      client.fetch(`*[_type == "skillCategory" && !(_id in path("drafts.**"))] | order(order asc) { title, "skills": skills[]{ name, level } }`),
       client.fetch(`*[_type == "chatbotKnowledge" && isActive != false] { category, title, content }`)
     ]);
     if (projects?.length) liveProjectsCache = projects;
-    if (skills?.length) liveSkillsCache = skills;
     if (knowledge?.length) liveKnowledgeCache = knowledge;
   } catch (err) {
     // Graceful fallback to verified in-memory ground-truth

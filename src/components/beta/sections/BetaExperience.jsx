@@ -162,7 +162,7 @@ export function BetaExperience({ embedded = false }) {
                   )}
                   <div>
                     <span className="beta-mono-label" style={{ color: 'var(--beta-orange)' }}>
-                      {String(idx + 1).padStart(2, '0')} // ORGANIZATION
+                      {String(idx + 1).padStart(2, '0')} {'//'} ORGANIZATION
                     </span>
                     <h3
                       style={{

@@ -51,7 +51,7 @@ export function ProjectModal({ project, onClose }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
           <div>
             <span className="beta-mono-label" style={{ color: 'var(--beta-orange)' }}>
-              PROJECT {project.number} // {project.status}
+              PROJECT {project.number} {'//'} {project.status}
             </span>
             <h2 className="beta-display-h2" style={{ marginTop: '8px' }}>
               {project.title}

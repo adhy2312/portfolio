@@ -19,24 +19,25 @@ export function BetaDepthFrame({
   const enabledRef = useRef(false);
 
   useEffect(() => {
-    if (!frameRef.current || typeof window === 'undefined') return;
+    const frameEl = frameRef.current;
+    if (!frameEl || typeof window === 'undefined') return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const canHover = window.matchMedia('(hover: hover)').matches;
     if (reduced || !canHover) return;
 
     enabledRef.current = true;
-    quickXRef.current = gsap.quickTo(frameRef.current, 'rotationX', {
+    quickXRef.current = gsap.quickTo(frameEl, 'rotationX', {
       duration: 0.4,
       ease: 'power3.out'
     });
-    quickYRef.current = gsap.quickTo(frameRef.current, 'rotationY', {
+    quickYRef.current = gsap.quickTo(frameEl, 'rotationY', {
       duration: 0.4,
       ease: 'power3.out'
     });
 
     return () => {
       enabledRef.current = false;
-      gsap.killTweensOf(frameRef.current);
+      gsap.killTweensOf(frameEl);
     };
   }, []);
 

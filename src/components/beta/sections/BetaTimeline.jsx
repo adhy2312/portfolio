@@ -185,7 +185,7 @@ export function BetaTimeline({ embedded = false }) {
                 >
                   {item.year}
                 </span>
-                <span className="beta-mono-dim">#{String(idx + 1).padStart(2, '0')} // LOGGED</span>
+                <span className="beta-mono-dim">#{String(idx + 1).padStart(2, '0')} {'//'} LOGGED</span>
               </div>
 
               <h3

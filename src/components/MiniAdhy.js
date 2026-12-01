@@ -325,7 +325,7 @@ const buildActivePrompt = (base, owner, contextData, summonedAgents = [], ragSni
 
   // Only inject multilingual directive when non-English is selected or non-ASCII text is typed
   const activeLang = contextData.voiceLang || 'en-IN';
-  const hasNonAscii = /[^\x00-\x7F]/.test(userText || '');
+  const hasNonAscii = Array.from(userText || '').some((ch) => ch.codePointAt(0) > 127);
   if ((activeLang !== 'en-IN' && activeLang !== 'en-US') || hasNonAscii) {
     ext += `\nLanguage: Reply naturally in ${contextData.voiceLangLabel || activeLang} using accurate native script.`;
   }

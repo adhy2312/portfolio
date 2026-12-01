@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import emailjs from 'emailjs-com';
-import { FiMail, FiLinkedin, FiGithub, FiInstagram, FiCopy, FiCheck, FiSend, FiCheckCircle } from 'react-icons/fi';
+import { FiLinkedin, FiGithub, FiInstagram, FiCopy, FiCheck, FiSend, FiCheckCircle } from 'react-icons/fi';
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
 import { CREATOR_PROFILE } from '../data/betaData';
 

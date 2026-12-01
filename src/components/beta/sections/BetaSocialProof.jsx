@@ -155,7 +155,7 @@ export function BetaSocialProof({ embedded = false }) {
             }}
           >
             <span className="beta-mono-label" style={{ color: 'var(--beta-orange)' }}>
-              {String(idx + 1).padStart(2, '0')} // RECOGNITION
+              {String(idx + 1).padStart(2, '0')} {'//'} RECOGNITION
             </span>
             <h3
               style={{
