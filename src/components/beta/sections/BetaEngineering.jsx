@@ -167,13 +167,13 @@ export function BetaEngineering({ embedded = false }) {
 
   const body = (
     <>
-        {/* Swiss Filter Tabs */}
+        {/* Rounded Pill Filter Tabs */}
         <div
           style={{
             display: 'flex',
             gap: '8px',
             flexWrap: 'wrap',
-            marginBottom: 'var(--space-xl)',
+            marginBottom: '28px',
             borderBottom: '1px solid var(--beta-surface-border)',
             paddingBottom: '16px'
           }}
@@ -187,10 +187,10 @@ export function BetaEngineering({ embedded = false }) {
                 onClick={() => setSelectedCategory(f.key)}
                 style={{
                   fontFamily: 'var(--font-accent)',
-                  fontSize: '0.72rem',
+                  fontSize: '0.7rem',
                   letterSpacing: '0.1em',
-                  padding: '8px 16px',
-                  borderRadius: '2px',
+                  padding: '8px 18px',
+                  borderRadius: '9999px',
                   cursor: 'pointer',
                   border: active ? '1px solid var(--beta-orange)' : '1px solid var(--beta-surface-border)',
                   background: active ? 'var(--beta-orange)' : 'transparent',
@@ -207,8 +207,8 @@ export function BetaEngineering({ embedded = false }) {
         {/* Infinite GSAP Card Deck */}
         <BetaInfiniteCardDeck
           items={filtered}
-          cardWidth="min(360px, 82vw)"
-          cardHeight="360px"
+          cardWidth="min(380px, 84vw)"
+          cardHeight="420px"
           renderCard={(project) => (
             <div
               style={{
@@ -216,31 +216,39 @@ export function BetaEngineering({ embedded = false }) {
                 height: '100%',
                 background: 'var(--beta-surface)',
                 border: '1px solid var(--beta-surface-border-strong)',
-                borderRadius: '4px',
-                padding: 'clamp(20px, 3vw, 28px)',
+                borderRadius: '18px',
+                padding: 'clamp(20px, 3vw, 26px)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                boxShadow: '0 18px 44px rgba(0, 0, 0, 0.38)',
+                gap: '14px',
+                overflow: 'hidden',
+                boxShadow: '0 20px 48px rgba(0, 0, 0, 0.34)',
                 boxSizing: 'border-box'
               }}
             >
-              <div>
+              <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
                 <div
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    marginBottom: '16px'
+                    gap: '10px',
+                    marginBottom: '14px',
+                    flexShrink: 0
                   }}
                 >
                   <span
                     className="beta-mono-label"
                     style={{
-                      background: 'rgba(230, 81, 0, 0.1)',
+                      background: 'rgba(230, 81, 0, 0.12)',
                       color: 'var(--beta-orange)',
-                      padding: '3px 8px',
-                      borderRadius: '2px'
+                      padding: '4px 10px',
+                      borderRadius: '9999px',
+                      fontSize: '0.64rem',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis'
                     }}
                   >
                     {project.number} / {project.status}
@@ -251,47 +259,64 @@ export function BetaEngineering({ embedded = false }) {
                     aria-label={`View ${project.title} details`}
                     style={{
                       background: 'transparent',
-                      border: 'none',
+                      border: '1px solid var(--beta-surface-border)',
+                      borderRadius: '9999px',
                       color: 'var(--beta-text-muted)',
                       cursor: 'pointer',
                       display: 'flex',
-                      padding: '4px'
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: '32px',
+                      height: '32px',
+                      flexShrink: 0
                     }}
                   >
-                    <FiArrowUpRight size={18} />
+                    <FiArrowUpRight size={16} />
                   </button>
                 </div>
 
                 <h3
                   style={{
                     fontFamily: 'var(--font-display)',
-                    fontSize: 'clamp(1.3rem, 1.9vw, 1.75rem)',
+                    fontSize: 'clamp(1.22rem, 1.8vw, 1.55rem)',
                     fontWeight: 700,
                     margin: '0 0 8px 0',
                     color: 'var(--beta-text)',
-                    lineHeight: 1.2
+                    lineHeight: 1.2,
+                    flexShrink: 0
                   }}
                 >
                   {project.title}
                 </h3>
 
-                <p style={{ fontSize: '0.92rem', color: 'var(--beta-text-dim)', lineHeight: 1.65, margin: '0 0 20px 0' }}>
+                <p
+                  style={{
+                    fontSize: '0.88rem',
+                    color: 'var(--beta-text-dim)',
+                    lineHeight: 1.58,
+                    margin: 0,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 4,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden'
+                  }}
+                >
                   {project.overview}
                 </p>
               </div>
 
-              <div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '18px' }}>
+              <div style={{ flexShrink: 0 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '14px' }}>
                   {project.technologies.slice(0, 4).map((tech) => (
                     <span
                       key={tech}
                       style={{
                         fontFamily: 'var(--font-accent)',
-                        fontSize: '0.68rem',
-                        padding: '3px 8px',
+                        fontSize: '0.66rem',
+                        padding: '4px 10px',
                         border: '1px solid var(--beta-surface-border)',
                         color: 'var(--beta-text-dim)',
-                        borderRadius: '2px'
+                        borderRadius: '9999px'
                       }}
                     >
                       {tech}
@@ -299,12 +324,12 @@ export function BetaEngineering({ embedded = false }) {
                   ))}
                 </div>
 
-                <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                   <button
                     type="button"
                     onClick={() => setSelectedProject(project)}
                     className="beta-btn beta-btn--outline"
-                    style={{ flex: 1, padding: '8px 14px', fontSize: '0.72rem' }}
+                    style={{ flex: 1, height: '38px', padding: '0 14px', fontSize: '0.7rem', borderRadius: '10px' }}
                   >
                     PROJECT SPECS [→]
                   </button>
@@ -319,12 +344,13 @@ export function BetaEngineering({ embedded = false }) {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        width: '36px',
-                        height: '36px',
+                        width: '38px',
+                        height: '38px',
                         border: '1px solid var(--beta-surface-border)',
                         color: 'var(--beta-text)',
-                        borderRadius: '2px',
-                        textDecoration: 'none'
+                        borderRadius: '10px',
+                        textDecoration: 'none',
+                        flexShrink: 0
                       }}
                     >
                       <FiExternalLink size={15} />
@@ -341,12 +367,13 @@ export function BetaEngineering({ embedded = false }) {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        width: '36px',
-                        height: '36px',
+                        width: '38px',
+                        height: '38px',
                         border: '1px solid var(--beta-surface-border)',
                         color: 'var(--beta-text)',
-                        borderRadius: '2px',
-                        textDecoration: 'none'
+                        borderRadius: '10px',
+                        textDecoration: 'none',
+                        flexShrink: 0
                       }}
                     >
                       <FiGithub size={15} />

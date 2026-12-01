@@ -1,6 +1,7 @@
 import React from 'react';
 import { FiDownload, FiMapPin } from 'react-icons/fi';
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
+import { BetaDepthFrame } from '../ui/BetaDepthFrame';
 import { useSanityQuery } from '../../../hooks/useSanityQuery';
 import { useSiteMode } from '../../../contexts/SiteModeContext';
 import { urlFor } from '../../../sanity';
@@ -39,13 +40,13 @@ export function BetaAbout({ embedded = false }) {
     <div className="beta-split-asymmetric">
           {/* Left: Portrait & Location */}
           <div>
-            <div
+            <BetaDepthFrame
+              radius="20px"
+              maxTilt={7}
               style={{
-                border: '1px solid var(--beta-surface-border-strong)',
-                borderRadius: '2px',
-                overflow: 'hidden',
                 background: 'var(--beta-ink)',
-                marginBottom: '16px'
+                marginBottom: '16px',
+                aspectRatio: '4 / 5'
               }}
             >
               <img
@@ -54,12 +55,35 @@ export function BetaAbout({ embedded = false }) {
                 loading="lazy"
                 style={{
                   width: '100%',
-                  aspectRatio: '4 / 5',
+                  height: '100%',
                   objectFit: 'cover',
-                  display: 'block'
+                  display: 'block',
+                  transform: 'scale(1.02)'
                 }}
               />
-            </div>
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  background: 'linear-gradient(to top, rgba(16, 18, 16, 0.65) 0%, transparent 32%)',
+                  pointerEvents: 'none'
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: '12px',
+                  left: '14px',
+                  fontFamily: 'var(--font-accent)',
+                  fontSize: '0.64rem',
+                  letterSpacing: '0.1em',
+                  color: '#F1F0E9',
+                  transform: 'translateZ(22px)'
+                }}
+              >
+                ADHITHYA MOHAN // 01
+              </div>
+            </BetaDepthFrame>
 
             <div
               style={{

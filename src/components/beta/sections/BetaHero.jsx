@@ -5,6 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useSanityQuery } from '../../../hooks/useSanityQuery';
 import { useSiteMode } from '../../../contexts/SiteModeContext';
 import { PopWord } from '../ui/PopWord';
+import { BetaDepthFrame } from '../ui/BetaDepthFrame';
 import { convertSvgPrimitivesToPaths } from '../ui/BetaSplashLoader';
 import betaHeroPortrait from '../../../assets/beta-hero-cutout.png';
 
@@ -362,17 +363,16 @@ export function BetaHero({ onOpenSection }) {
                 zIndex: 0
               }}
             />
-            <div
+            <BetaDepthFrame
+              radius="22px"
+              maxTilt={7}
               style={{
                 position: 'relative',
                 width: '100%',
                 maxWidth: '380px',
                 aspectRatio: '4 / 5',
                 background:
-                  'radial-gradient(circle at 50% 35%, rgba(230, 81, 0, 0.16) 0%, var(--beta-surface) 68%)',
-                border: '1px solid var(--beta-surface-border-strong)',
-                borderRadius: '2px',
-                overflow: 'hidden'
+                  'radial-gradient(circle at 50% 35%, rgba(230, 81, 0, 0.16) 0%, var(--beta-surface) 68%)'
               }}
             >
               <img
@@ -388,7 +388,8 @@ export function BetaHero({ onOpenSection }) {
                   height: '100%',
                   objectFit: 'cover',
                   objectPosition: 'top center',
-                  display: 'block'
+                  display: 'block',
+                  transform: 'scale(1.02)'
                 }}
               />
               <div
@@ -410,7 +411,8 @@ export function BetaHero({ onOpenSection }) {
                   alignItems: 'center',
                   fontFamily: 'var(--font-accent)',
                   fontSize: '0.68rem',
-                  color: '#F1F0E9'
+                  color: '#F1F0E9',
+                  transform: 'translateZ(24px)'
                 }}
               >
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -419,7 +421,7 @@ export function BetaHero({ onOpenSection }) {
                 </span>
                 <span style={{ color: '#C4FF00' }}>ECE + FULL-STACK</span>
               </div>
-            </div>
+            </BetaDepthFrame>
           </div>
         </div>
       </div>

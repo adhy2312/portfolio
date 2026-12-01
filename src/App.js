@@ -420,7 +420,20 @@ function AppContent() {
     return (
       <>
         <SiteModeSwitcher />
-        <Suspense fallback={<PageLoader onDone={() => {}} />}>
+        <Suspense
+          fallback={
+            <div
+              aria-hidden="true"
+              style={{
+                minHeight: '100vh',
+                background:
+                  typeof window !== 'undefined' && localStorage.getItem('beta-theme') === 'light'
+                    ? '#f5f2eb'
+                    : '#0f0f10'
+              }}
+            />
+          }
+        >
           <BetaChannelExperience />
         </Suspense>
       </>

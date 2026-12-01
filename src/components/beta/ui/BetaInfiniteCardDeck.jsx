@@ -181,7 +181,7 @@ export function BetaInfiniteCardDeck({
       style={{
         position: 'relative',
         width: '100%',
-        height: `calc(${cardHeight} + 96px)`,
+        height: `calc(${cardHeight} + 108px)`,
         overflow: 'hidden',
         userSelect: 'none'
       }}
@@ -224,7 +224,7 @@ export function BetaInfiniteCardDeck({
       <div
         style={{
           position: 'absolute',
-          bottom: '8px',
+          bottom: '12px',
           left: '50%',
           transform: 'translateX(-50%)',
           display: 'flex',
@@ -237,7 +237,7 @@ export function BetaInfiniteCardDeck({
           type="button"
           onClick={handlePrev}
           className="beta-btn beta-btn--outline"
-          style={{ padding: '7px 14px', fontSize: '0.72rem' }}
+          style={{ padding: '7px 16px', fontSize: '0.7rem', borderRadius: '9999px' }}
           aria-label="Previous card"
         >
           <FiChevronLeft size={14} />
@@ -252,7 +252,7 @@ export function BetaInfiniteCardDeck({
           type="button"
           onClick={handleNext}
           className="beta-btn beta-btn--primary"
-          style={{ padding: '7px 14px', fontSize: '0.72rem' }}
+          style={{ padding: '7px 16px', fontSize: '0.7rem', borderRadius: '9999px' }}
           aria-label="Next card"
         >
           <span>NEXT</span>
