@@ -93,14 +93,61 @@
 .beta-root h1,
 .beta-root h2,
 .beta-root h3,
-.beta-root h4 {
-  color: var(--beta-text);
+.beta-root h4,
+.beta-root .beta-display-hero,
+.beta-root .beta-display-h1,
+.beta-root .beta-display-h2 {
+  color: var(--beta-text) !important;
 }
 
-.beta-accent-word {
-  color: var(--beta-orange);
+.beta-root p {
+  color: var(--beta-text-dim);
+}
+
+.beta-root.beta-theme-light,
+.beta-root.beta-theme-light h1,
+.beta-root.beta-theme-light h2,
+.beta-root.beta-theme-light h3,
+.beta-root.beta-theme-light h4,
+.beta-root.beta-theme-light .beta-display-hero,
+.beta-root.beta-theme-light .beta-display-h1,
+.beta-root.beta-theme-light .beta-display-h2 {
+  color: #101210 !important;
+}
+
+.beta-root.beta-theme-light p {
+  color: #2C302C !important;
+}
+
+.beta-root.beta-theme-light .beta-mono-dim {
+  color: #4A4F4A !important;
+}
+
+.beta-root.beta-theme-light .beta-mono-label {
+  color: #425E00 !important;
+}
+
+.beta-root .beta-accent-word,
+.beta-root.beta-theme-light .beta-accent-word {
+  color: var(--beta-orange) !important;
   display: inline-block;
   font-family: inherit;
+}
+
+/* Keep dark-surface BetaFooter & Viewfinder crisp even in Light Mode */
+.beta-root footer h1,
+.beta-root footer h2,
+.beta-root footer h3,
+.beta-root footer h4 {
+  color: #F1F0E9 !important;
+}
+
+.beta-root footer p {
+  color: #B0B4B0 !important;
+}
+
+.beta-root footer .beta-mono-dim {
+  color: #E65100 !important;
 }
 
 .beta-mono-label {
