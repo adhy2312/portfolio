@@ -69,19 +69,32 @@ export function BetaHero({ onOpenSection }) {
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
-      // 0. Convert geometric SVG primitives to <path> & draw across name
+      // 0. Convert geometric SVG line to <path>, draw smoothly, then glide a subtle signal pulse
       if (namePathSvgRef.current) {
         const paths = convertSvgPrimitivesToPaths(namePathSvgRef.current);
         paths.forEach((p) => {
-          const len = p.getTotalLength ? p.getTotalLength() : 320;
+          const len = p.getTotalLength ? p.getTotalLength() : 260;
           gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
         });
         gsap.to(paths, {
           strokeDashoffset: 0,
-          duration: 0.75,
-          stagger: 0.08,
+          duration: 0.85,
           ease: 'power3.out'
         });
+
+        gsap.fromTo(
+          '.beta-hero-line-pulse',
+          { x: -50, opacity: 0 },
+          {
+            x: 260,
+            opacity: 0.9,
+            duration: 1.5,
+            delay: 0.7,
+            repeat: -1,
+            repeatDelay: 2.4,
+            ease: 'power2.inOut'
+          }
+        );
       }
 
       // 1. Masked character rise (opacity stays 1 for instant FCP/LCP paint)
@@ -270,10 +283,31 @@ export function BetaHero({ onOpenSection }) {
                     viewBox="0 0 260 14"
                     preserveAspectRatio="none"
                     aria-hidden="true"
-                    style={{ width: '100%', height: '14px', overflow: 'visible' }}
+                    style={{ width: '100%', height: '14px', overflow: 'hidden' }}
                   >
-                    <line x1="0" y1="7" x2="246" y2="7" stroke="#E65100" strokeWidth="1.5" />
-                    <circle cx="253" cy="7" r="4" stroke="#C4FF00" strokeWidth="1.5" fill="none" />
+                    <defs>
+                      <linearGradient id="betaHeroLineFade" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#E65100" stopOpacity="0.95" />
+                        <stop offset="55%" stopColor="#E65100" stopOpacity="0.45" />
+                        <stop offset="100%" stopColor="#E65100" stopOpacity="0" />
+                      </linearGradient>
+                      <linearGradient id="betaHeroPulseFade" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#FF7043" stopOpacity="0" />
+                        <stop offset="50%" stopColor="#FFB74D" stopOpacity="0.95" />
+                        <stop offset="100%" stopColor="#E65100" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <line x1="0" y1="7" x2="260" y2="7" stroke="url(#betaHeroLineFade)" strokeWidth="1.5" />
+                    <rect
+                      className="beta-hero-line-pulse"
+                      x="0"
+                      y="6"
+                      width="48"
+                      height="2"
+                      rx="1"
+                      fill="url(#betaHeroPulseFade)"
+                      opacity="0"
+                    />
                   </svg>
                 </span>
               </span>

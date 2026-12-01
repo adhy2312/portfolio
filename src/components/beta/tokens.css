@@ -48,7 +48,7 @@
 
   /* Layout */
   --beta-max-width: 1480px;
-  --beta-container-padding: clamp(1.25rem, 4vw, 3.5rem);
+  --beta-container-padding: clamp(1.35rem, 4.5vw, 3.5rem);
 
   /* Transitions */
   --beta-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
