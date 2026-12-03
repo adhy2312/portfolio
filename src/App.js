@@ -12,7 +12,6 @@ import { ConsciousnessProvider, useConsciousness } from './contexts/Consciousnes
 import { SiteModeProvider, useSiteMode } from './contexts/SiteModeContext';
 // LiquidFilterDef removed — SVG displacement map was causing global hover distortion & GPU drain
 import { useSolarLighting } from './hooks/useSolarLighting';
-import SiteModeSwitcher from './components/SiteModeSwitcher';
 import { SystemOrchestratorProvider } from './contexts/SystemOrchestrator';
 import DeveloperModeOS from './components/DeveloperModeOS';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -414,7 +413,6 @@ function AppContent() {
     return (
       <>
         <BetaSplashLoader onDone={() => setLoading(false)} />
-        <SiteModeSwitcher />
         <Suspense
           fallback={
             <div
@@ -438,7 +436,6 @@ function AppContent() {
   return (
     <>
       <BetaSplashLoader onDone={() => setLoading(false)} />
-      <SiteModeSwitcher />
 
       <Navbar />
 

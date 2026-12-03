@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { FiSettings, FiLinkedin, FiInstagram, FiSun, FiMoon, FiCloud, FiCloudRain, FiCloudLightning, FiCloudSnow, FiGlobe } from 'react-icons/fi';
+import { FiLinkedin, FiInstagram, FiSun, FiMoon, FiCloud, FiCloudRain, FiCloudLightning, FiCloudSnow, FiGlobe } from 'react-icons/fi';
 import gsap from 'gsap';
 import './Navbar.css';
 import MagneticButton from './MagneticButton';
@@ -209,35 +209,6 @@ const Navbar = () => {
       />
 
       <div className={`mobile-menu-panel ${menuOpen ? 'mobile-menu-open' : ''}`}>
-        <button
-          className="mobile-settings-icon"
-          aria-label="Site Settings"
-          title="Site Modes"
-          onClick={(e) => {
-            e.preventDefault();
-            setMenuOpen(false);
-            window.dispatchEvent(new CustomEvent('toggle-site-mode'));
-          }}
-          style={{
-            position: 'absolute',
-            top: '24px',
-            right: '24px',
-            background: 'var(--accent-brutal-yellow, #f4d03f)',
-            border: '2px solid #000',
-            boxShadow: '2px 2px 0px #000',
-            color: '#000',
-            width: '40px',
-            height: '40px',
-            borderRadius: '10px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            zIndex: 10
-          }}
-        >
-          <FiSettings size={18} />
-        </button>
         <ul className="mobile-nav-links">
           <li className="mobile-menu-label" aria-hidden="true">
             NAVIGATION
