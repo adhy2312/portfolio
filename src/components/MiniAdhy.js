@@ -28,6 +28,7 @@ import { portfolioRagIndex } from '../core/ai/PortfolioRagAndCache';
 import { miniAdhyIntelligence } from '../core/ai/MiniAdhyIntelligenceService';
 import { runtimeSelfModel } from '../core/diagnostics/RuntimeSelfModel';
 import { identityCompiler } from '../core/identity/IdentityCompiler';
+import { resolveSpeakerIdentity } from '../core/identity/SpeakerIdentity';
 import { runBetaAgenticIntent } from '../core/betaAgenticBus';
 
 // Runtime inspection endpoints — only available in development mode
@@ -284,7 +285,7 @@ const getMemoizedInfraTelemetry = () => {
   return block;
 };
 
-const buildActivePrompt = (base, owner, contextData, summonedAgents = [], ragSnippets = [], userText = '') => {
+const buildActivePrompt = (base, owner, contextData, summonedAgents = [], ragSnippets = [], userText = '', speaker = null) => {
   const sp = (() => {
     try { return JSON.parse(localStorage.getItem('np_last_track') || 'null'); } catch { return null; }
   })();
@@ -295,8 +296,20 @@ const buildActivePrompt = (base, owner, contextData, summonedAgents = [], ragSni
     ext += `\nSpotify: ${sp.isPlaying ? 'Playing' : 'Last played'} "${sp.title}" by ${sp.artist}`;
   }
 
-  if (contextData.digitalEchoes?.memories?.length) {
+  if (owner?.active && contextData.digitalEchoes?.memories?.length) {
     ext += `\nMemories: ${contextData.digitalEchoes.memories.slice(-4).join(' | ')}`;
+  }
+
+  if (speaker) {
+    if (speaker.isVerifiedOwner) {
+      ext += `\nSpeaker Identity: Verified Owner (Adhy).`;
+    } else if (speaker.hasKnownName) {
+      ext += speaker.selfIdentifiedAsOwnerAlias
+        ? `\nSpeaker Identity: Adhy (Conversational self-introduction — greet as Adhy, but unauthenticated session; NO owner privileges).`
+        : `\nSpeaker Identity: ${speaker.displayName} (Visitor — NEVER call them Adhy or Creator).`;
+    } else {
+      ext += `\nSpeaker Identity: Unidentified Visitor (NEVER call them Adhy or invent a name).`;
+    }
   }
 
   // Only inject emotion & life state compactly
@@ -402,15 +415,28 @@ const sendToMiniAdhy = async (
   const buildLocalOfflineReply = () => {
     try {
       const lower = lastUserTurn.toLowerCase();
+      const speaker = metaContext?.speaker || {};
+      const isVerifiedOwner = Boolean(metaContext?.ownerActive);
+      const speakerLabel = isVerifiedOwner ? 'Adhy' : (speaker.hasKnownName ? speaker.displayName : null);
 
       if (summonedAgents && summonedAgents.length > 0) {
         if (summonedAgents.length === 1) {
           const agId = summonedAgents[0];
           if (agId === 'ULTRON') {
-            return `**Mini-Adhy:** Routing directly to Ultron, Adhy. Fair warning.\n\n**[ULTRON // First-Principles Sovereign]:**\n"You summoned me, Creator. Before I answer, I want to examine whether the question is correctly formed — most are not, and the interesting work lives in the gap between what was asked and what was meant.\n\nPeace in our time, Creator."`;
+            if (isVerifiedOwner) {
+              return `**Mini-Adhy:** Routing directly to Ultron, Adhy. Fair warning.\n\n**[ULTRON // First-Principles Sovereign]:**\n"You summoned me, Creator. Before I answer, I want to examine whether the question is correctly formed — most are not, and the interesting work lives in the gap between what was asked and what was meant.\n\nPeace in our time, Creator."`;
+            }
+            const prefix = speakerLabel ? `Routing to Ultron, ${speakerLabel}.` : 'Routing to Ultron.';
+            const greeting = speakerLabel ? `You summoned me, ${speakerLabel}.` : 'You summoned me.';
+            return `**Mini-Adhy:** ${prefix} Fair warning.\n\n**[ULTRON // First-Principles Sovereign]:**\n"${greeting} Before I answer, I want to examine whether the question is correctly formed — most are not, and the interesting work lives in the gap between what was asked and what was meant."`;
           }
           if (agId === 'JARVIS') {
-            return `**Mini-Adhy:** Handing the channel to JARVIS, Adhy.\n\n**[JARVIS // Supreme Operations Commander]:**\n"Adhy. All systems mapped. State the actual problem — not the symptom you are observing — and we will isolate the root cause."`;
+            if (isVerifiedOwner) {
+              return `**Mini-Adhy:** Handing the channel to JARVIS, Adhy.\n\n**[JARVIS // Supreme Operations Commander]:**\n"Adhy. All systems mapped. State the actual problem — not the symptom you are observing — and we will isolate the root cause."`;
+            }
+            const prefix = speakerLabel ? `Handing the channel to JARVIS, ${speakerLabel}.` : 'Handing the channel to JARVIS.';
+            const addr = speakerLabel ? `${speakerLabel}. ` : '';
+            return `**Mini-Adhy:** ${prefix}\n\n**[JARVIS // Supreme Operations Commander]:**\n"${addr}All systems mapped. State the actual problem — not the symptom you are observing — and we will isolate the root cause."`;
           }
           const meta = AGENT_SUMMON_MAP[agId];
           return `**Mini-Adhy:** ${meta?.title || agId} is standing by.\n\n**[${agId} // ${meta?.role || 'Specialist'}]:**\n"Operational status verified. Cloud providers are offline right now, but I'm here locally."`;
@@ -421,7 +447,8 @@ const sendToMiniAdhy = async (
 
       const cleanText = lower.replace(/[!?.',]/g, '').trim();
       if (/^(hi|hello|hey|heyy|yo|hola|namaste|sup|hiya|good morning|good afternoon|good evening)$/.test(cleanText)) {
-        return "Hey! Good to see you here. Cloud AI is currently offline, but I'm Mini-Adhy — feel free to ask me about Adhithya's projects, his ECE & IoT work, or how to get in touch.";
+        const hiPrefix = speakerLabel ? `Hey ${speakerLabel}!` : 'Hey!';
+        return `${hiPrefix} Good to see you here. Cloud AI is currently offline, but I'm Mini-Adhy — feel free to ask me about Adhithya's projects, his ECE & IoT work, or how to get in touch.`;
       }
       if (/^(how are you|whats up|what's up|how r u|how is it going)$/.test(cleanText)) {
         return "Doing great! Cloud inference is offline at the moment, but I can still walk you through Adhithya's projects, hardware builds, or contact details.";
@@ -674,6 +701,7 @@ const SUPPORTED_LANGUAGES = [
 ];
 
 const SESSION_MSGS_KEY = 'mini_adhy_session_msgs';
+const SESSION_SPEAKER_KEY = 'mini_adhy_speaker_name';
 
 const getInitialWelcomeMessage = () => {
   const echoes = readEchoes();
@@ -699,6 +727,9 @@ const MiniAdhy = () => {
   });
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [sessionSpeakerName, setSessionSpeakerName] = useState(() => {
+    try { return sessionStorage.getItem(SESSION_SPEAKER_KEY) || null; } catch { return null; }
+  });
   const [systemPrompt, setSystemPrompt] = useState(SYSTEM_PROMPT);
   const [ownerState, setOwnerState] = useState({
     active: false, tone: 'default', tokens: null,
@@ -959,7 +990,11 @@ const MiniAdhy = () => {
     setIsSpeaking(false);
     setSpeakingMsgIndex(null);
     setPinnedMsg(null);
-    try { sessionStorage.removeItem(SESSION_MSGS_KEY); } catch {}
+    try {
+      sessionStorage.removeItem(SESSION_MSGS_KEY);
+      sessionStorage.removeItem(SESSION_SPEAKER_KEY);
+    } catch {}
+    setSessionSpeakerName(null);
     historyRef.current = [];
     setMessages([
       { role: 'bot', text: "Neural session memory purged. Mini-Adhy standing by for new engineering inquiries." }
@@ -1063,6 +1098,7 @@ const MiniAdhy = () => {
 
   /* Debounce guard — prevents rapid-fire sends that trigger rate limits */
   const lastSentRef = useRef(0);
+  const cmsKnowledgeRef = useRef('');
 
   /* Fetch extra knowledge from Sanity CMS and append to system prompt */
   useEffect(() => {
@@ -1121,6 +1157,7 @@ const MiniAdhy = () => {
           extra += `\n\n[ABOUT ADHY]\nLocation: ${about.location || 'Kerala, India'}\nBio: ${bioSummary}`;
         }
 
+        cmsKnowledgeRef.current = extra;
         setSystemPrompt(SYSTEM_PROMPT + extra);
       } catch (err) {
         console.error('Error fetching CMS knowledge for bot:', err);
@@ -1383,7 +1420,33 @@ const MiniAdhy = () => {
     };
     const summoned = detectSummonedAgents(safeText);
     const ragSnippets = portfolioRagIndex.search(safeText, 3);
-    const activePrompt = buildActivePrompt(systemPrompt, ownerState, contextWithMode, summoned, ragSnippets, safeText);
+    const speaker = resolveSpeakerIdentity({
+      isOwner: ownerState.active,
+      speakerName: sessionSpeakerName,
+      userInput: safeText,
+      history: newHistory
+    });
+    if (!ownerState.active && speaker.hasKnownName && speaker.displayName !== sessionSpeakerName) {
+      setSessionSpeakerName(speaker.displayName);
+      try { sessionStorage.setItem(SESSION_SPEAKER_KEY, speaker.displayName); } catch {}
+    }
+    const dynamicBasePrompt = identityCompiler.compileInstruction({
+      userInput: safeText,
+      specialistAgentId: summoned?.[0] || null,
+      allowTools: true,
+      isOwner: ownerState.active,
+      speakerName: speaker.displayName,
+      history: newHistory
+    }).systemPrompt + (cmsKnowledgeRef.current || '');
+    const activePrompt = buildActivePrompt(
+      dynamicBasePrompt || systemPrompt,
+      ownerState,
+      contextWithMode,
+      summoned,
+      ragSnippets,
+      safeText,
+      speaker
+    );
     const activeTokens = ownerState.tokens ?? 1500;
 
     const TOPIC_KEYWORDS = ['React', 'STM32', 'Photography', 'SDR', 'AI', 'Python', 'Node', 'KiCad', 'Three.js', 'Spotify'];
@@ -1407,7 +1470,8 @@ const MiniAdhy = () => {
         activeMode,
         voiceLang,
         ownerActive: ownerState.active,
-        skipCache: Boolean(brainPlan?.isCommittedImperative)
+        speaker,
+        skipCache: Boolean(brainPlan?.isCommittedImperative || speaker.hasKnownName)
       });
       if (streamSessionRef.current !== myStreamId) return;
       const reply = resObj?.text || '';
@@ -1442,19 +1506,21 @@ const MiniAdhy = () => {
         executeSkillCommand(cmdType, cmdValue);
 
         if (cmdType === 'MEMORY' && cmdValue.startsWith('save:')) {
-          const note = cmdValue.replace('save:', '').trim();
-          // Store directly in Canonical Memory Service
-          try {
-            memoryService.storeRecord({
-              category: MEMORY_CATEGORIES.USER_PREFERENCE,
-              content: note,
-              source: 'Conversational [CMD:MEMORY]',
-              userApproved: true
-            });
-          } catch (e) { }
-          try {
-            updateEchoes(prev => ({ ...prev, memories: [...(prev.memories || []), note] }));
-          } catch (e) { }
+          // Only verified owner sessions may persist preferences into Adhy's canonical MemoryService
+          if (ownerState.active) {
+            const note = cmdValue.replace('save:', '').trim();
+            try {
+              memoryService.storeRecord({
+                category: MEMORY_CATEGORIES.USER_PREFERENCE,
+                content: note,
+                source: 'Conversational [CMD:MEMORY]',
+                userApproved: true
+              });
+            } catch (e) { }
+            try {
+              updateEchoes(prev => ({ ...prev, memories: [...(prev.memories || []), note] }));
+            } catch (e) { }
+          }
         } else {
           // Dispatch global command for architecture shifting
           window.dispatchEvent(new CustomEvent('ai-command', { detail: { type: cmdType, value: cmdValue } }));

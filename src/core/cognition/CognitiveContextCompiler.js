@@ -164,6 +164,7 @@ export class CognitiveContextCompiler {
     specialistAgentId = null,
     maxMemories = 4,
     allowSensitive = false,
+    isOwner = true,
     options = {}
   } = {}) {
     const rawText = String(input).trim();
@@ -182,14 +183,18 @@ export class CognitiveContextCompiler {
       input: rawText
     });
 
-    // 4. Memory Retrieval & Sensitive Data Redaction
-    const { authorizedMemories, excludedMemories } = this._retrieveFilteredMemories(rawText, taskCategory, {
-      maxMemories,
-      allowSensitive
-    });
+    // 4. Memory Retrieval & Sensitive Data Redaction (owner memories only for verified owner)
+    const { authorizedMemories, excludedMemories } = isOwner
+      ? this._retrieveFilteredMemories(rawText, taskCategory, {
+          maxMemories,
+          allowSensitive
+        })
+      : { authorizedMemories: [], excludedMemories: [] };
 
-    // 5. Relevant Continuity Selection
-    const continuity = this._selectRelevantContinuity(understanding.continuityContext || {}, taskCategory);
+    // 5. Relevant Continuity Selection (never attribute Adhy's personal threads to visitors)
+    const continuity = isOwner
+      ? this._selectRelevantContinuity(understanding.continuityContext || {}, taskCategory)
+      : { projects: [], decisions: [], compactSummary: '', recentWorkContext: null };
 
     // 6. Actionable Reasoning Directives Formulation
     const reasoningDirectives = this._synthesizeTaskReasoningDirectives(taskCategory, {
@@ -210,6 +215,7 @@ export class CognitiveContextCompiler {
       reasoningDirectives,
       specialistAgentId,
       modelVersion,
+      isOwner,
       neuroAdapter: activeNeuroAdapter
     });
 
@@ -554,11 +560,15 @@ export class CognitiveContextCompiler {
     reasoningDirectives,
     specialistAgentId,
     modelVersion,
+    isOwner = true,
     neuroAdapter = null
   }) {
     const sections = [];
 
     sections.push(`### ADHY COGNITIVE MODEL CONTEXT [Category: ${taskCategory} | Model: v${modelVersion}]`);
+    if (!isOwner) {
+      sections.push('Scope: Creator reference profile about Adhy (current speaker is a visitor, not Adhy).');
+    }
 
     // Reasoning Directives
     if (reasoningDirectives.length > 0) {

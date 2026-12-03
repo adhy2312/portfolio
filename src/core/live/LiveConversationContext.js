@@ -23,12 +23,15 @@ export class LiveConversationContext {
   /**
    * Compiles the dynamic cognitive system prompt for the live spoken session
    */
-  compileLiveSystemPrompt(latestVisualContext = null) {
+  compileLiveSystemPrompt(latestVisualContext = null, options = {}) {
     const instructionPackage = identityCompiler.compileInstruction({
       mode: 'LIVE_CONVERSATION',
       complexity: 'LEVEL_1_SIMPLE',
-      userInput: 'Live spoken conversation session',
-      allowTools: true
+      userInput: options.userInput || 'Live spoken conversation session',
+      allowTools: true,
+      isOwner: Boolean(options.isOwner),
+      speakerName: options.speakerName || null,
+      history: this.getTurnHistoryForModel()
     });
 
     const livePacingDirectives = [

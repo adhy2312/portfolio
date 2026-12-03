@@ -168,7 +168,10 @@ export class RequestLifecycle {
       specialistAgentId: specialistId,
       memoryContext,
       allowTools: true,
-      behaviouralStance: stance
+      behaviouralStance: stance,
+      isOwner: Boolean(options.isOwner),
+      speakerName: options.speakerName || null,
+      history: options.history || []
     });
 
     // Step 5: Consequential Action Gate (Level 4 Assessment)
@@ -219,17 +222,19 @@ export class RequestLifecycle {
     const finalResponse = generationResult.text || this._resolveFallbackResponse(input, generationResult.error, specialistId);
 
     // Step 7: Continuous Memory Extraction & Evidence-Based Cognitive Learning Pipeline
-    try {
-      const candidateMemories = memoryService.extractCandidateObservations(input);
-      candidateMemories.forEach(cand => {
-        const safeCand = options.isOwner === true ? cand : { ...cand, userApproved: false };
-        if (typeof memoryService.evaluateAndProcessCandidate === 'function') {
-          memoryService.evaluateAndProcessCandidate(safeCand);
-        } else {
-          memoryService.storeRecord(safeCand);
-        }
-      });
-    } catch {}
+    // Only attribute/store owner preferences or personal memories when verified owner is active
+    if (options.isOwner === true) {
+      try {
+        const candidateMemories = memoryService.extractCandidateObservations(input);
+        candidateMemories.forEach(cand => {
+          if (typeof memoryService.evaluateAndProcessCandidate === 'function') {
+            memoryService.evaluateAndProcessCandidate(cand);
+          } else {
+            memoryService.storeRecord(cand);
+          }
+        });
+      } catch {}
+    }
 
     let learningResults = [];
     try {

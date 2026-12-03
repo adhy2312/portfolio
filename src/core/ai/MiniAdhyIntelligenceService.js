@@ -120,8 +120,8 @@ export function trimHistoryToBudget(history = [], maxHistoryTokens = 1400) {
   return kept;
 }
 
-function makeScopedCacheKey({ query, mode, voiceLang, taskCategory, isFreshTurn }) {
-  const scope = `${mode || 'beta'}:${voiceLang || 'en-IN'}:${taskCategory}:${isFreshTurn ? 'fresh' : 'thread'}:v${PROMPT_POLICY_VERSION}`;
+function makeScopedCacheKey({ query, mode, voiceLang, taskCategory, isFreshTurn, ownerActive = false }) {
+  const scope = `${ownerActive ? 'owner' : 'visitor'}:${mode || 'beta'}:${voiceLang || 'en-IN'}:${taskCategory}:${isFreshTurn ? 'fresh' : 'thread'}:v${PROMPT_POLICY_VERSION}`;
   return responseLRUCache.makeKey(query, scope);
 }
 
@@ -183,7 +183,8 @@ export class MiniAdhyIntelligenceService {
       mode: activeMode,
       voiceLang,
       taskCategory: task.category,
-      isFreshTurn: trimmedHistory.length <= 1
+      isFreshTurn: trimmedHistory.length <= 1,
+      ownerActive
     });
 
     if (canUseCache) {

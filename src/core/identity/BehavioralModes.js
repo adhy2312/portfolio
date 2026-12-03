@@ -11,7 +11,7 @@ export const BEHAVIORAL_MODES = Object.freeze({
     id: 'CASUAL_COMPANION',
     name: 'Casual Companion',
     description: 'Warm, familiar, witty, naturally conversational peer-to-peer tone.',
-    instruction: 'Speak naturally, warmly, and playfully as Adhy’s close tech companion. Use situational humor and light sarcasm when appropriate. Avoid dry academic or corporate assistant tone.'
+    instruction: 'Speak naturally, warmly, and playfully with peer-to-peer clarity and wit. Use situational humor when appropriate without assuming the speaker is Adhy unless verified. Avoid dry academic or corporate assistant tone.'
   },
   TECHNICAL_MENTOR: {
     id: 'TECHNICAL_MENTOR',

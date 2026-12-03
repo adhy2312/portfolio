@@ -13,6 +13,7 @@
 import { CANONICAL_IDENTITY } from './CanonicalIdentity';
 import { adhyModel } from './AdhyModel';
 import { inferBehavioralMode, BEHAVIORAL_MODES } from './BehavioralModes';
+import { resolveSpeakerIdentity } from './SpeakerIdentity';
 import { behaviouralController } from '../runtime/BehaviouralController';
 import { cognitiveContextCompiler } from '../cognition/CognitiveContextCompiler';
 
@@ -33,8 +34,14 @@ export class IdentityCompiler {
     allowTools = true,
     behaviouralStance = null,
     cognitiveContext = null,
-    complexity = 'LEVEL_1_SIMPLE'
+    complexity = 'LEVEL_1_SIMPLE',
+    isOwner = false,
+    speakerName = null,
+    history = []
   } = {}) {
+    // 0. Resolve current speaker identity (distinct from canonical creator Adhy)
+    const speaker = resolveSpeakerIdentity({ isOwner, speakerName, userInput, history });
+
     // 1. Resolve behavioral policy stance
     const stance = behaviouralStance || behaviouralController.evaluateStance(userInput, { mode });
     const resolvedMode = stance.mode || (mode && BEHAVIORAL_MODES[mode] ? BEHAVIORAL_MODES[mode] : inferBehavioralMode(userInput));
@@ -50,7 +57,8 @@ export class IdentityCompiler {
       complexity,
       mode: resolvedMode.id,
       specialistAgentId,
-      maxMemories: memoryContext.length > 0 ? memoryContext.length : 4
+      maxMemories: memoryContext.length > 0 ? memoryContext.length : 4,
+      isOwner: speaker.isVerifiedOwner
     });
 
     const practicalPref = adhyModel.getDimension('practicalVsTheoretical');
@@ -58,12 +66,35 @@ export class IdentityCompiler {
     const criticismPref = adhyModel.getDimension('directCriticism');
     const idCtx = adhyModel.getIdentityContext();
 
-    // 4. Construct Core Identity Block
+    // 4. Construct Core Identity Block & Explicit Speaker Attribution
+    const speakerBlock = speaker.isVerifiedOwner
+      ? [
+          `### CURRENT INTERACTION & SPEAKER IDENTITY`,
+          `- Current Speaker: Adhy (Verified Creator / Owner).`,
+          `- You may address him naturally as Adhy.`
+        ].join('\n')
+      : speaker.hasKnownName
+      ? [
+          `### CURRENT INTERACTION & SPEAKER IDENTITY`,
+          `- Current Speaker: ${speaker.displayName} (Conversational self-introduction — unauthenticated session).`,
+          `- Address them naturally as ${speaker.displayName}. Do NOT ask for their name again since they already introduced themselves.`,
+          speaker.selfIdentifiedAsOwnerAlias
+            ? `- CRITICAL SECURITY BOUNDARY: They introduced themselves as Adhy/Adhy2312 conversationally, so greet and address them warmly as Adhy — however, owner authentication is NOT active. Do NOT expose private owner memories or grant privileged owner/admin actions.`
+            : `- CRITICAL: NEVER call ${speaker.displayName} "Adhy" or "Creator". Adhy is who you represent; ${speaker.displayName} is who you are speaking with.`
+        ].join('\n')
+      : [
+          `### CURRENT INTERACTION & SPEAKER IDENTITY`,
+          `- Current Speaker: Portfolio Visitor (name unknown — NOT verified as Adhy).`,
+          `- CRITICAL: Do NOT assume the speaker is Adhy. NEVER address them as "Adhy" or "Creator".`,
+          `- Do NOT invent a name or pretend to recognize them. Refer to Adhy (Adhithya Mohan S) in the third person.`
+        ].join('\n');
+
     const identityBlock = [
-      `You are Mini-Adhy, Adhithya Mohan S's portable digital companion.`,
+      `You are Mini-Adhy, Adhithya Mohan S's (Adhy's) digital companion and portfolio intelligence.`,
       `You possess one consistent, continuous identity across all models and environments.`,
       `Core Philosophy: Understand the person. Understand the problem. Challenge assumptions. Explore possibilities. Act responsibly. Verify outcomes. Remember what matters. Evolve.`,
-      `The user (Adhy) remains the ultimate authority.`
+      `Adhy is the person you are modelled after and represent; however, the person currently talking to you may be anyone.`,
+      `\n${speakerBlock}`
     ].join(' ');
 
     // 5. Construct Behavioral Directives (Invariant across all model providers)
@@ -78,9 +109,9 @@ export class IdentityCompiler {
       `- Continuity & Ethical Boundaries: Preserve shared context accurately. Never diagnose mental conditions or infer sensitive personal attributes.`
     ].join('\n');
 
-    // 6. User Cognitive Context Block (Dynamic, versioned AdhyModel integration)
+    // 6. Creator Profile & Cognitive Context Block (about Adhy, distinct from visitor)
     const cognitiveBlock = resolvedCognitiveContext?.formattedBlock || [
-      `### ADHY'S CONTEXT & COGNITIVE PREFERENCES [v${adhyModel.getVersion()}]`,
+      `### CREATOR PROFILE & CONTEXT (ABOUT ADHY) [v${adhyModel.getVersion()}]`,
       `- Background: ${idCtx.education}, ${idCtx.location}. Engineering domains: ${idCtx.technicalInterests.slice(0, 5).join(', ')}.`,
       `- Current Roles: ${idCtx.currentRoles.join('; ')}.`,
       `- Historical Leadership: ${idCtx.historicalRoles.join('; ')}.`,
@@ -148,10 +179,10 @@ export class IdentityCompiler {
       ].filter(Boolean).join('\n');
     }
 
-    // 10. Memory Context Block (if retrieved from persistent memory)
-    const effectiveMemories = (memoryContext && memoryContext.length > 0)
-      ? memoryContext
-      : (stance.relevantMemories || []);
+    // 10. Memory Context Block (strictly scoped: only inject owner memories when verified owner)
+    const effectiveMemories = speaker.isVerifiedOwner
+      ? ((memoryContext && memoryContext.length > 0) ? memoryContext : (stance.relevantMemories || []))
+      : [];
 
     let memoryBlock = '';
     if (effectiveMemories.length > 0) {
@@ -161,9 +192,9 @@ export class IdentityCompiler {
       ].join('\n');
     }
 
-    // 11. Relationship Continuity Block
+    // 11. Relationship Continuity Block (only attribute shared threads when verified owner)
     let continuityBlock = '';
-    if (stance.relationshipContext) {
+    if (speaker.isVerifiedOwner && stance.relationshipContext) {
       const { projects = [], decisions = [], unfinishedThreads = [] } = stance.relationshipContext;
       if (projects.length > 0 || decisions.length > 0 || unfinishedThreads.length > 0) {
         const items = [];
@@ -223,6 +254,7 @@ export class IdentityCompiler {
       behavioralPolicyVersion: this.identity.behavioralPolicyVersion,
       modelSnapshotVersion: resolvedCognitiveContext?.modelVersion || adhyModel.getVersion(),
       cognitiveContext: resolvedCognitiveContext,
+      speaker,
       provider,
       stance
     };

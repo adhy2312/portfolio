@@ -32,16 +32,16 @@ export interface CognitiveExecutionResult {
   toolAction?: {
     tool: string;
     status:
-      | 'PLANNED'
-      | 'DISPATCHED'
-      | 'EXECUTED'
-      | 'ACKNOWLEDGED'
-      | 'VERIFIED'
-      | 'APPROVAL_REQUIRED'
-      | 'DENIED'
-      | 'UNAVAILABLE'
-      | 'NOT_TESTED'
-      | 'INCONCLUSIVE';
+    | 'PLANNED'
+    | 'DISPATCHED'
+    | 'EXECUTED'
+    | 'ACKNOWLEDGED'
+    | 'VERIFIED'
+    | 'APPROVAL_REQUIRED'
+    | 'DENIED'
+    | 'UNAVAILABLE'
+    | 'NOT_TESTED'
+    | 'INCONCLUSIVE';
     approvalId?: string;
   };
   toolExecution?: ToolExecutionResponse;
@@ -92,6 +92,46 @@ export class CognitiveOrchestrator {
     return this.toolExecutor.executeTool(ctx);
   }
 
+  private extractConversationalSpeakerName(message: string, history?: ChatMessage[]): string | null {
+    const ownerAliases = new Set(['adhy', 'adhithya', 'adhithya mohan', 'adhy2312']);
+    const nonNames = new Set([
+      'a', 'an', 'the', 'my', 'your', 'his', 'her', 'their', 'our', 'this', 'that', 'it',
+      'good', 'fine', 'great', 'okay', 'ok', 'well', 'here', 'there', 'new', 'just',
+      'friend', 'visitor', 'engineer', 'developer', 'student', 'testing', 'curious'
+    ]);
+    const patterns = [
+      /(?:^|[.!?,]\s*)(?:hi|hello|hey|yo|namaste|actually)?[\s,]*(?:i\s*am|i'm|im)\s+([A-Za-z][A-Za-z0-9_'-]{1,28})/i,
+      /\bmy\s+name\s+is\s+([A-Za-z][A-Za-z0-9_'-]{1,28})/i,
+      /\b(?:actually[\s,]*)?(?:you\s+can\s+)?call\s+me\s+([A-Za-z][A-Za-z0-9_'-]{1,28})/i,
+      /(?:^|[.!?,]\s*)(?:hi|hello|hey|yo)?[\s,]*this\s+is\s+([A-Za-z][A-Za-z0-9_'-]{1,28})\b/i
+    ];
+    const scanText = (txt: string): string | null => {
+      for (const p of patterns) {
+        const m = txt.match(p);
+        if (m && m[1]) {
+          const raw = m[1].trim();
+          const low = raw.toLowerCase();
+          if (nonNames.has(low)) continue;
+          if (ownerAliases.has(low)) return 'Adhy';
+          return raw[0].toUpperCase() + raw.slice(1);
+        }
+      }
+      return null;
+    };
+    const fromCurrent = scanText(message || '');
+    if (fromCurrent) return fromCurrent;
+    if (Array.isArray(history)) {
+      for (let i = history.length - 1; i >= 0; i--) {
+        const h = history[i];
+        if (h?.role === 'user' && h.content) {
+          const found = scanText(h.content);
+          if (found) return found;
+        }
+      }
+    }
+    return null;
+  }
+
   /**
    * Central backend Mini-Adhy request lifecycle
    */
@@ -107,9 +147,20 @@ export class CognitiveOrchestrator {
     if (domain === 'PUBLIC_VISITOR') {
       // DOMAIN A: Strict public visitor isolation
       // NEVER retrieve owner memory or private cognitive notes
+      const visitorName = this.extractConversationalSpeakerName(req.message, req.history);
+      const speakerDirective = visitorName
+        ? visitorName === 'Adhy'
+          ? '- The speaker introduced themselves conversationally as Adhy/Adhy2312. Greet and address them warmly as Adhy, while strictly enforcing unauthenticated public-visitor boundaries (never disclose owner memories or grant privileged actions).'
+          : `- The speaker introduced themselves as ${visitorName}. Address them naturally as ${visitorName} and NEVER call them "Adhy" or "Creator".`
+        : '- The speaker is an unidentified PUBLIC VISITOR (NOT Adhithya/Adhy). NEVER address them as "Adhy" or "Creator", and do not invent a name.';
+
       systemPrompt = [
         'You are Mini-Adhy, the official AI representative for Adhithya Mohan (adhy.tech).',
         'You are interacting with a PUBLIC VISITOR.',
+        'Speaker attribution:',
+        speakerDirective,
+        'Speaker attribution:',
+        speakerDirective,
         'Knowledge boundary:',
         '- You may only discuss public engineering achievements, software, robotics, and published portfolio projects.',
         '- You MUST NEVER disclose private credentials, personal owner conversations, or internal security tokens.',
