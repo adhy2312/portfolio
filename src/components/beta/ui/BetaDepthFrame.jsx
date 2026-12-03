@@ -25,45 +25,86 @@ export function BetaDepthFrame({
     if (reduced) return;
 
     const canHover = window.matchMedia('(hover: hover)').matches;
+    const isTouch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
     const hasGyro = typeof window.DeviceOrientationEvent !== 'undefined';
-    if (!canHover && !hasGyro) return;
+    if (!canHover && !hasGyro && !isTouch) return;
 
     enabledRef.current = true;
+    gsap.set(frameEl, { transformPerspective: 900, transformOrigin: 'center center' });
+
     quickXRef.current = gsap.quickTo(frameEl, 'rotationX', {
-      duration: 0.4,
-      ease: 'power3.out'
+      duration: 0.35,
+      ease: 'power2.out',
+      force3D: true
     });
     quickYRef.current = gsap.quickTo(frameEl, 'rotationY', {
-      duration: 0.4,
-      ease: 'power3.out'
+      duration: 0.35,
+      ease: 'power2.out',
+      force3D: true
     });
 
     let onOrientation = null;
-    if (!canHover && hasGyro && typeof window.DeviceOrientationEvent.requestPermission !== 'function') {
+    let onFirstGesture = null;
+    let baseBeta = null;
+    let baseGamma = null;
+
+    const attachGyro = () => {
+      if (onOrientation) return;
       onOrientation = (e) => {
         if (e.gamma == null || e.beta == null || !quickXRef.current || !quickYRef.current) return;
-        const nx = Math.max(-0.5, Math.min(0.5, e.gamma / 60));
-        const ny = Math.max(-0.5, Math.min(0.5, (e.beta - 45) / 60));
-        quickXRef.current(-ny * maxTilt * 1.6);
-        quickYRef.current(nx * maxTilt * 1.6);
+        if (baseBeta === null || baseGamma === null) {
+          baseBeta = e.beta;
+          baseGamma = e.gamma;
+        }
+        // Gently adapt neutral holding angle over time
+        baseBeta += (e.beta - baseBeta) * 0.015;
+        baseGamma += (e.gamma - baseGamma) * 0.015;
+
+        const dGamma = Math.max(-28, Math.min(28, e.gamma - baseGamma));
+        const dBeta = Math.max(-28, Math.min(28, e.beta - baseBeta));
+        const nx = dGamma / 28; // -1..1
+        const ny = dBeta / 28;  // -1..1
+        quickXRef.current(-ny * maxTilt * 1.35);
+        quickYRef.current(nx * maxTilt * 1.35);
       };
       window.addEventListener('deviceorientation', onOrientation, { passive: true });
+    };
+
+    if ((isTouch || !canHover) && hasGyro) {
+      if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+        // iOS 13+ requires a user gesture to grant gyroscope access
+        onFirstGesture = () => {
+          window.DeviceOrientationEvent.requestPermission()
+            .then((state) => {
+              if (state === 'granted') attachGyro();
+            })
+            .catch(() => {});
+        };
+        window.addEventListener('touchend', onFirstGesture, { once: true, passive: true });
+        window.addEventListener('click', onFirstGesture, { once: true, passive: true });
+      } else {
+        attachGyro();
+      }
     }
 
     return () => {
       enabledRef.current = false;
       if (onOrientation) window.removeEventListener('deviceorientation', onOrientation);
+      if (onFirstGesture) {
+        window.removeEventListener('touchend', onFirstGesture);
+        window.removeEventListener('click', onFirstGesture);
+      }
       gsap.killTweensOf(frameEl);
     };
   }, [maxTilt]);
 
   const handlePointerEnter = (e) => {
-    if (!enabledRef.current) return;
+    if (!enabledRef.current || e.pointerType !== 'mouse') return;
     rectRef.current = e.currentTarget.getBoundingClientRect();
   };
 
   const handlePointerMove = (e) => {
-    if (!enabledRef.current || !rectRef.current || !quickXRef.current || !quickYRef.current) return;
+    if (!enabledRef.current || e.pointerType !== 'mouse' || !rectRef.current || !quickXRef.current || !quickYRef.current) return;
     const rect = rectRef.current;
     if (!rect.width || !rect.height) return;
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
@@ -72,9 +113,9 @@ export function BetaDepthFrame({
     quickYRef.current(nx * maxTilt * 2);
   };
 
-  const handlePointerLeave = () => {
+  const handlePointerLeave = (e) => {
     rectRef.current = null;
-    if (!enabledRef.current || !quickXRef.current || !quickYRef.current) return;
+    if (!enabledRef.current || e?.pointerType !== 'mouse' || !quickXRef.current || !quickYRef.current) return;
     quickXRef.current(0);
     quickYRef.current(0);
   };

@@ -8,6 +8,7 @@ import { BetaWireframeLoader } from './ui/BetaWireframeLoader';
 import { BetaElasticDivider } from './ui/BetaElasticDivider';
 import { BetaHero } from './sections/BetaHero';
 import { BetaFooter } from './sections/BetaFooter';
+import { OpticalRackFocusEngine } from '../motion/OpticalRackFocusEngine';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -293,6 +294,7 @@ export default function BetaChannelExperience() {
       onPointerMove={handlePointerMove}
       className={`beta-root ${isLightMode ? 'beta-theme-light' : ''}`}
     >
+      <OpticalRackFocusEngine />
       {/* Sticky Minimalist Top Navbar */}
       <BetaNavbar
         onToggleTheme={handleToggleTheme}
