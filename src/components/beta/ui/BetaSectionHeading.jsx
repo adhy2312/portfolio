@@ -46,6 +46,23 @@ export function BetaSectionHeading({
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
+        '.beta-mono-label',
+        { x: -12, opacity: 0 },
+        {
+          x: 0,
+          opacity: 1,
+          duration: 0.4,
+          ease: 'power3.out',
+          force3D: true,
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: wrapRef.current,
+            start: 'top 90%',
+            once: true
+          }
+        }
+      );
+      gsap.fromTo(
         '.beta-split-word',
         { yPercent: 108, rotation: 2, opacity: 0 },
         {

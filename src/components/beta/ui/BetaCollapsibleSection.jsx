@@ -99,10 +99,25 @@ export function BetaCollapsibleSection({
 
   const handleRowEnter = () => {
     if (iconRef.current) {
-      gsap.to(iconRef.current, { rotation: isOpen ? 0 : 90, scale: 1.15, duration: 0.35, ease: 'elastic.out(1, 0.5)', overwrite: 'auto' });
+      gsap.to(iconRef.current, { rotation: isOpen ? -90 : 90, scale: 1.18, duration: 0.36, ease: 'elastic.out(1, 0.5)', force3D: true, overwrite: 'auto' });
     }
     if (idxRef.current) {
-      gsap.to(idxRef.current, { x: 5, duration: 0.25, ease: 'power2.out', overwrite: 'auto' });
+      gsap.to(idxRef.current, { x: 6, duration: 0.24, ease: 'power2.out', force3D: true, overwrite: 'auto' });
+    }
+    if (titleRef.current) {
+      const words = titleRef.current.querySelectorAll('.beta-collapse-split-word');
+      if (words.length > 0) {
+        gsap.to(words, {
+          y: -2.5,
+          duration: 0.18,
+          stagger: 0.016,
+          yoyo: true,
+          repeat: 1,
+          ease: 'power2.out',
+          force3D: true,
+          overwrite: 'auto'
+        });
+      }
     }
   };
 

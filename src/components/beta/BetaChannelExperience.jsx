@@ -288,6 +288,63 @@ export default function BetaChannelExperience() {
     return () => ctx.revert();
   }, []);
 
+  // Delegated lightweight GSAP micro-interactions (tactile press detent + fine-pointer lift)
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const interactiveSel = '.beta-btn, .beta-collapse-pill, .beta-tape-badge';
+    const cardSel = '.beta-ach-card, .beta-card';
+    const canHover = window.matchMedia('(hover: hover)').matches;
+
+    const onPointerDown = (e) => {
+      const target = e.target.closest?.(interactiveSel);
+      if (!target) return;
+      gsap.to(target, { scale: 0.95, duration: 0.1, ease: 'power2.out', force3D: true, overwrite: 'auto' });
+    };
+
+    const onPointerUp = (e) => {
+      const target = e.target.closest?.(interactiveSel);
+      if (!target) return;
+      gsap.to(target, { scale: 1, duration: 0.45, ease: 'elastic.out(1, 0.52)', force3D: true, overwrite: 'auto', clearProps: 'transform' });
+    };
+
+    const onPointerOver = (e) => {
+      if (!canHover) return;
+      const card = e.target.closest?.(cardSel);
+      if (card && !card.contains(e.relatedTarget)) {
+        gsap.to(card, { y: -3, scale: 1.01, duration: 0.25, ease: 'power2.out', force3D: true, overwrite: 'auto' });
+      }
+    };
+
+    const onPointerOut = (e) => {
+      if (!canHover) return;
+      const card = e.target.closest?.(cardSel);
+      if (card && !card.contains(e.relatedTarget)) {
+        gsap.to(card, { y: 0, scale: 1, duration: 0.3, ease: 'power2.out', force3D: true, overwrite: 'auto', clearProps: 'transform' });
+      }
+    };
+
+    root.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('pointercancel', onPointerUp, { passive: true });
+    if (canHover) {
+      root.addEventListener('pointerover', onPointerOver, { passive: true });
+      root.addEventListener('pointerout', onPointerOut, { passive: true });
+    }
+
+    return () => {
+      root.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      if (canHover) {
+        root.removeEventListener('pointerover', onPointerOver);
+        root.removeEventListener('pointerout', onPointerOut);
+      }
+    };
+  }, []);
+
   return (
     <div
       ref={rootRef}

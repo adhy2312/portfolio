@@ -435,11 +435,11 @@ const sendToMiniAdhy = async (
   const lastUserTurn = history[history.length - 1]?.parts?.[0]?.text || '';
 
   const buildLocalOfflineReply = () => {
+    const speaker = metaContext?.speaker || {};
+    const isVerifiedOwner = Boolean(metaContext?.ownerActive);
+    const speakerLabel = isVerifiedOwner ? 'Adhy' : (speaker.hasKnownName ? speaker.displayName : null);
     try {
       const lower = lastUserTurn.toLowerCase();
-      const speaker = metaContext?.speaker || {};
-      const isVerifiedOwner = Boolean(metaContext?.ownerActive);
-      const speakerLabel = isVerifiedOwner ? 'Adhy' : (speaker.hasKnownName ? speaker.displayName : null);
 
       if (summonedAgents && summonedAgents.length > 0) {
         if (summonedAgents.length === 1) {

@@ -44,6 +44,7 @@ export function BetaHero({ onOpenSection }) {
 
   const heroRef = useRef(null);
   const namePathSvgRef = useRef(null);
+  const greetingRef = useRef(null);
 
   const name = heroData?.name || 'Adhithya Mohan';
   const nameParts = name.trim().split(' ');
@@ -118,9 +119,39 @@ export function BetaHero({ onOpenSection }) {
           duration: 0.5,
           stagger: 0.04,
           ease: 'power3.out',
+          force3D: true,
           clearProps: 'transform'
         }
       );
+
+      // 2b. Lightweight GSAP glyph-decode micro-effect on greeting label
+      if (greetingRef.current) {
+        const targetText = greetingRef.current.dataset.text || greetingRef.current.textContent || '';
+        const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/·';
+        const state = { p: 0 };
+        gsap.to(state, {
+          p: 1,
+          duration: 0.55,
+          ease: 'power2.out',
+          onUpdate: () => {
+            if (!greetingRef.current) return;
+            const revealCount = Math.floor(state.p * targetText.length);
+            let out = '';
+            for (let i = 0; i < targetText.length; i++) {
+              const ch = targetText[i];
+              if (i < revealCount || ch === ' ') {
+                out += ch;
+              } else {
+                out += glyphs[(i + Math.floor(state.p * 18)) % glyphs.length];
+              }
+            }
+            greetingRef.current.textContent = out;
+          },
+          onComplete: () => {
+            if (greetingRef.current) greetingRef.current.textContent = targetText;
+          }
+        });
+      }
 
       // 3. Subtle LCP portrait scale settle (opacity: 1 from frame 0 for instant LCP)
       gsap.fromTo(
@@ -234,7 +265,7 @@ export function BetaHero({ onOpenSection }) {
           }}
         >
           <span className="beta-pulse-dot" />
-          <span className="beta-mono-label">{greeting}</span>
+          <span ref={greetingRef} data-text={greeting} className="beta-mono-label">{greeting}</span>
         </div>
 
         {/* Non-Overlapping Swiss Hero Grid */}
@@ -244,6 +275,26 @@ export function BetaHero({ onOpenSection }) {
             <h1
               className="beta-display-hero"
               style={{ marginBottom: '22px', cursor: 'default' }}
+              onClick={(e) => {
+                const chars = heroRef.current?.querySelectorAll('.beta-hero-char');
+                if (!chars || chars.length === 0) return;
+                const idx = Array.from(chars).indexOf(e.target);
+                gsap.fromTo(
+                  chars,
+                  { y: 0, scaleY: 1 },
+                  {
+                    y: -7,
+                    scaleY: 1.08,
+                    duration: 0.2,
+                    yoyo: true,
+                    repeat: 1,
+                    stagger: { amount: 0.24, from: idx >= 0 ? idx : 'center' },
+                    ease: 'power2.out',
+                    force3D: true,
+                    overwrite: 'auto'
+                  }
+                );
+              }}
             >
               <span style={{ display: 'inline-block', whiteSpace: 'nowrap', overflow: 'hidden', verticalAlign: 'bottom' }}>
                 {firstName.split('').map((ch, idx) => (
