@@ -355,15 +355,17 @@ const buildActivePrompt = (base, owner, contextData, summonedAgents = [], ragSni
       ext += ` Topic shifted to ${contextData.lastTopicShift} — bridge naturally from the previous topic.`;
     }
   }
+  if (contextData.rollingSummary) {
+    ext += `\nEarlier in this conversation: ${contextData.rollingSummary}`;
+  }
 
   if (/\b(roast|mess with|useless|dumb|stupid|fake|trash|mid|overrated|bot|clown|shut up|loser)\b/i.test(userText || '')) {
     ext += `\nBanter Mode: The user is playfully teasing/messing with you. Drop the polite assistant tone and fire back with sharp, witty, dry-sarcastic comeback banter (never abusive/hateful, and keep all security boundaries intact).`;
   }
 
-  ext += `\n\n== HUMANE CONVERSATION & CONTEXT ==
-- UI: Default (Modern) Swiss GSAP experience (OG Legacy is in SiteModeSwitcher). Sections: about, skills, experience, works, process, timeline, creative (ImageKit), recognition, contact.
-- Roles: Media Secretary @ MBCET Senate, Co-Founder @ Finance Club MBCET, Lead Photographer @ FRAMES, Ex-Chairperson @ ISTE SC MBCET (never call him current Chairperson).
-- Be genuinely human, perceptive, warm, and natural: read the user's real intent, match their length/energy (1–3 crisp sentences for casual chat; deep structured reasoning for technical/architecture questions), connect dots from earlier turns, challenge weak assumptions kindly, and suggest a helpful next step when useful. Never say "As an AI", never dump agent/spec lists unprompted, and never invent facts or memories.`;
+  ext += `\n\n== COMPACT PAGE MAP ==
+- Sections: about, skills, experience, works, process, timeline, creative, recognition, contact.
+- Verified Roles: Media Secretary @ MBCET Senate, Co-Founder @ Finance Club MBCET, Lead Photographer @ FRAMES, Ex-Chairperson @ ISTE SC MBCET (never call him current Chairperson).`;
 
   if (!owner.active) return base + ext;
 
@@ -1018,6 +1020,7 @@ const MiniAdhy = () => {
       sessionStorage.removeItem(SESSION_SPEAKER_KEY);
     } catch {}
     setSessionSpeakerName(null);
+    rollingSummaryRef.current = '';
     historyRef.current = [];
     setMessages([
       { role: 'bot', text: "Neural session memory purged. Mini-Adhy standing by for new engineering inquiries." }
@@ -1122,6 +1125,7 @@ const MiniAdhy = () => {
   /* Debounce guard — prevents rapid-fire sends that trigger rate limits */
   const lastSentRef = useRef(0);
   const cmsKnowledgeRef = useRef('');
+  const rollingSummaryRef = useRef('');
 
   /* Fetch extra knowledge from Sanity CMS and append to system prompt */
   useEffect(() => {
@@ -1424,8 +1428,16 @@ const MiniAdhy = () => {
       { role: 'user', parts: [{ text: safeText }] },
     ];
 
-    // Multi-turn context window: up to 20 messages (10 complete interactions) for thought continuity
+    // Multi-turn context window: up to 20 messages; compact dropped turns into a rolling summary
     if (newHistory.length > 20) {
+      const dropped = newHistory.slice(0, newHistory.length - 20);
+      const userSnippets = dropped
+        .filter((t) => t.role === 'user' && t.parts?.[0]?.text)
+        .map((t) => t.parts[0].text.trim().slice(0, 60));
+      if (userSnippets.length > 0) {
+        const merged = [rollingSummaryRef.current, ...userSnippets].filter(Boolean).join(' | ');
+        rollingSummaryRef.current = merged.slice(-280);
+      }
       newHistory = newHistory.slice(newHistory.length - 20);
       if (newHistory[0].role !== 'user') {
         newHistory = newHistory.slice(1);
@@ -1449,7 +1461,8 @@ const MiniAdhy = () => {
       voiceLang,
       voiceLangLabel: voiceLangObj?.label || 'English (India)',
       coveredTopics: detectedTopics,
-      lastTopicShift: newTopic
+      lastTopicShift: newTopic,
+      rollingSummary: rollingSummaryRef.current
     };
     const summoned = detectSummonedAgents(safeText);
     const ragSnippets = portfolioRagIndex.search(safeText, 3);

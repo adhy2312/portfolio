@@ -128,6 +128,29 @@ function makeScopedCacheKey({ query, mode, voiceLang, taskCategory, isFreshTurn,
 export class MiniAdhyIntelligenceService {
   constructor() {
     this.recentTelemetry = [];
+    this._providerHealth = new Map();
+    this._circuitCooldownMs = 60000;
+  }
+
+  _isCircuitOpen(provider) {
+    const state = this._providerHealth.get(provider);
+    if (!state) return false;
+    if (state.openUntil && Date.now() < state.openUntil) return true;
+    if (state.openUntil && Date.now() >= state.openUntil) {
+      this._providerHealth.set(provider, { failures: 0, openUntil: 0 });
+    }
+    return false;
+  }
+
+  _recordProviderSuccess(provider) {
+    this._providerHealth.set(provider, { failures: 0, openUntil: 0 });
+  }
+
+  _recordProviderFailure(provider) {
+    const prev = this._providerHealth.get(provider) || { failures: 0, openUntil: 0 };
+    const failures = prev.failures + 1;
+    const openUntil = failures >= 2 ? Date.now() + this._circuitCooldownMs : 0;
+    this._providerHealth.set(provider, { failures, openUntil });
   }
 
   recordTelemetry(entry) {
@@ -250,63 +273,71 @@ export class MiniAdhyIntelligenceService {
     }
 
     // ── TIER 1: Unified Backend Gateway (/api/gemini with server-side Gemini -> Groq -> HF fallback) ──
-    try {
-      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
+    if (!this._isCircuitOpen('gemini')) {
       try {
-        const res = await fetch('/api/gemini', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller ? controller.signal : undefined,
-          body: JSON.stringify({
-            agent: 'MINI_ADHY',
-            model: 'gemini-2.5-flash',
-            system_instruction: { parts: [{ text: boundedPrompt }] },
-            contents: trimmedHistory.length > 0 ? trimmedHistory : [{ role: 'user', parts: [{ text: userInput }] }],
-            generationConfig: {
-              temperature: task.temperature,
-              maxOutputTokens
-            }
-          })
-        });
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
+        try {
+          const res = await fetch('/api/gemini', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller ? controller.signal : undefined,
+            body: JSON.stringify({
+              agent: 'MINI_ADHY',
+              model: 'gemini-2.5-flash',
+              system_instruction: { parts: [{ text: boundedPrompt }] },
+              contents: trimmedHistory.length > 0 ? trimmedHistory : [{ role: 'user', parts: [{ text: userInput }] }],
+              generationConfig: {
+                temperature: task.temperature,
+                maxOutputTokens
+              }
+            })
+          });
 
-        if (res && res.ok) {
-          const contentType = res.headers.get('content-type') || '';
-          if (contentType.includes('application/json')) {
-            const data = await res.json();
-            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (text && text.trim()) {
-              if (canUseCache) responseLRUCache.set(cacheKey, text);
-              const meta = {
-                success: true,
-                text,
-                provider: data._provider || 'gemini',
-                model: data._activeModel || 'gemini-2.5-flash',
-                sourceType: 'real_inference',
-                fallbackUsed: Boolean(data._fallbackUsed),
-                fallbackReason: data._fallbackReason || null,
-                cacheHit: false,
-                latencyMs: Date.now() - startMs,
-                taskCategory: task.category,
-                usage: {
-                  inputTokensEst,
-                  outputTokensEst: estimateTokens(text),
-                  estimated: true
-                }
-              };
-              this.recordTelemetry(meta);
-              return meta;
+          if (res && res.ok) {
+            const contentType = res.headers.get('content-type') || '';
+            if (contentType.includes('application/json')) {
+              const data = await res.json();
+              const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (text && text.trim()) {
+                this._recordProviderSuccess('gemini');
+                if (canUseCache) responseLRUCache.set(cacheKey, text);
+                const meta = {
+                  success: true,
+                  text,
+                  provider: data._provider || 'gemini',
+                  model: data._activeModel || 'gemini-2.5-flash',
+                  sourceType: 'real_inference',
+                  fallbackUsed: Boolean(data._fallbackUsed),
+                  fallbackReason: data._fallbackReason || null,
+                  cacheHit: false,
+                  latencyMs: Date.now() - startMs,
+                  taskCategory: task.category,
+                  usage: {
+                    inputTokensEst,
+                    outputTokensEst: estimateTokens(text),
+                    estimated: true
+                  }
+                };
+                this.recordTelemetry(meta);
+                return meta;
+              }
             }
+            this._recordProviderFailure('gemini');
+            lastFailureReason = 'GATEWAY_EMPTY_RESPONSE';
+          } else {
+            this._recordProviderFailure('gemini');
+            lastFailureReason = `GATEWAY_HTTP_${res ? res.status : 'ERR'}`;
           }
-          lastFailureReason = 'GATEWAY_EMPTY_RESPONSE';
-        } else {
-          lastFailureReason = `GATEWAY_HTTP_${res ? res.status : 'ERR'}`;
+        } finally {
+          if (timer) clearTimeout(timer);
         }
-      } finally {
-        if (timer) clearTimeout(timer);
+      } catch (err) {
+        this._recordProviderFailure('gemini');
+        lastFailureReason = err?.name === 'AbortError' ? 'GATEWAY_TIMEOUT' : 'GATEWAY_NETWORK_ERROR';
       }
-    } catch (err) {
-      lastFailureReason = err?.name === 'AbortError' ? 'GATEWAY_TIMEOUT' : 'GATEWAY_NETWORK_ERROR';
+    } else {
+      lastFailureReason = 'GEMINI_CIRCUIT_OPEN';
     }
 
     // ── TIER 2: Groq LPU Fallback (Preserves Full Prompt & History) ──

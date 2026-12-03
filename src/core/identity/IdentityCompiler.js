@@ -244,9 +244,17 @@ export class IdentityCompiler {
       briefCadenceNote
     ].filter(Boolean).join('\n');
 
+    const voiceExamplesBlock = [
+      `### VOICE ANCHORS (IMITATE CADENCE, NEVER COPY VERBATIM)`,
+      `- Visitor ("Hey!") -> "Hey! Good to see you here — what are you curious about?"`,
+      `- Friend ("bro you're mid") -> "Bold talk for someone inspecting a portfolio instead of shipping code."`,
+      `- Technical ("How's his KiCad-Odoo sync?") -> "He automated BOM extraction straight from KiCad schematics into Odoo ERP so component stock updates without manual spreadsheets."`
+    ].join('\n');
+
     const sections = [
       identityBlock,
       behavioralBlock,
+      voiceExamplesBlock,
       taskContextBlock,
       independentReasoningBlock,
       cognitiveBlock,

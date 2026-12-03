@@ -201,6 +201,19 @@ describe('Mini-Adhy Speaker Identity Attribution (Owner vs Visitor)', () => {
     expect(shortVisitor.systemPrompt).toContain('Self-Correction & Recovery');
     expect(shortVisitor.systemPrompt).toContain('Out-of-Scope Steering');
     expect(shortVisitor.systemPrompt).toContain('Playful Clapback & Banter');
+    expect(shortVisitor.systemPrompt).toContain('VOICE ANCHORS');
+  });
+
+  test('13. MiniAdhyIntelligenceService circuit breaker opens after 2 consecutive failures and recovers cleanly', () => {
+    const { MiniAdhyIntelligenceService } = require('../ai/MiniAdhyIntelligenceService');
+    const svc = new MiniAdhyIntelligenceService();
+    expect(svc._isCircuitOpen('gemini')).toBe(false);
+    svc._recordProviderFailure('gemini');
+    expect(svc._isCircuitOpen('gemini')).toBe(false);
+    svc._recordProviderFailure('gemini');
+    expect(svc._isCircuitOpen('gemini')).toBe(true);
+    svc._recordProviderSuccess('gemini');
+    expect(svc._isCircuitOpen('gemini')).toBe(false);
   });
 
   test('7. Adhy canonical identity remains unchanged regardless of who is interacting', () => {
