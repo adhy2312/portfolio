@@ -58,10 +58,16 @@ export function BetaSplashLoader({ onDone }) {
   const dotRef = useRef(null);
   const rippleOuterRef = useRef(null);
   const rippleInnerRef = useRef(null);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+  const finishedRef = useRef(false);
 
   useLayoutEffect(() => {
     if (!visible || !overlayRef.current) {
-      if (onDone) onDone();
+      if (!finishedRef.current && onDoneRef.current) {
+        finishedRef.current = true;
+        onDoneRef.current();
+      }
       return;
     }
 
@@ -69,18 +75,18 @@ export function BetaSplashLoader({ onDone }) {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (prefersReduced) {
+    const finishSplash = () => {
+      if (finishedRef.current) return;
+      finishedRef.current = true;
       hasPlayedBetaSplash = true;
       setVisible(false);
-      if (onDone) onDone();
+      if (onDoneRef.current) onDoneRef.current();
+    };
+
+    if (prefersReduced) {
+      finishSplash();
       return;
     }
-
-    const finishSplash = () => {
-      hasPlayedBetaSplash = true;
-      setVisible(false);
-      if (onDone) onDone();
-    };
 
     const safetyTimer = setTimeout(finishSplash, 2900);
 
@@ -192,7 +198,7 @@ export function BetaSplashLoader({ onDone }) {
       clearTimeout(safetyTimer);
       ctx.revert();
     };
-  }, [visible, onDone]);
+  }, [visible]);
 
   if (!visible) return null;
 

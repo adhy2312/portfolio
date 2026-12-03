@@ -9,9 +9,9 @@ export default async function handler(req, res) {
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
 
-  const CLIENT_ID = (process.env.SPOTIFY_CLIENT_ID || process.env.REACT_APP_SPOTIFY_CLIENT_ID || '').trim();
-  const CLIENT_SECRET = (process.env.SPOTIFY_CLIENT_SECRET || process.env.REACT_APP_SPOTIFY_CLIENT_SECRET || '').trim();
-  const REFRESH_TOKEN = (process.env.SPOTIFY_REFRESH_TOKEN || process.env.REACT_APP_SPOTIFY_REFRESH_TOKEN || '').trim();
+  const CLIENT_ID = (process.env.SPOTIFY_CLIENT_ID || '').trim();
+  const CLIENT_SECRET = (process.env.SPOTIFY_CLIENT_SECRET || '').trim();
+  const REFRESH_TOKEN = (process.env.SPOTIFY_REFRESH_TOKEN || '').trim();
 
   if (!CLIENT_ID || !CLIENT_SECRET || !REFRESH_TOKEN) {
     return res.status(500).json({ error: 'Spotify API secrets are missing.', isPlaying: false });

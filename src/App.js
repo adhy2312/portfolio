@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { ScrollTrigger } from './hooks/useGSAPAnimations';
 import './index.css';
 import './modes/BetaMode.css';
@@ -384,21 +384,26 @@ function AppContent() {
 
   useEffect(() => {
     if (!loading) {
-      window.scrollTo(0, 0);
       window.dispatchEvent(new CustomEvent('system-boot'));
-      requestAnimationFrame(() => {
+      if (!window.location.hash) {
         window.scrollTo(0, 0);
-      });
-      setTimeout(() => {
-        window.scrollTo(0, 0);
+        requestAnimationFrame(() => window.scrollTo(0, 0));
+      }
+      const bootTimer = setTimeout(() => {
+        if (!window.location.hash) {
+          window.scrollTo(0, 0);
+        }
         ScrollTrigger.refresh();
       }, 100);
+      return () => clearTimeout(bootTimer);
     }
   }, [loading]);
 
+  const eggTimerRef = useRef(null);
   const triggerEgg = (name, duration = 5000) => {
     setActiveEgg(name);
-    setTimeout(() => setActiveEgg(null), duration);
+    if (eggTimerRef.current) clearTimeout(eggTimerRef.current);
+    eggTimerRef.current = setTimeout(() => setActiveEgg(null), duration);
   };
 
   /* ══════════════════════════════════════════════════════════════════
@@ -519,14 +524,14 @@ function App() {
     if (typeof window === 'undefined') return false;
     const p = (window.location.pathname || '').toLowerCase();
     const h = (window.location.hash || '').toLowerCase();
-    const s = (window.location.search || '').toLowerCase();
+    const hasAgentPParam = new URLSearchParams(window.location.search || '').has('agentp');
     return (
       p === '/agentp' ||
       p === '/agentp/' ||
       p.startsWith('/agentp/') ||
       h === '#agentp' ||
       h === '#/agentp' ||
-      s.includes('agentp')
+      hasAgentPParam
     );
   };
 

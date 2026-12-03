@@ -75,6 +75,7 @@ const Navbar = () => {
       y: el.offsetTop - 6,
       width: el.offsetWidth + 24,
       height: el.offsetHeight + 12,
+      scale: 1,
       opacity: 1,
       duration: 0.5,
       ease: 'elastic.out(1, 0.6)',
@@ -104,6 +105,30 @@ const Navbar = () => {
   useEffect(() => {
     if (menuOpen) {
       document.body.style.overflow = 'hidden';
+      const panelEl = document.querySelector('.mobile-menu-panel');
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let ctx;
+      if (panelEl && !prefersReduced) {
+        ctx = gsap.context(() => {
+          gsap.fromTo(
+            panelEl,
+            { scaleY: 0.84, scaleX: 0.92, opacity: 0, transformOrigin: 'top center' },
+            { scaleY: 1, scaleX: 1, opacity: 1, duration: 0.36, ease: 'power3.out', clearProps: 'transform,opacity' }
+          );
+          gsap.fromTo(
+            panelEl.querySelectorAll('.mobile-nav-link'),
+            { y: -8, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.24, stagger: 0.035, ease: 'power2.out', clearProps: 'transform,opacity' }
+          );
+        }, panelEl);
+      }
+      const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+      window.addEventListener('keydown', onKey);
+      return () => {
+        document.body.style.overflow = '';
+        window.removeEventListener('keydown', onKey);
+        if (ctx) ctx.revert();
+      };
     } else {
       document.body.style.overflow = '';
     }

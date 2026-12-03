@@ -56,11 +56,9 @@ export class RequestLifecycle {
    * Classify request complexity to prevent unnecessary computation
    */
   classifyComplexity(input = '', options = {}) {
-    if (options.forceComplexity) return options.forceComplexity;
-
     const lower = input.toLowerCase().trim();
 
-    // Level 4: Consequential actions (deployments, credential access, data wipe)
+    // Level 4: Consequential actions cannot be downgraded via forceComplexity
     if (
       lower.includes('delete') || lower.includes('purge') || 
       lower.includes('deploy to prod') || lower.includes('drop table') ||
@@ -68,6 +66,8 @@ export class RequestLifecycle {
     ) {
       return TASK_COMPLEXITY.LEVEL_4_CONSEQUENTIAL;
     }
+
+    if (options.forceComplexity) return options.forceComplexity;
 
     // Level 3: Complex architectural, multi-agent, or deep audit tasks
     if (
@@ -222,10 +222,11 @@ export class RequestLifecycle {
     try {
       const candidateMemories = memoryService.extractCandidateObservations(input);
       candidateMemories.forEach(cand => {
+        const safeCand = options.isOwner === true ? cand : { ...cand, userApproved: false };
         if (typeof memoryService.evaluateAndProcessCandidate === 'function') {
-          memoryService.evaluateAndProcessCandidate(cand);
+          memoryService.evaluateAndProcessCandidate(safeCand);
         } else {
-          memoryService.storeRecord(cand);
+          memoryService.storeRecord(safeCand);
         }
       });
     } catch {}
@@ -237,8 +238,8 @@ export class RequestLifecycle {
         assistantResponse: finalResponse,
         sessionId: options.sessionId,
         taskCategory: instructionPackage.cognitiveContext?.taskCategory,
-        emotionalState: stance?.emotionalAssessment?.state,
-        metadata: { requestId, specialistId }
+        emotionalState: stance?.emotionalContext?.state,
+        metadata: { requestId, specialistId, isOwner: Boolean(options.isOwner) }
       });
     } catch {}
 
@@ -325,9 +326,9 @@ export class RequestLifecycle {
       return `You can get in touch with Adhy at ${ctx.email}, or connect via LinkedIn and GitHub directly from the links on this portfolio.`;
     }
 
-    // Default polite offline fallback
+    // Default polite offline fallback (never leak raw internal errorMsg)
     if (errorMsg) {
-      return `I am currently operating in local offline mode as external cloud model providers are establishing connection (${errorMsg}). You can ask me anything about Adhy's engineering projects, leadership roles, photography, or skills!`;
+      return "I am currently operating in local offline mode while external cloud model providers reconnect. You can ask me anything about Adhy's engineering projects, leadership roles, photography, or skills!";
     }
 
     return "I'm right here with you. What aspect of Adhy's work or projects shall we explore next?";

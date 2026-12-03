@@ -47,15 +47,15 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response && response.status === 200) {
             const responseToCache = response.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', responseToCache)).catch(() => {})
+            );
           }
           return response;
         })
         .catch(() => {
-          return caches.match(event.request).then((cached) => {
-            return cached || caches.match('/index.html');
+          return caches.match('/index.html').then((cached) => {
+            return cached || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
           });
         })
     );
@@ -72,9 +72,9 @@ self.addEventListener('fetch', (event) => {
             return response;
           }
           const responseToCache = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache)).catch(() => {})
+          );
           return response;
         });
       })

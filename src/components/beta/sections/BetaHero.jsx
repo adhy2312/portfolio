@@ -44,7 +44,6 @@ export function BetaHero({ onOpenSection }) {
 
   const heroRef = useRef(null);
   const namePathSvgRef = useRef(null);
-  const hasAnimatedRef = useRef(false);
 
   const name = heroData?.name || 'Adhithya Mohan';
   const nameParts = name.trim().split(' ');

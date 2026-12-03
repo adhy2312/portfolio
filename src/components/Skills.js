@@ -338,6 +338,7 @@ const SunburstChart = ({ categories, activeIndex, onSegmentClick }) => {
   const [tilt, setTilt] = useState({ x: 0, y: 0, glareX: 50, glareY: 50 });
 
   const segCount = categories.length;
+  if (!segCount) return null;
   const degPerSeg = (TOTAL_DEG - segCount * GAP_DEG) / segCount;
 
   // Build segments with angular geometry
@@ -539,7 +540,7 @@ const SunburstChart = ({ categories, activeIndex, onSegmentClick }) => {
                 onMouseLeave={() => setHoveredIndex(null)}
                 role="button"
                 tabIndex={0}
-                aria-label={`${cat.title}, ${cat.skills.length} skills`}
+                aria-label={`${cat.title}, ${cat.skills?.length || 0} skills`}
                 onKeyDown={e => e.key === 'Enter' && handleSegClick(i)}
                 style={{ cursor: 'pointer' }}
               >
@@ -768,7 +769,7 @@ const SunburstChart = ({ categories, activeIndex, onSegmentClick }) => {
               fontFamily="'Fira Code', monospace"
               style={{ pointerEvents: 'none' }}
             >
-              {effectiveCat.skills.length}
+              {effectiveCat.skills?.length || 0}
             </text>
 
             <text

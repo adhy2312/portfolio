@@ -59,6 +59,7 @@ export class VisualInputManager {
     }
 
     this.stopCamera();
+    const startToken = (this._startToken = (this._startToken || 0) + 1);
 
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -107,6 +108,11 @@ export class VisualInputManager {
           classified.name = 'NotAllowedError';
         }
         throw classified;
+      }
+
+      if (this._startToken !== startToken) {
+        stream.getTracks().forEach((t) => { try { t.stop(); } catch {} });
+        return null;
       }
 
       this.mediaStream = stream;

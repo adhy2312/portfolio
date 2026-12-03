@@ -10,7 +10,8 @@ export const client = createClient({
   projectId: SANITY_PROJECT_ID,
   dataset: SANITY_DATASET,
   apiVersion: '2023-05-03',
-  useCdn: false,
+  perspective: 'published',
+  useCdn: process.env.NODE_ENV === 'production',
 });
 
 const builder = imageUrlBuilder(client);

@@ -182,8 +182,8 @@ export class IdentityAuthService {
       return false;
     }
 
-    if (email && allowedEmails.length > 0) {
-      return allowedEmails.includes(email.toLowerCase());
+    if (allowedEmails.length > 0) {
+      return Boolean(email) && allowedEmails.includes(email.toLowerCase());
     }
     return true;
   }

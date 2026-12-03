@@ -61,8 +61,8 @@ export class MemoryService {
     this.auditLog = [];
     this.storageAdapter = storageAdapter || this.createDefaultStorageAdapter();
     this.isCollectionEnabled = true;
-    this.initBaselineMemories();
     this.loadState();
+    this.initBaselineMemories();
     this.migrateLegacyStores();
   }
 
@@ -167,7 +167,7 @@ export class MemoryService {
     ];
 
     baselines.forEach(b => {
-      if (!this.records.has(b.id)) {
+      if (!this.records.has(b.id) && !this.tombstones.has(b.id)) {
         this.storeRecord(b);
       }
     });
@@ -379,9 +379,20 @@ export class MemoryService {
       const raw = this.storageAdapter.get(this.storageKey) || this.storageAdapter.get(this.legacyKey);
       if (raw) {
         const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          if (Array.isArray(parsed.tombstones)) {
+            parsed.tombstones.forEach(t => { if (t && t.id) this.tombstones.set(t.id, t); });
+          }
+          if (Array.isArray(parsed.projects)) {
+            parsed.projects.forEach(p => { if (p && p.id) this.projects.set(p.id, p); });
+          }
+          if (Array.isArray(parsed.decisions)) {
+            parsed.decisions.forEach(d => { if (d && d.id) this.decisions.set(d.id, d); });
+          }
+        }
         const recordsList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.records) ? parsed.records : []);
         recordsList.forEach(rec => {
-          if (rec && rec.id) {
+          if (rec && rec.id && !this.tombstones.has(rec.id)) {
             this.records.set(rec.id, {
               ...rec,
               memoryType: rec.memoryType || this._inferMemoryType(rec.category),
@@ -390,18 +401,6 @@ export class MemoryService {
             });
           }
         });
-
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          if (Array.isArray(parsed.projects)) {
-            parsed.projects.forEach(p => { if (p && p.id) this.projects.set(p.id, p); });
-          }
-          if (Array.isArray(parsed.decisions)) {
-            parsed.decisions.forEach(d => { if (d && d.id) this.decisions.set(d.id, d); });
-          }
-          if (Array.isArray(parsed.tombstones)) {
-            parsed.tombstones.forEach(t => { if (t && t.id) this.tombstones.set(t.id, t); });
-          }
-        }
       }
     } catch {}
   }
@@ -1690,11 +1689,18 @@ export class MemoryService {
 
   rejectMemory(id) {
     const rec = this.records.get(id);
-    if (!rec) return false;
-    this.records.delete(id);
-    this.saveState();
-    this._logAudit(rec, 'REJECTED', 'Owner rejected memory');
-    return true;
+    if (rec && rec.id) {
+      this.records.delete(id);
+      this.tombstones.set(id, {
+        id,
+        tombstonedAt: new Date().toISOString(),
+        reason: 'Owner rejected memory',
+        authority: 'owner'
+      });
+      this.saveState();
+      this._logAudit(rec, 'REJECTED', 'Owner rejected memory');
+      return true;
+    }
   }
 
   editPendingMemory(id, changes = {}) {

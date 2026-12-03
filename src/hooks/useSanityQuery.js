@@ -74,6 +74,10 @@ export function useSanityQuery(query, params = {}, options = {}) {
 
   const [error, setError] = useState(null);
   const isMountedRef = useRef(true);
+  const paramsRef = useRef(params);
+  paramsRef.current = params;
+  const initialFallbackRef = useRef(initialFallback);
+  initialFallbackRef.current = initialFallback;
 
   const executeFetch = useCallback(async (isBackground = false) => {
     if (!isBackground) {
@@ -82,7 +86,7 @@ export function useSanityQuery(query, params = {}, options = {}) {
     setError(null);
 
     try {
-      const result = await cachedSanityFetch(query, params, { staleTime, force: options.force });
+      const result = await cachedSanityFetch(query, paramsRef.current, { staleTime, force: options.force });
       if (isMountedRef.current) {
         setData(result);
         setIsLoading(false);
@@ -95,7 +99,7 @@ export function useSanityQuery(query, params = {}, options = {}) {
       }
       return null;
     }
-  }, [query, cacheKey, staleTime, options.force]);
+  }, [query, staleTime, options.force]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -110,7 +114,7 @@ export function useSanityQuery(query, params = {}, options = {}) {
         executeFetch(true);
       }
     } else {
-      setData(initialFallback);
+      setData(initialFallbackRef.current);
       executeFetch(false);
     }
 

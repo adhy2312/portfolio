@@ -7,6 +7,16 @@ dotenv.config();
 // Also attempt loading root .env if in dev
 dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
 
+const booleanFromEnv = z.preprocess((val) => {
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'string') {
+    const normalized = val.trim().toLowerCase();
+    if (['true', '1', 'yes', 'on'].includes(normalized)) return true;
+    if (['false', '0', 'no', 'off', ''].includes(normalized)) return false;
+  }
+  return val;
+}, z.boolean());
+
 export const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().min(1024).max(65535).default(3001),
@@ -23,7 +33,7 @@ export const EnvSchema = z.object({
   SUPABASE_JWKS_URL: z.string().url().optional(),
   SUPABASE_JWT_SECRET: z.string().min(16).optional(),
   SUPABASE_JWT_ISSUER: z.string().optional(),
-  ALLOW_OFFLINE_JWT_VERIFICATION: z.coerce.boolean().default(false),
+  ALLOW_OFFLINE_JWT_VERIFICATION: booleanFromEnv.default(false),
   DATABASE_URL: z.string().optional(),
 
   // Owner Authorization & Security (Server-controlled allowlist)
@@ -33,14 +43,14 @@ export const EnvSchema = z.object({
   APPROVAL_SIGNING_SECRET: z.string().min(32, 'APPROVAL_SIGNING_SECRET must be at least 32 characters').optional(),
   VISITOR_SESSION_SIGNING_SECRET: z.string().min(32, 'VISITOR_SESSION_SIGNING_SECRET must be at least 32 characters').optional(),
   VISITOR_SESSION_SIGNING_SECRET_PREVIOUS: z.string().min(32).optional(),
-  ALLOW_TEST_AUTH: z.coerce.boolean().default(false),
-  ALLOW_OWNER_DATA_ON_CLOUD: z.coerce.boolean().default(false),
+  ALLOW_TEST_AUTH: booleanFromEnv.default(false),
+  ALLOW_OWNER_DATA_ON_CLOUD: booleanFromEnv.default(false),
 
   // Rate Limiting & Distributed Redis Cache
   REDIS_URL: z.string().optional(),
   UPSTASH_REDIS_REST_URL: z.string().url().optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
-  RATE_LIMIT_FAIL_CLOSED: z.coerce.boolean().default(false),
+  RATE_LIMIT_FAIL_CLOSED: booleanFromEnv.default(false),
   TRUSTED_PROXIES: z.string().default('127.0.0.1,::1,::ffff:127.0.0.1'),
   TRUST_PROXY: z.string().optional(),
 

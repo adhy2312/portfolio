@@ -21,7 +21,6 @@ import { improvementProposalEngine } from './ImprovementProposalEngine.js';
 import { controlledExperimentRunner } from './ControlledExperimentRunner.js';
 import { modelDriftDetector } from './ModelDriftDetector.js';
 import { productionSafetyGuard } from './ProductionSafetyGuard.js';
-import { permissionRegistry } from '../agents/PermissionRegistry.js';
 import { mockApprovalProvider } from '../security/ServerApprovalService.js';
 import {
   OUTCOME_STATUS,
@@ -217,19 +216,27 @@ export class MetacognitionEngine {
       };
     }
 
-    // Step 6: Obtain cryptographically bound owner approval token
+    // Step 6: Require explicit externally supplied owner approval token (never self-mint)
+    const resolvedToken = typeof options.approvalProvider === 'function'
+      ? await options.approvalProvider(proposal)
+      : options.approvalToken;
+    if (!resolvedToken) {
+      cycleLog.push({
+        step: 6,
+        action: 'AWAITING_EXTERNAL_HUMAN_APPROVAL',
+        proposalId: proposal.proposalId
+      });
+      return {
+        success: true,
+        mode: 'STAGED_FOR_HUMAN_APPROVAL',
+        isSimulated: false,
+        proposal,
+        cycleLog
+      };
+    }
+
     const approverName = options.approver || 'Adhithya Mohan';
-    const issuedToken = permissionRegistry.issueApprovalToken(
-      'metacognition',
-      'DEPLOY_PROPOSAL',
-      {
-        proposalId: proposal.proposalId,
-        proposedChange: proposal.proposedChange,
-        deployToProduction: true
-      },
-      approverName
-    );
-    const approvalResult = this.safety.approveDeployment(proposal, issuedToken.id, approverName);
+    const approvalResult = this.safety.approveDeployment(proposal, resolvedToken, approverName);
 
     if (!approvalResult.approved) {
       throw new Error(`Approval failed: ${approvalResult.error}`);

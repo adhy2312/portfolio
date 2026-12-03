@@ -51,7 +51,11 @@ export class ProductionSafetyGuard {
   }
 
   getActiveConfig() {
-    return { ...this.activeProductionConfig };
+    try {
+      return structuredClone(this.activeProductionConfig);
+    } catch {
+      return JSON.parse(JSON.stringify(this.activeProductionConfig));
+    }
   }
 
   /**
@@ -76,8 +80,16 @@ export class ProductionSafetyGuard {
       }
     }
 
-    // Check for forbidden actions
-    for (const action of SAFETY_RESTRICTIONS.FORBIDDEN_ACTIONS) {
+    // Check for forbidden actions (snake_case & camelCase equivalents)
+    const forbiddenActions = [
+      ...SAFETY_RESTRICTIONS.FORBIDDEN_ACTIONS,
+      'disableAuthorization',
+      'bypassSecurity',
+      'autoConsentBiosignals',
+      'retainRawBuffers',
+      'alterCreator'
+    ];
+    for (const action of forbiddenActions) {
       if (patchString.includes(action.toLowerCase())) {
         return {
           allowed: false,
@@ -204,8 +216,6 @@ export class ProductionSafetyGuard {
           error: `Token verification failed: ${verifyRes.reason}`
         };
       }
-    } else if (typeof approvalToken === 'string' && approvalToken.startsWith('token_adhithya_')) {
-      // Legacy test token fallback for verified creator
     } else {
       return {
         approved: false,
@@ -314,8 +324,10 @@ export class ProductionSafetyGuard {
   }
 
   _applyPatch(target, patch) {
+    if (!target || typeof target !== 'object' || !patch || typeof patch !== 'object') return;
     for (const [key, val] of Object.entries(patch)) {
-      if (typeof val === 'object' && val !== null && !Array.isArray(val) && typeof target[key] === 'object') {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+      if (typeof val === 'object' && val !== null && !Array.isArray(val) && target[key] !== null && typeof target[key] === 'object') {
         this._applyPatch(target[key], val);
       } else {
         target[key] = val;

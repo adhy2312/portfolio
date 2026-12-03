@@ -10,12 +10,12 @@ gsap.registerPlugin(ScrollTrigger);
 const TrustedBy = () => {
   const [brands, setBrands] = useState([]);
   const { getStoryForSection, openStory } = useStory();
-  const hasStory = !!getStoryForSection('trusted');
+  const hasStory = !!getStoryForSection('trustedBy');
   const sectionRef = useRef(null);
   const headerRef = useRef(null);
 
   useEffect(() => {
-    const query = '*[_type == "trustedBy"] | order(order asc)';
+    const query = '*[_type == "trustedBy" && !(_id in path("drafts.**"))] | order(order asc)';
     client.fetch(query).then((data) => {
       if (data && data.length > 0) setBrands(data);
     }).catch(console.error);
@@ -62,7 +62,7 @@ const TrustedBy = () => {
               Trusted <span>By</span>
             </h2>
             {hasStory && (
-              <button className="story-btn" onClick={() => openStory('trusted')} aria-label="Read story behind this section">
+              <button className="story-btn" onClick={() => openStory('trustedBy')} aria-label="Read story behind this section">
                 <span>✦</span> See Story
               </button>
             )}

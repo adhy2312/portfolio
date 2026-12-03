@@ -74,9 +74,10 @@ function timingSafeCompare(a = '', b = '') {
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
 // Fail closed in production if security secrets are missing (never reuse ADMIN_PASSCODE as session signing key)
+const OWNER_SECRET_SEED = process.env.OWNER_CODE || process.env.OWNER_CODE_LEGACY;
 let SIGNING_SECRET = process.env.SESSION_SECRET || (
-  process.env.OWNER_CODE
-    ? crypto.createHmac('sha256', 'adhy-session-key-v2').update(process.env.OWNER_CODE).digest('hex')
+  OWNER_SECRET_SEED
+    ? crypto.createHmac('sha256', 'adhy-session-key-v2').update(OWNER_SECRET_SEED).digest('hex')
     : null
 );
 if (!SIGNING_SECRET) {

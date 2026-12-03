@@ -67,9 +67,12 @@ const MODEL_MAPPINGS = {
   'minilm-embed': 'sentence-transformers/all-MiniLM-L6-v2'
 };
 
+const ALLOWED_HF_MODELS = new Set(Object.values(MODEL_MAPPINGS));
+
 const resolveModelId = (inputModel) => {
-  if (!inputModel) return 'Qwen/Qwen2.5-72B-Instruct';
-  return MODEL_MAPPINGS[inputModel] || inputModel;
+  if (!inputModel || typeof inputModel !== 'string') return 'Qwen/Qwen2.5-72B-Instruct';
+  const mapped = MODEL_MAPPINGS[inputModel] || inputModel;
+  return ALLOWED_HF_MODELS.has(mapped) ? mapped : 'Qwen/Qwen2.5-72B-Instruct';
 };
 
 export default async function handler(req, res) {

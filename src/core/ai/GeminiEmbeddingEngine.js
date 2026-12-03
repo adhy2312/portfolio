@@ -89,24 +89,27 @@ function generateDeterministicVector(text, dimensions = 128) {
  * Supported models: gemini-embedding-001, gemini-embedding-2, text-embedding-004
  */
 export async function getGeminiEmbedding(text, options = {}) {
-  const cacheKey = hashString(text);
+  const model = options.model || 'gemini-embedding-001';
+  const taskType = options.taskType || (options.isQuery ? 'RETRIEVAL_QUERY' : 'RETRIEVAL_DOCUMENT');
+  const cacheKey = `${model}:${taskType}:${hashString(text)}`;
   if (VECTOR_CACHE.has(cacheKey)) {
+    const cachedVec = VECTOR_CACHE.get(cacheKey);
     return {
-      vector: VECTOR_CACHE.get(cacheKey),
+      vector: cachedVec,
       model: 'cache-hit',
       cached: true,
-      dimensions: VECTOR_CACHE.get(cacheKey).length
+      dimensions: cachedVec.length
     };
   }
 
-  const model = options.model || 'gemini-embedding-001';
-  const taskType = options.taskType || (options.isQuery ? 'RETRIEVAL_QUERY' : 'RETRIEVAL_DOCUMENT');
-
   // 1. Primary: Serverless Proxy /api/gemini
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 10000) : null;
   try {
     const res = await fetch('/api/gemini', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: controller ? controller.signal : undefined,
       body: JSON.stringify({
         action: 'embedContent',
         model,
@@ -121,6 +124,10 @@ export async function getGeminiEmbedding(text, options = {}) {
         const data = await res.json();
         const values = data.embedding?.values;
         if (values && values.length > 0) {
+          if (VECTOR_CACHE.size >= 500) {
+            const oldestKey = VECTOR_CACHE.keys().next().value;
+            VECTOR_CACHE.delete(oldestKey);
+          }
           VECTOR_CACHE.set(cacheKey, values);
           return {
             vector: values,
@@ -133,18 +140,18 @@ export async function getGeminiEmbedding(text, options = {}) {
       }
     }
   } catch (proxyErr) {
-    // Failover silently to direct API
+    // Failover silently to local deterministic vector engine
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
 
-  // 2. Direct Fallback: Handled securely via serverless proxy /api/gemini or local deterministic vector engine
-
-  // 3. Resilient Built-in Deterministic Vector Engine
+  // 2. Resilient Built-in Deterministic Vector Engine (never poison VECTOR_CACHE with 128-dim fallback vectors)
   const localVec = generateDeterministicVector(text, 128);
-  VECTOR_CACHE.set(cacheKey, localVec);
   return {
     vector: localVec,
     model: 'embedded-vector-synthesizer',
     cached: false,
+    isFallback: true,
     dimensions: 128,
     provider: 'Autonomous Local Vector Engine'
   };

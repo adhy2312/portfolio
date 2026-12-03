@@ -66,10 +66,13 @@ export async function queryGeminiAgent(agentId, userPrompt, context = {}) {
   };
 
   // 1. Primary: Serverless Proxy /api/gemini
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 14000) : null;
   try {
     const res = await fetch('/api/gemini', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: controller ? controller.signal : undefined,
       body: JSON.stringify(payload)
     });
 
@@ -91,6 +94,8 @@ export async function queryGeminiAgent(agentId, userPrompt, context = {}) {
     }
   } catch (proxyErr) {
     console.warn(`[GeminiNeuralBridge] /api/gemini proxy bypassed:`, proxyErr.message);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
 
   // 2. Direct Fallback: Handled securely via Groq LPU Serverless Proxy (/api/groq) or local heuristic
@@ -99,7 +104,7 @@ export async function queryGeminiAgent(agentId, userPrompt, context = {}) {
   try {
     const { queryGroqLpu } = await import('./GroqLpuBridge');
     const groqResult = await queryGroqLpu(agentId, userPrompt, context);
-    if (groqResult && groqResult.response) {
+    if (groqResult && groqResult.response && !groqResult.fallbackMode) {
       return {
         ...groqResult,
         provider: 'GroqCloud LPU (Fortified Dual-Engine Accelerator)'
@@ -111,6 +116,8 @@ export async function queryGeminiAgent(agentId, userPrompt, context = {}) {
 
   // 4. Resilient Built-In Autonomous Heuristic Fallback
   return {
+    success: false,
+    fallbackMode: true,
     agent: agentId,
     model: config.model,
     response: getHeuristicFallbackResponse(agentId, userPrompt),

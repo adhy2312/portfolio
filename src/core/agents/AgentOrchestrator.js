@@ -169,7 +169,7 @@ class MiniAdhyAgentOrchestrator {
       newReports.push(...karenReports);
 
       // 10. Research & Innovation Horizon (VERONICA)
-      const veronicaReports = await this.agents.VERONICA.researchInnovations();
+      const veronicaReports = await this.agents.VERONICA.researchWebTrends();
       newReports.push(...veronicaReports);
 
       // 11. Continuous Cognitive Evolution Cycle across Universal Human Knowledge

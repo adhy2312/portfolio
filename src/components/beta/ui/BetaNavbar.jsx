@@ -42,6 +42,48 @@ export function BetaNavbar({ onToggleTheme, isLightMode, onSelectSection }) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Smooth GSAP elongation & expansion effect for mobile hamburger drawer
+  useLayoutEffect(() => {
+    if (!mobileMenuOpen || !mobileDrawerRef.current) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    if (prefersReduced) {
+      return () => window.removeEventListener('keydown', onKeyDown);
+    }
+
+    const ctx = gsap.context(() => {
+      if (pillBoxRef.current) {
+        gsap.fromTo(
+          pillBoxRef.current,
+          { scaleX: 1.03 },
+          { scaleX: 1, duration: 0.32, ease: 'back.out(1.6)', clearProps: 'transform' }
+        );
+      }
+      gsap.fromTo(
+        mobileDrawerRef.current,
+        { scaleY: 0.72, scaleX: 0.88, y: -12, opacity: 0, transformOrigin: 'top center' },
+        { scaleY: 1, scaleX: 1, y: 0, opacity: 1, duration: 0.36, ease: 'power3.out', clearProps: 'transform,opacity' }
+      );
+      gsap.fromTo(
+        '.beta-mobile-nav-item',
+        { y: -6, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.24, stagger: 0.035, ease: 'power2.out', clearProps: 'transform,opacity' }
+      );
+    }, wrapperRef);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      ctx.revert();
+    };
+  }, [mobileMenuOpen]);
+
   // GSAP Floating Pill Entrance & Scroll Progress
   useLayoutEffect(() => {
     if (!wrapperRef.current) return;
@@ -352,6 +394,7 @@ export function BetaNavbar({ onToggleTheme, isLightMode, onSelectSection }) {
           <button
             type="button"
             className="beta-mobile-toggle"
+            aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             onClick={() => setMobileMenuOpen((o) => !o)}
             style={{

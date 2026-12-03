@@ -41,7 +41,14 @@ class ClaudeAgenticEngine {
    * Eliminates boilerplate and shrinks payload by 40-60% before API dispatch.
    */
   compactContext(rawPrompt, metadata = {}) {
-    if (!rawPrompt || typeof rawPrompt !== 'string') return '';
+    if (!rawPrompt || typeof rawPrompt !== 'string') {
+      return {
+        compactedText: '',
+        originalChars: 0,
+        compactedChars: 0,
+        compressionRatio: '0.0%'
+      };
+    }
 
     let cleaned = rawPrompt
       .replace(/\r\n/g, '\n')

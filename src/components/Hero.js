@@ -217,6 +217,33 @@ const Hero = () => {
 
           <div
             className="hero-beta-portrait-stage"
+            ref={(node) => {
+              if (!node || node._gyroBound || typeof window === 'undefined') return;
+              node._gyroBound = true;
+              const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              const canHover = window.matchMedia('(hover: hover)').matches;
+              if (reduced || canHover || typeof window.DeviceOrientationEvent === 'undefined') return;
+              if (typeof window.DeviceOrientationEvent.requestPermission === 'function') return;
+              const onOrient = (ev) => {
+                if (ev.gamma == null || ev.beta == null) return;
+                if (node._rafId) cancelAnimationFrame(node._rafId);
+                node._rafId = requestAnimationFrame(() => {
+                  const x = Math.max(0, Math.min(1, 0.5 + ev.gamma / 60));
+                  const y = Math.max(0, Math.min(1, 0.5 + (ev.beta - 45) / 60));
+                  node.style.setProperty('--rx', `${((0.5 - y) * 9).toFixed(2)}deg`);
+                  node.style.setProperty('--ry', `${((x - 0.5) * 11).toFixed(2)}deg`);
+                  node.style.setProperty('--px', `${(x * 100).toFixed(1)}%`);
+                  node.style.setProperty('--py', `${(y * 100).toFixed(1)}%`);
+                  node.style.setProperty('--gx', `${((x - 0.5) * 44).toFixed(1)}px`);
+                  node.style.setProperty('--gy', `${((y - 0.5) * 44).toFixed(1)}px`);
+                  node.style.setProperty('--ix', `${((x - 0.5) * 10).toFixed(1)}px`);
+                  node.style.setProperty('--iy', `${((y - 0.5) * 8).toFixed(1)}px`);
+                  node.style.setProperty('--bx', `${((x - 0.5) * 18).toFixed(1)}px`);
+                  node.style.setProperty('--by', `${((y - 0.5) * 14).toFixed(1)}px`);
+                });
+              };
+              window.addEventListener('deviceorientation', onOrient, { passive: true });
+            }}
             onMouseMove={(e) => {
               const target = e.currentTarget;
               const clientX = e.clientX;
@@ -224,6 +251,7 @@ const Hero = () => {
               if (target._rafId) cancelAnimationFrame(target._rafId);
               target._rafId = requestAnimationFrame(() => {
                 const rect = target.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
                 const x = (clientX - rect.left) / rect.width;
                 const y = (clientY - rect.top) / rect.height;
                 target.style.setProperty('--rx', `${((0.5 - y) * 9).toFixed(2)}deg`);

@@ -16,6 +16,7 @@
 import { performanceEvaluator, PerformanceEvaluator } from '../metacognition/PerformanceEvaluator.js';
 import { outcomeTracker, OutcomeTracker } from '../metacognition/OutcomeTracker.js';
 import { failureAnalyzer, FailureAnalyzer } from '../metacognition/FailureAnalyzer.js';
+import { permissionRegistry } from '../agents/PermissionRegistry.js';
 import { improvementProposalEngine, ImprovementProposalEngine } from '../metacognition/ImprovementProposalEngine.js';
 import { controlledExperimentRunner, ControlledExperimentRunner } from '../metacognition/ControlledExperimentRunner.js';
 import { modelDriftDetector, ModelDriftDetector } from '../metacognition/ModelDriftDetector.js';
@@ -347,8 +348,18 @@ describe('MINI-ADHY PHASE 8 — METACOGNITION AND SELF-IMPROVEMENT', () => {
       expect(badApproval.approved).toBe(false);
       expect(badApproval.error).toContain('Unauthorized approver');
 
-      // Valid approval from creator Adhy
-      const goodApproval = testGuard.approveDeployment(proposal, 'token_adhithya_secure_auth', 'Adhithya Mohan');
+      // Valid approval from creator Adhy (cryptographically issued token)
+      const issuedToken = permissionRegistry.issueApprovalToken(
+        'metacognition',
+        'DEPLOY_PROPOSAL',
+        {
+          proposalId: proposal.proposalId,
+          proposedChange: proposal.proposedChange,
+          deployToProduction: true
+        },
+        'Adhithya Mohan'
+      );
+      const goodApproval = testGuard.approveDeployment(proposal, issuedToken.id, 'Adhithya Mohan');
       expect(goodApproval.approved).toBe(true);
       expect(proposal.status).toBe(PROPOSAL_STATUS.APPROVED);
 
@@ -495,7 +506,18 @@ describe('MINI-ADHY PHASE 8 — METACOGNITION AND SELF-IMPROVEMENT', () => {
   // ────────────────────────────────────────────────────────────
   describe('8. Complete Self-Improvement Lifecycle Demonstration', () => {
     test('Demonstrates full cycle: Failure → Evidence → Proposal → Experiment → Approval → Deploy → Monitor', async () => {
-      const cycle = await metacognitionEngine.demonstrateFullCycle();
+      const cycle = await metacognitionEngine.demonstrateFullCycle({
+        approvalProvider: (stagedProposal) => permissionRegistry.issueApprovalToken(
+          'metacognition',
+          'DEPLOY_PROPOSAL',
+          {
+            proposalId: stagedProposal.proposalId,
+            proposedChange: stagedProposal.proposedChange,
+            deployToProduction: true
+          },
+          'Adhithya Mohan'
+        ).id
+      });
 
       expect(cycle.success).toBe(true);
       expect(cycle.cycleCompleted).toBe(true);

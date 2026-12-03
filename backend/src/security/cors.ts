@@ -17,7 +17,7 @@ export function getCorsOptions(allowedOrigins: string[] = []): FastifyCorsOption
         try {
           const originUrl = new URL(origin);
           const allowedUrl = new URL(allowed);
-          return originUrl.hostname === allowedUrl.hostname && originUrl.port === allowedUrl.port;
+          return originUrl.origin === allowedUrl.origin;
         } catch {
           return false;
         }

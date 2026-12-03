@@ -227,7 +227,7 @@ export function BetaCollapsibleSection({
           ref={bodyRef}
           className={`beta-collapse-body ${isOpen ? 'beta-collapse-body--open' : ''}`}
           aria-hidden={!isOpen}
-          inert={!isOpen ? '' : undefined}
+          inert={!isOpen}
           style={{ visibility: isOpen ? 'visible' : 'hidden' }}
         >
           <div className="beta-collapse-inner">

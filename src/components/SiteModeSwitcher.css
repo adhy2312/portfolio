@@ -283,7 +283,7 @@ body.fx-crt-scanlines::after {
 }
 
 @media (max-width: 768px) {
-  .site-mode-fab {
+  body.mode-normal .site-mode-fab {
     display: none !important;
   }
   .site-mode-panel {

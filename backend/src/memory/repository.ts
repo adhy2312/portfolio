@@ -237,6 +237,17 @@ export class SupabaseMemoryRepository implements IMemoryRepository {
       ? record.lifecycleStatus
       : (userApproved && verified ? 'APPROVED' : 'QUARANTINED');
 
+    if (record.id) {
+      const { data: existingRow } = await this.client
+        .from('memories')
+        .select('owner_id')
+        .eq('id', record.id)
+        .maybeSingle();
+      if (existingRow && existingRow.owner_id !== (record.ownerId || null)) {
+        throw new Error('Cross-tenant memory overwrite prohibited.');
+      }
+    }
+
     const { data, error } = await this.client
       .from('memories')
       .upsert({
@@ -284,19 +295,23 @@ export class SupabaseMemoryRepository implements IMemoryRepository {
       .update(payload)
       .eq('id', id);
 
-    if (ownerId) {
+    if (ownerId !== undefined) {
       builder = builder.eq('owner_id', ownerId);
     }
 
-    const { data, error } = await builder.select().single();
+    const { data, error } = await builder.select().maybeSingle();
     if (error || !data) return null;
     return this.mapFromRow(data);
   }
 
   async supersedeRecord(oldId: string, newRecord: Omit<MemoryRecord, 'createdAt' | 'updatedAt'>, ownerId?: string): Promise<MemoryRecord> {
-    await this.archiveRecord(oldId, `Superseded by memory ${newRecord.id || 'new'}`, ownerId);
+    const archived = await this.archiveRecord(oldId, `Superseded by memory ${newRecord.id || 'new'}`, ownerId);
+    if (!archived) {
+      throw new Error(`Cannot supersede memory '${oldId}': record not found or access denied.`);
+    }
     return this.storeRecord({
       ...newRecord,
+      ownerId: ownerId ?? newRecord.ownerId,
       supersedesMemoryId: oldId
     });
   }
@@ -310,29 +325,31 @@ export class SupabaseMemoryRepository implements IMemoryRepository {
       })
       .eq('id', id);
 
-    if (ownerId) {
+    if (ownerId !== undefined) {
       builder = builder.eq('owner_id', ownerId);
     }
 
-    const { error } = await builder;
-    return !error;
+    const { data, error } = await builder.select('id');
+    return Boolean(!error && data && data.length > 0);
   }
 
   async tombstoneRecord(id: string, reason?: string, ownerId?: string): Promise<boolean> {
+    const now = new Date().toISOString();
     let builder = this.client
       .from('memories')
       .update({
         is_tombstoned: true,
-        metadata: { tombstoneReason: reason, tombstonedAt: new Date().toISOString() }
+        updated_at: now,
+        metadata: { tombstoneReason: reason, tombstonedAt: now }
       })
       .eq('id', id);
 
-    if (ownerId) {
+    if (ownerId !== undefined) {
       builder = builder.eq('owner_id', ownerId);
     }
 
-    const { error } = await builder;
-    return !error;
+    const { data, error } = await builder.select('id');
+    return Boolean(!error && data && data.length > 0);
   }
 
   async getHealthStatus(): Promise<{ connected: boolean; provider: string; recordCount: number }> {
@@ -357,10 +374,10 @@ export class SupabaseMemoryRepository implements IMemoryRepository {
       provenance: row.provenance || '',
       source: row.source || 'system',
       sourceType: row.source_type || 'USER_INPUT',
-      userApproved: Boolean(row.user_approved ?? true),
-      verified: Boolean(row.verified ?? true),
+      userApproved: Boolean(row.user_approved ?? false),
+      verified: Boolean(row.verified ?? false),
       privacyClass: row.privacy_class || 'OWNER_ONLY',
-      lifecycleStatus: row.lifecycle_status || 'APPROVED',
+      lifecycleStatus: row.lifecycle_status || 'QUARANTINED',
       supersedesMemoryId: row.supersedes_memory_id,
       metadata: row.metadata || {},
       createdAt: new Date(row.created_at || Date.now()).getTime(),

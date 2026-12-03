@@ -952,6 +952,7 @@ const MiniAdhy = () => {
   }, []);
 
   const handleClearConversation = useCallback(() => {
+    streamSessionRef.current += 1;
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -1193,8 +1194,9 @@ const MiniAdhy = () => {
       } catch {}
     }
 
-    /* ── Secret unlock code (Serverless + SHA-256 Auth Boundary) ── */
-    const isRootUnlock = await verifyOwnerPasscode(trimmed);
+    /* ── Secret unlock code (explicit /unlock or /root command only — never probe normal visitor chat) ── */
+    const unlockMatch = !ownerState.active ? trimmed.match(/^\/(?:unlock|root)\s+(.+)$/i) : null;
+    const isRootUnlock = unlockMatch ? await verifyOwnerPasscode(unlockMatch[1].trim()) : false;
     if (isRootUnlock) {
       setInput('');
       setOwnerState(prev => ({ ...prev, active: true }));
@@ -1400,12 +1402,14 @@ const MiniAdhy = () => {
         miniAdhyBrain.executeCognitivePlan(brainPlan);
       }
 
+      const myStreamId = ++streamSessionRef.current;
       const resObj = await sendToMiniAdhy(newHistory, activePrompt, 0, activeTokens, summoned, {
         activeMode,
         voiceLang,
         ownerActive: ownerState.active,
         skipCache: Boolean(brainPlan?.isCommittedImperative)
       });
+      if (streamSessionRef.current !== myStreamId) return;
       const reply = resObj?.text || '';
       const cacheHit = Boolean(resObj?.cacheHit);
       const providerLabel = resObj?.provider ? resObj.provider.toUpperCase() : 'CLOUD';
@@ -1423,12 +1427,16 @@ const MiniAdhy = () => {
         playAgentSFX('tool');
       }
 
-      // 2. Physical DOM Command Execution Layer
+      // 2. Physical DOM Command Execution Layer (safe allowlist for public visitors)
+      const VISITOR_SAFE_CMDS = new Set(['SCROLL', 'SECTION', 'SOUND', 'EGG', 'MEMORY', 'MODE', 'RESUME', 'DINO', 'LEARNING', 'THEME', 'HUD', 'PHOTO_MODE']);
       const cmdRegex = /\[CMD:([^:]+):?([^\]]*)\]/g;
       let match;
       while ((match = cmdRegex.exec(reply)) !== null) {
         const cmdType = match[1];
         const cmdValue = match[2] || '';
+        if (!ownerState.active && !VISITOR_SAFE_CMDS.has(cmdType.toUpperCase())) {
+          continue;
+        }
 
         // Execute through modular AI skills engine silently
         executeSkillCommand(cmdType, cmdValue);
@@ -1473,7 +1481,6 @@ const MiniAdhy = () => {
       const metaBadge = `${replySource} · ${elapsedMs}ms`;
 
       // Token-by-token streaming typewriter reveal with live blinking cursor
-      const myStreamId = ++streamSessionRef.current;
       const words = finalBotText.split(' ');
       if (words.length <= 8 || cacheHit || ns.performanceTier <= 1) {
         setMessages(prev => [

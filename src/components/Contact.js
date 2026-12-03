@@ -280,8 +280,9 @@ ${message}`;
 
               <div className="form-row">
                 <div className="form-group">
-                  <label className="form-label">{t('contact.yourName', 'Your Name')}</label>
+                  <label htmlFor="contact-name" className="form-label">{t('contact.yourName', 'Your Name')}</label>
                   <input
+                    id="contact-name"
                     type="text"
                     name="from_name"
                     placeholder="What's your name?"
@@ -290,8 +291,9 @@ ${message}`;
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{t('contact.yourEmail', 'Your Email')}</label>
+                  <label htmlFor="contact-email" className="form-label">{t('contact.yourEmail', 'Your Email')}</label>
                   <input
+                    id="contact-email"
                     type="email"
                     name="reply_to"
                     placeholder="john@example.com"
@@ -302,8 +304,9 @@ ${message}`;
               </div>
 
               <div className="form-group">
-                <label className="form-label">{t('contact.subject', 'Subject')}</label>
+                <label htmlFor="contact-subject" className="form-label">{t('contact.subject', 'Subject')}</label>
                 <input
+                  id="contact-subject"
                   type="text"
                   name="subject"
                   placeholder="Project collaboration..."
@@ -312,8 +315,9 @@ ${message}`;
               </div>
 
               <div className="form-group">
-                <label className="form-label">{t('contact.message', 'Message')}</label>
+                <label htmlFor="contact-message" className="form-label">{t('contact.message', 'Message')}</label>
                 <textarea
+                  id="contact-message"
                   name="message"
                   placeholder="Tell me about your project..."
                   className="form-input form-textarea"

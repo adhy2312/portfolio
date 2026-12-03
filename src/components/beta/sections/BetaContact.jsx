@@ -189,6 +189,7 @@ export function BetaContact({ embedded = false }) {
               <form onSubmit={handleSubmit}>
                 <div style={{ marginBottom: '18px' }}>
                   <label
+                    htmlFor="beta-contact-name"
                     style={{
                       display: 'block',
                       fontFamily: 'var(--font-accent)',
@@ -201,6 +202,7 @@ export function BetaContact({ embedded = false }) {
                     Your Name *
                   </label>
                   <input
+                    id="beta-contact-name"
                     type="text"
                     required
                     value={formData.name}
@@ -211,7 +213,7 @@ export function BetaContact({ embedded = false }) {
                       border: '1px solid var(--beta-surface-border)',
                       borderRadius: '2px',
                       padding: '12px 14px',
-                      color: '#ffffff',
+                      color: 'var(--beta-text)',
                       fontFamily: 'var(--font-body)',
                       fontSize: '0.92rem',
                       outline: 'none',
@@ -222,6 +224,7 @@ export function BetaContact({ embedded = false }) {
 
                 <div style={{ marginBottom: '18px' }}>
                   <label
+                    htmlFor="beta-contact-email"
                     style={{
                       display: 'block',
                       fontFamily: 'var(--font-accent)',
@@ -234,6 +237,7 @@ export function BetaContact({ embedded = false }) {
                     Your Email Address *
                   </label>
                   <input
+                    id="beta-contact-email"
                     type="email"
                     required
                     value={formData.email}
@@ -244,7 +248,7 @@ export function BetaContact({ embedded = false }) {
                       border: '1px solid var(--beta-surface-border)',
                       borderRadius: '2px',
                       padding: '12px 14px',
-                      color: '#ffffff',
+                      color: 'var(--beta-text)',
                       fontFamily: 'var(--font-body)',
                       fontSize: '0.92rem',
                       outline: 'none',
@@ -255,6 +259,7 @@ export function BetaContact({ embedded = false }) {
 
                 <div style={{ marginBottom: '20px' }}>
                   <label
+                    htmlFor="beta-contact-message"
                     style={{
                       display: 'block',
                       fontFamily: 'var(--font-accent)',
@@ -267,6 +272,7 @@ export function BetaContact({ embedded = false }) {
                     Project Details / Inquiry *
                   </label>
                   <textarea
+                    id="beta-contact-message"
                     rows={4}
                     required
                     value={formData.message}
@@ -278,7 +284,7 @@ export function BetaContact({ embedded = false }) {
                       border: '1px solid var(--beta-surface-border)',
                       borderRadius: '2px',
                       padding: '12px 14px',
-                      color: '#ffffff',
+                      color: 'var(--beta-text)',
                       fontFamily: 'var(--font-body)',
                       fontSize: '0.92rem',
                       outline: 'none',
@@ -289,7 +295,7 @@ export function BetaContact({ embedded = false }) {
                 </div>
 
                 {errorMsg && (
-                  <div style={{ color: '#ef4444', fontSize: '0.8rem', marginBottom: '14px' }}>
+                  <div role="alert" style={{ color: '#ef4444', fontSize: '0.8rem', marginBottom: '14px' }}>
                     {errorMsg}
                   </div>
                 )}

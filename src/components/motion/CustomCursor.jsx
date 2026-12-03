@@ -7,22 +7,17 @@ export default function CustomCursor() {
   const [isHovering,    setIsHovering]    = useState(false);
   const [isClicking,    setIsClicking]    = useState(false);
   const [isViewfinder,  setIsViewfinder]  = useState(false);
-  const [isTouchDevice, setIsTouchDevice] = useState(true); // Default to true until verified pointer: fine
+  const [isTouchDevice] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return (
+      ('ontouchstart' in window) ||
+      (navigator.maxTouchPoints > 0) ||
+      window.matchMedia('(pointer: coarse)').matches
+    );
+  });
 
   useEffect(() => {
-    // Detect mobile touch devices immediately — never hijack cursor or inject styles on touch screens
-    const isTouch = 
-      typeof window !== 'undefined' && (
-        ('ontouchstart' in window) ||
-        (navigator.maxTouchPoints > 0) ||
-        window.matchMedia('(pointer: coarse)').matches
-      );
-
-    if (isTouch) {
-      setIsTouchDevice(true);
-      return;
-    }
-    setIsTouchDevice(false);
+    if (isTouchDevice) return;
 
     const dot  = dotRef.current;
     const ring = ringRef.current;
@@ -103,7 +98,7 @@ export default function CustomCursor() {
       document.documentElement.style.cursor = '';
       document.getElementById('cursor-hide')?.remove();
     };
-  }, []);
+  }, [isTouchDevice]);
 
   if (isTouchDevice) return null;
 

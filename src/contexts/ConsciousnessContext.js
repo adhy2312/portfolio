@@ -119,6 +119,7 @@ export const ConsciousnessProvider = ({ children }) => {
   const isSystemThinkingRef = useRef(false);
   const fpsRef              = useRef(60);
   const idleTimeRef         = useRef(0);
+  const idleStateRef        = useRef('active');
   const lastActive          = useRef(Date.now());
   const adrenalineRef       = useRef(0);
   const lastMousePos        = useRef({ x: 0, y: 0 });
@@ -440,6 +441,7 @@ export const ConsciousnessProvider = ({ children }) => {
 
       if (idleTimeRef.current > 0) {
         idleTimeRef.current = 0;
+        idleStateRef.current = 'active';
         setIdleState('active');
         document.documentElement.classList.remove('dream-state');
         neuralEventBus.emit('USER_AWAKE');
@@ -462,37 +464,49 @@ export const ConsciousnessProvider = ({ children }) => {
       recalculateConsciousness();
     }, 1000);
 
-    // Battery Symbiosis
+    // Battery Symbiosis (cleaned up properly on unmount)
+    let batteryRef = null;
+    let updateBatteryFn = null;
+    let batteryCancelled = false;
     if ('getBattery' in navigator) {
       navigator.getBattery().then(battery => {
-        const updateBattery = () => {
+        if (batteryCancelled) return;
+        batteryRef = battery;
+        updateBatteryFn = () => {
           if (battery.level <= 0.2 && !battery.charging) {
             document.documentElement.classList.add('low-power-symbiosis');
           } else {
             document.documentElement.classList.remove('low-power-symbiosis');
           }
         };
-        updateBattery();
-        battery.addEventListener('levelchange',   updateBattery);
-        battery.addEventListener('chargingchange', updateBattery);
+        updateBatteryFn();
+        battery.addEventListener('levelchange', updateBatteryFn);
+        battery.addEventListener('chargingchange', updateBatteryFn);
       }).catch(() => {});
     }
 
-    // Architectural Dreams (Idle)
+    // Architectural Dreams (Idle) — guarded by ref to prevent 1s oscillation
     const idleTimer = setInterval(() => {
       const secondsIdle = Math.floor((Date.now() - lastActive.current) / 1000);
       idleTimeRef.current = secondsIdle;
-      if (secondsIdle >= 60 && idleState !== 'dreaming') {
+      if (secondsIdle >= 60 && idleStateRef.current !== 'dreaming') {
+        idleStateRef.current = 'dreaming';
         setIdleState('dreaming');
         document.documentElement.classList.add('dream-state');
         neuralEventBus.emit('DREAM_STATE');
-      } else if (secondsIdle >= 15 && idleState !== 'inactive') {
+      } else if (secondsIdle >= 15 && secondsIdle < 60 && idleStateRef.current === 'active') {
+        idleStateRef.current = 'inactive';
         setIdleState('inactive');
         neuralEventBus.emit('USER_IDLE');
       }
     }, 1000);
 
     return () => {
+      batteryCancelled = true;
+      if (batteryRef && updateBatteryFn) {
+        batteryRef.removeEventListener('levelchange', updateBatteryFn);
+        batteryRef.removeEventListener('chargingchange', updateBatteryFn);
+      }
       window.removeEventListener('mousemove', resetIdle);
       window.removeEventListener('keydown',   resetIdle);
       window.removeEventListener('scroll',    resetIdle);
@@ -501,7 +515,7 @@ export const ConsciousnessProvider = ({ children }) => {
       clearInterval(decayTimer);
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idleState, recalculateConsciousness]);
+  }, [recalculateConsciousness]);
 
   // ─── HYPER-CONSCIOUS TRIGGERS ───
   useEffect(() => {

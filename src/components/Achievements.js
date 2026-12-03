@@ -39,7 +39,7 @@ const Achievements = () => {
   const hasStory = !!getStoryForSection('achievements');
 
   useEffect(() => {
-    const query = '*[_type == "achievement"] | order(order asc)';
+    const query = '*[_type == "achievement" && !(_id in path("drafts.**"))] | order(order asc)';
     client.fetch(query).then((data) => {
       if (data && data.length > 0) setFetchedAchievements(data);
     }).catch(console.error);

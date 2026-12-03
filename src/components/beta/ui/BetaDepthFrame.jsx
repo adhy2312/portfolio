@@ -22,8 +22,11 @@ export function BetaDepthFrame({
     const frameEl = frameRef.current;
     if (!frameEl || typeof window === 'undefined') return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+
     const canHover = window.matchMedia('(hover: hover)').matches;
-    if (reduced || !canHover) return;
+    const hasGyro = typeof window.DeviceOrientationEvent !== 'undefined';
+    if (!canHover && !hasGyro) return;
 
     enabledRef.current = true;
     quickXRef.current = gsap.quickTo(frameEl, 'rotationX', {
@@ -35,11 +38,24 @@ export function BetaDepthFrame({
       ease: 'power3.out'
     });
 
+    let onOrientation = null;
+    if (!canHover && hasGyro && typeof window.DeviceOrientationEvent.requestPermission !== 'function') {
+      onOrientation = (e) => {
+        if (e.gamma == null || e.beta == null || !quickXRef.current || !quickYRef.current) return;
+        const nx = Math.max(-0.5, Math.min(0.5, e.gamma / 60));
+        const ny = Math.max(-0.5, Math.min(0.5, (e.beta - 45) / 60));
+        quickXRef.current(-ny * maxTilt * 1.6);
+        quickYRef.current(nx * maxTilt * 1.6);
+      };
+      window.addEventListener('deviceorientation', onOrientation, { passive: true });
+    }
+
     return () => {
       enabledRef.current = false;
+      if (onOrientation) window.removeEventListener('deviceorientation', onOrientation);
       gsap.killTweensOf(frameEl);
     };
-  }, []);
+  }, [maxTilt]);
 
   const handlePointerEnter = (e) => {
     if (!enabledRef.current) return;
@@ -49,6 +65,7 @@ export function BetaDepthFrame({
   const handlePointerMove = (e) => {
     if (!enabledRef.current || !rectRef.current || !quickXRef.current || !quickYRef.current) return;
     const rect = rectRef.current;
+    if (!rect.width || !rect.height) return;
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
     quickXRef.current(-ny * maxTilt * 2);

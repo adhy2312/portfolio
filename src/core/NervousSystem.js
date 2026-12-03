@@ -437,6 +437,10 @@ class NervousSystem {
       gsap.ticker.remove(this._loop);
       this._isRunning = false;
     }
+    if (this._cleanupListeners) {
+      this._cleanupListeners();
+      this._cleanupListeners = null;
+    }
   }
 
   // ════════════════════════════════════════
@@ -444,6 +448,7 @@ class NervousSystem {
   // ════════════════════════════════════════
 
   _setupGlobalListeners() {
+    if (this._cleanupListeners) this._cleanupListeners();
     this._lastMoveTime = 0;
     const onMove = (e) => {
       let clientX = e.clientX;
@@ -485,7 +490,19 @@ class NervousSystem {
       this.state.isLateNight = h < 5 || h >= 23;
     };
     clockTick();
-    setInterval(clockTick, 60000);
+    const clockInterval = setInterval(clockTick, 60000);
+
+    this._cleanupListeners = () => {
+      window.removeEventListener('mousemove',       onMove);
+      window.removeEventListener('scroll',          onScroll);
+      window.removeEventListener('touchmove',       onMove);
+      window.removeEventListener('mousedown',       onMouseDown);
+      window.removeEventListener('mouseup',         onMouseUp);
+      window.removeEventListener('touchstart',      onMouseDown);
+      window.removeEventListener('touchend',        onMouseUp);
+      document.removeEventListener('visibilitychange', onVisibility);
+      clearInterval(clockInterval);
+    };
   }
 }
 

@@ -22,7 +22,7 @@ export class BaseAgent {
   #permissionLevel;
   #cache = new Map();
   #cacheTTLMs = 60000; // 1-minute deduplication window
-  #status = TASK_STATUS.PENDING;
+  #status = TASK_STATUS.IDLE;
   #lastExecutionTime = 0;
   #executionDurationMs = 0;
   #runCount = 0;

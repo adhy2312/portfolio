@@ -618,6 +618,21 @@ body.dark-mode .nav-chairperson-chip {
   box-shadow: 0 0 10px rgba(116, 125, 255, 0.25);
 }
 
+.ambient-clear-night .nav-link,
+.ambient-clouds-night .nav-link {
+  color: rgba(226, 232, 240, 0.88);
+}
+
+.ambient-clear-night .nav-link:hover,
+.ambient-clouds-night .nav-link:hover {
+  color: #ffffff;
+}
+
+.ambient-clear-night .hamburger span,
+.ambient-clouds-night .hamburger span {
+  background: #e2e8f0;
+}
+
 /* ─── CLOUDS (DAYTIME) ─── */
 .ambient-clouds .navbar-inner {
   box-shadow: 0 8px 32px rgba(180, 205, 230, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;

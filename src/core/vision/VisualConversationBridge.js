@@ -96,7 +96,7 @@ export class VisualConversationBridge {
     try {
       // 1. Perception
       const perceptionResult = await this.perceptionEngine.perceiveFrame(frameData, {
-        prompt: options.prompt || 'Identify all electronics components, chips, markings, text, and relative layout in this view.'
+        userPrompt: options.userPrompt || options.prompt || 'Identify all electronics components, chips, markings, text, and relative layout in this view.'
       });
 
       // 2. Intelligence & Spatial Synthesis
@@ -158,24 +158,19 @@ export class VisualConversationBridge {
       try {
         if (typeof this.memoryService.storeEpisodicRecord === 'function') {
           this.memoryService.storeEpisodicRecord({
-            content: summary.sessionSummary,
-            source: 'Mini-Adhy Camera Perception',
-            provenance: 'visual_session',
-            confidence: 0.9,
-            metadata: {
-              trackedObjectCount: summary.trackedObjectCount,
-              identifiedObjects: summary.identifiedObjects,
-              categories: summary.categories
-            }
+            eventName: 'Visual Perception Session',
+            context: summary.sessionSummary,
+            outcome: `Tracked ${summary.trackedObjectCount} objects`,
+            sensitivity: 'private'
           });
         } else if (typeof this.memoryService.storeRecord === 'function') {
           this.memoryService.storeRecord({
-            category: 'EPISODIC',
+            category: 'EPISODIC_MEMORY',
             content: summary.sessionSummary,
             source: 'Mini-Adhy Camera Perception',
-            provenance: 'visual_session',
             confidence: 0.9,
-            metadata: {
+            sensitivity: 'private',
+            structuredData: {
               trackedObjectCount: summary.trackedObjectCount,
               identifiedObjects: summary.identifiedObjects,
               categories: summary.categories

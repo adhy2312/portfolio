@@ -315,7 +315,8 @@ export class MiniAdhyIntelligenceService {
 
     // ── TIER 3: Hugging Face Serverless Fallback ──
     try {
-      const hfRes = await queryHuggingFace(summonedAgents?.[0] || 'JARVIS', userInput, {
+      const hfAgent = ownerActive ? (summonedAgents?.[0] || 'MINI_ADHY') : 'MINI_ADHY';
+      const hfRes = await queryHuggingFace(hfAgent, userInput, {
         systemPrompt: boundedPrompt,
         history: trimmedHistory,
         maxTokens: Math.min(maxOutputTokens, 1200)

@@ -33,7 +33,7 @@ export async function checkRateLimit(ip) {
         const data = await response.json();
         const currentCount = data?.result || 1;
         if (currentCount === 1) {
-          fetch(`${redisUrl}/expire/${encodeURIComponent(key)}/${windowSeconds}`, {
+          await fetch(`${redisUrl}/expire/${encodeURIComponent(key)}/${windowSeconds}`, {
             method: 'POST',
             headers: { Authorization: `Bearer ${redisToken}` },
             signal: redisController.signal
