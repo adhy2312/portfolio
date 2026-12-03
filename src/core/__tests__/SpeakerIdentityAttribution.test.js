@@ -187,6 +187,22 @@ describe('Mini-Adhy Speaker Identity Attribution (Owner vs Visitor)', () => {
     expect(refWithThis.displayName).toBeNull();
   });
 
+  test('12. Behavioral improvements: perspective consistency, verified-facts boundary, specialist containment & short-turn cadence', () => {
+    const shortVisitor = identityCompiler.compileInstruction({
+      userInput: 'hey there',
+      specialistAgentId: 'ULTRON',
+      isOwner: false
+    });
+    expect(shortVisitor.systemPrompt).toContain('Perspective Consistency');
+    expect(shortVisitor.systemPrompt).toContain('Verified Facts Only');
+    expect(shortVisitor.systemPrompt).toContain('Visitor Containment');
+    expect(shortVisitor.systemPrompt).toContain('Cadence Match');
+    expect(shortVisitor.systemPrompt).toContain('Social-Proof Grounding');
+    expect(shortVisitor.systemPrompt).toContain('Self-Correction & Recovery');
+    expect(shortVisitor.systemPrompt).toContain('Out-of-Scope Steering');
+    expect(shortVisitor.systemPrompt).toContain('Playful Clapback & Banter');
+  });
+
   test('7. Adhy canonical identity remains unchanged regardless of who is interacting', () => {
     const beforeCreator = CANONICAL_IDENTITY.creator;
     const beforeFullName = adhyModel.getIdentityContext().fullName;

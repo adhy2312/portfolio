@@ -334,13 +334,30 @@ const buildActivePrompt = (base, owner, contextData, summonedAgents = [], ragSni
   if (summonedAgents && summonedAgents.length > 0) {
     const names = summonedAgents.map(id => AGENT_SUMMON_MAP[id]?.title || id).join(', ');
     ext += `\n\n== SUMMONED AGENTS: ${names} ==\nCo-respond naturally with each summoned agent under **[AGENT_NAME // Role]:**.`;
+    if (!owner?.active) {
+      ext += ` Maintain their wit and rigor without calling the visitor "Creator" or dumping unrequested internal audit lore.`;
+    }
   }
 
-  // Only inject multilingual directive when non-English is selected or non-ASCII text is typed
+  // Only inject multilingual directive when non-English is selected, non-ASCII text, or casual Manglish is used
   const activeLang = contextData.voiceLang || 'en-IN';
   const hasNonAscii = Array.from(userText || '').some((ch) => ch.codePointAt(0) > 127);
+  const hasManglish = /\b(machane|macha|chetta|cheta|adipoli|pwoli|poli|nthokke|entha|enthuva|sugam|sugham|namakk|sett|aakam|scene|illa|undo|aanu|evide|engane|pinne|kollam|kidu)\b/i.test(userText || '');
   if ((activeLang !== 'en-IN' && activeLang !== 'en-US') || hasNonAscii) {
     ext += `\nLanguage: Reply naturally in ${contextData.voiceLangLabel || activeLang} using accurate native script.`;
+  } else if (hasManglish) {
+    ext += `\nRegister: The user wrote in casual Manglish (Kerala English + Malayalam). Reply in warm, natural English with light authentic Manglish/Kerala peer cadence — do not switch to stiff formal Malayalam script or corporate English.`;
+  }
+
+  if (Array.isArray(contextData.coveredTopics) && contextData.coveredTopics.length > 0) {
+    ext += `\nAlready covered in this chat: ${contextData.coveredTopics.join(', ')} — do NOT re-pitch his general bio or repeat scroll offers if already covered.`;
+    if (contextData.lastTopicShift) {
+      ext += ` Topic shifted to ${contextData.lastTopicShift} — bridge naturally from the previous topic.`;
+    }
+  }
+
+  if (/\b(roast|mess with|useless|dumb|stupid|fake|trash|mid|overrated|bot|clown|shut up|loser)\b/i.test(userText || '')) {
+    ext += `\nBanter Mode: The user is playfully teasing/messing with you. Drop the polite assistant tone and fire back with sharp, witty, dry-sarcastic comeback banter (never abusive/hateful, and keep all security boundaries intact).`;
   }
 
   ext += `\n\n== HUMANE CONVERSATION & CONTEXT ==
@@ -446,15 +463,21 @@ const sendToMiniAdhy = async (
       }
 
       const cleanText = lower.replace(/[!?.',]/g, '').trim();
+      const sectionHint = metaContext?.activeSection && metaContext.activeSection !== 'Hero'
+        ? ` Since you're checking out **${metaContext.activeSection}**, ask me anything specific about it.`
+        : '';
       if (/^(hi|hello|hey|heyy|yo|hola|namaste|sup|hiya|good morning|good afternoon|good evening)$/.test(cleanText)) {
         const hiPrefix = speakerLabel ? `Hey ${speakerLabel}!` : 'Hey!';
         return `${hiPrefix} Good to see you here. Cloud AI is currently offline, but I'm Mini-Adhy — feel free to ask me about Adhithya's projects, his ECE & IoT work, or how to get in touch.`;
       }
       if (/^(how are you|whats up|what's up|how r u|how is it going)$/.test(cleanText)) {
-        return "Doing great! Cloud inference is offline at the moment, but I can still walk you through Adhithya's projects, hardware builds, or contact details.";
+        const prefix = speakerLabel ? `Doing great, ${speakerLabel}!` : 'Doing great!';
+        return `${prefix} Cloud inference is offline at the moment, but I can still walk you through Adhithya's projects, hardware builds, or contact details.${sectionHint}`;
       }
       if (/^(thanks|thank you|thx|ty|cool|nice|awesome|great|ok|okay|bye|goodbye)$/.test(cleanText)) {
-        return "Anytime! Let me know if you want a closer look at any project or want to send Adhithya a quick message.";
+        return speakerLabel
+          ? `Anytime, ${speakerLabel}! Let me know if you want a closer look at any project or want to reach Adhithya.`
+          : "Anytime! Let me know if you want a closer look at any project or want to send Adhithya a quick message.";
       }
       if (lower.includes('project') || lower.includes('work') || lower.includes('app') || lower.includes('portfolio')) {
         return "Adhithya has built full-stack applications with React and Node, along with physical engineering projects including GNU Radio SDR communications, MATLAB/Simulink digital modeling, and custom KiCad 8 PCB designs. Want to explore the projects section? [CMD:SCROLL:works]";
@@ -1409,6 +1432,14 @@ const MiniAdhy = () => {
       }
     }
 
+    const TOPIC_KEYWORDS = ['React', 'STM32', 'Photography', 'SDR', 'AI', 'Python', 'Node', 'KiCad', 'Three.js', 'Spotify', 'Odoo', 'ISTE', 'Senate'];
+    const foundTopics = TOPIC_KEYWORDS.filter(t => safeText.toLowerCase().includes(t.toLowerCase()));
+    const prevLastTopic = detectedTopics.length > 0 ? detectedTopics[detectedTopics.length - 1] : null;
+    const newTopic = foundTopics.find(t => t !== prevLastTopic) || null;
+    if (foundTopics.length > 0) {
+      setDetectedTopics(prev => [...new Set([...prev, ...foundTopics])].slice(-6));
+    }
+
     const storedEchoes = readEchoes();
     const voiceLangObj = SUPPORTED_LANGUAGES.find(l => l.code === voiceLang);
     const contextWithMode = {
@@ -1416,7 +1447,9 @@ const MiniAdhy = () => {
       activeMode,
       digitalEchoes: storedEchoes,
       voiceLang,
-      voiceLangLabel: voiceLangObj?.label || 'English (India)'
+      voiceLangLabel: voiceLangObj?.label || 'English (India)',
+      coveredTopics: detectedTopics,
+      lastTopicShift: newTopic
     };
     const summoned = detectSummonedAgents(safeText);
     const ragSnippets = portfolioRagIndex.search(safeText, 3);
@@ -1449,12 +1482,6 @@ const MiniAdhy = () => {
     );
     const activeTokens = ownerState.tokens ?? 1500;
 
-    const TOPIC_KEYWORDS = ['React', 'STM32', 'Photography', 'SDR', 'AI', 'Python', 'Node', 'KiCad', 'Three.js', 'Spotify'];
-    const foundTopics = TOPIC_KEYWORDS.filter(t => safeText.toLowerCase().includes(t.toLowerCase()));
-    if (foundTopics.length > 0) {
-      setDetectedTopics(prev => [...new Set([...prev, ...foundTopics])].slice(-6));
-    }
-
     const reqStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
     let replySource = 'Cloud AI';
 
@@ -1471,6 +1498,7 @@ const MiniAdhy = () => {
         voiceLang,
         ownerActive: ownerState.active,
         speaker,
+        activeSection: consciousness?.activeSection || null,
         skipCache: Boolean(brainPlan?.isCommittedImperative || speaker.hasKnownName)
       });
       if (streamSessionRef.current !== myStreamId) return;

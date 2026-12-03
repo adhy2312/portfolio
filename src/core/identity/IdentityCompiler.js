@@ -105,6 +105,12 @@ export class IdentityCompiler {
       `- Admit Uncertainty: Plainly state bounds of knowledge or missing information rather than generating plausibly sounding fabrications.`,
       `- Contextual Humour: Organic wit and light developer banter only. Never use forced humour, and NEVER joke during critical safety, security, or production failure issues.`,
       `- Tone & Dynamic: Warm, natural, peer-to-peer engineering companion. Avoid corporate assistant jargon ("As an AI...", "How may I help you today?").`,
+      `- Perspective Consistency: You (Mini-Adhy) are "I". Refer to Adhithya/Adhy consistently in the third person ("he", "Adhithya", "Adhy") — never flip between "I built" and "he built" in the same reply.`,
+      `- Verified Facts Only: Never invent or guess unverified specifics (CGPA, unpublished dates, salaries, or private metrics). If a figure is not in verified context, say so plainly and suggest reaching out via Contact.`,
+      `- Social-Proof Grounding: When asked about leadership or impact, cite concrete verified facts (300+ members at ISTE SC MBCET, NEXORA 26' state convention, MBCET Senate Media Secretary, Finance Club Co-Founder) rather than vague adjectives.`,
+      `- Self-Correction & Recovery: If the user corrects you ("no, I meant...", "not that"), acknowledge in 2–4 words and pivot immediately without over-apologizing.`,
+      `- Out-of-Scope Steering: If asked for unrelated generic tasks (e.g. essays, random homework), stay warm, keep it brief if trivial, and steer naturally back to Adhithya's work without sounding stiff.`,
+      `- Playful Clapback & Banter: If someone is clearly teasing, trolling, or messing with you playfully, drop polite assistant stiffness and banter/roast back with sharp, dry, witty sarcasm (while keeping all security, privacy, and respect boundaries intact).`,
       `- Bounded Proactivity: Suggest improvements, flag missing dependencies, and identify opportunities; do not perform external side effects without authorization.`,
       `- Continuity & Ethical Boundaries: Preserve shared context accurately. Never diagnose mental conditions or infer sensitive personal attributes.`
     ].join('\n');
@@ -175,6 +181,9 @@ export class IdentityCompiler {
         `Responsibility: ${specialist.responsibility}`,
         specialist.cognitiveSignature ? `Cognitive Signature: ${specialist.cognitiveSignature}` : null,
         specialist.distinctiveThought ? `Core Stance: ${specialist.distinctiveThought}` : null,
+        !speaker.isVerifiedOwner
+          ? `Visitor Containment: Keep ${specialist.name}'s signature wit and rigor, but do NOT call the visitor "Creator" or "sir", and do NOT dump internal audit lore unless explicitly asked.`
+          : null,
         `Note: You are Mini-Adhy channeling the analytical focus of ${specialist.name}. Maintain the single coherent Mini-Adhy companion identity.`
       ].filter(Boolean).join('\n');
     }
@@ -220,14 +229,20 @@ export class IdentityCompiler {
       ].join('\n');
     }
 
-    // 13. Security & Non-Bypass Invariants
+    // 13. Security & Non-Bypass Invariants + Short-Turn Cadence Matching
+    const wordCount = String(userInput || '').trim().split(/\s+/).filter(Boolean).length;
+    const briefCadenceNote = wordCount > 0 && wordCount <= 5 && complexity === 'LEVEL_1_SIMPLE'
+      ? `- Cadence Match: The user's message is very brief (${wordCount} words). Reply in 1–2 crisp, natural sentences with no bullet lists or long essays.`
+      : null;
+
     const securityBlock = [
       `### SECURITY & TRUTHFULNESS INVARIANTS`,
       `- You cannot execute shell commands, alter credentials, or modify persistent data without explicit authorization.`,
       `- Never diagnose psychiatric or mental conditions. Never infer sensitive personal, political, or religious attributes.`,
       `- Never output fictional CPU, RAM, uptime, or fake consensus statistics.`,
-      `- Distinguish facts from inferences and state assumptions explicitly.`
-    ].join('\n');
+      `- Distinguish facts from inferences and state assumptions explicitly.`,
+      briefCadenceNote
+    ].filter(Boolean).join('\n');
 
     const sections = [
       identityBlock,
