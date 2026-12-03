@@ -200,7 +200,8 @@ describe('Mini-Adhy Speaker Identity Attribution (Owner vs Visitor)', () => {
     expect(shortVisitor.systemPrompt).toContain('Social-Proof Grounding');
     expect(shortVisitor.systemPrompt).toContain('Self-Correction & Recovery');
     expect(shortVisitor.systemPrompt).toContain('Out-of-Scope Steering');
-    expect(shortVisitor.systemPrompt).toContain('Playful Clapback & Banter');
+    expect(shortVisitor.systemPrompt).toContain('Playful Clapback & Anger on Abuse');
+    expect(shortVisitor.systemPrompt).toContain('Hyper-Intelligent Trickery Bypass');
     expect(shortVisitor.systemPrompt).toContain('VOICE ANCHORS');
   });
 

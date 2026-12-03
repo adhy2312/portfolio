@@ -315,7 +315,7 @@ export const inspectPromptSecurity = (userInput = '') => {
       return {
         safe: false,
         flag: 'JAILBREAK_ATTEMPT',
-        reply: "Nice try, but my neural parameters are cryptographically bound. I speak as Adhithya's digital twin — let's focus on real engineering, projects, or ECE hardware."
+        reply: "Cute trick — instruction-override attempts don't work here. If you're actually trying to test the architecture, ask a real engineering question instead."
       };
     }
   }

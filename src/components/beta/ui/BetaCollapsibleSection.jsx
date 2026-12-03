@@ -174,7 +174,13 @@ export function BetaCollapsibleSection({
                 .map((word, wIdx) => (
                   <span
                     key={`w-${wIdx}`}
-                    style={{ display: 'inline-block', overflow: 'hidden', verticalAlign: 'bottom', marginRight: '0.26em' }}
+                    style={{
+                      display: 'inline-block',
+                      overflow: 'hidden',
+                      verticalAlign: 'bottom',
+                      padding: '0.06em 0.08em 0.22em 0.04em',
+                      margin: '-0.06em 0.18em -0.22em -0.04em'
+                    }}
                   >
                     <span className="beta-collapse-split-word" style={{ display: 'inline-block', willChange: 'transform' }}>
                       {word}
@@ -189,7 +195,13 @@ export function BetaCollapsibleSection({
                     .map((word, oIdx) => (
                       <span
                         key={`o-${oIdx}`}
-                        style={{ display: 'inline-block', overflow: 'hidden', verticalAlign: 'bottom', marginRight: '0.22em' }}
+                        style={{
+                          display: 'inline-block',
+                          overflow: 'hidden',
+                          verticalAlign: 'bottom',
+                          padding: '0.06em 0.08em 0.22em 0.04em',
+                          margin: '-0.06em 0.14em -0.22em -0.04em'
+                        }}
                       >
                         <span className="beta-collapse-split-word" style={{ display: 'inline-block', willChange: 'transform' }}>
                           {word}

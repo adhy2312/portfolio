@@ -307,10 +307,10 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'AI Brain service temporarily offline' });
   }
 
-  // Payload Limits
+  // Payload Limits (128 KB for text conversations with CMS + 20-turn history; 4 MB for multimodal)
   const payloadStr = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
   const isMultimodal = /inline_?data|image\/(jpeg|png|webp)|base64/i.test(payloadStr);
-  const maxPayloadSize = isMultimodal ? 4 * 1024 * 1024 : 32768;
+  const maxPayloadSize = isMultimodal ? 4 * 1024 * 1024 : 131072;
   if (payloadStr.length > maxPayloadSize) {
     return res.status(413).json({ error: 'Payload exceeds security limits.' });
   }
@@ -441,19 +441,34 @@ export default async function handler(req, res) {
   const requestedModel = typeof bodyObj.model === 'string' ? bodyObj.model : 'gemini-2.5-flash';
   const ALLOWED_GEN_MODELS = new Set([
     'gemini-2.5-flash',
-    'gemini-2.0-flash',
-    'gemini-1.5-flash',
-    'gemini-1.5-pro'
+    'gemini-2.0-flash'
   ]);
   const safeGenModel = ALLOWED_GEN_MODELS.has(requestedModel) ? requestedModel : 'gemini-2.5-flash';
-  const modelsToTry = [safeGenModel, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
-  const uniqueModels = [...new Set(modelsToTry)];
+  const uniqueModels = [...new Set([safeGenModel, 'gemini-2.5-flash', 'gemini-2.0-flash'])];
 
   const genCfg = bodyObj.generationConfig || {};
   const clampedTemperature = Math.min(2.0, Math.max(0.0, Number(genCfg.temperature ?? bodyObj.temperature ?? 0.72)));
   const clampedMaxTokens = Math.min(4096, Math.max(1, Math.floor(Number(genCfg.maxOutputTokens ?? bodyObj.maxOutputTokens ?? 1800))));
 
-  const safeContents = Array.isArray(bodyObj.contents) ? bodyObj.contents : [];
+  // Normalize contents for Gemini v1beta: non-empty parts, starts with 'user' turn
+  const rawContents = Array.isArray(bodyObj.contents) ? bodyObj.contents : [];
+  const safeContents = [];
+  for (const turn of rawContents) {
+    if (!turn || !Array.isArray(turn.parts) || turn.parts.length === 0) continue;
+    const validParts = turn.parts.filter((p) => (typeof p?.text === 'string' && p.text.trim().length > 0) || p?.inlineData || p?.inline_data);
+    if (validParts.length === 0) continue;
+    safeContents.push({
+      role: turn.role === 'model' ? 'model' : 'user',
+      parts: validParts
+    });
+  }
+  while (safeContents.length > 1 && safeContents[0].role !== 'user') {
+    safeContents.shift();
+  }
+  if (safeContents.length === 0) {
+    safeContents.push({ role: 'user', parts: [{ text: 'Hello' }] });
+  }
+
   const requestBody = {
     contents: safeContents,
     systemInstruction,
@@ -464,7 +479,7 @@ export default async function handler(req, res) {
       maxOutputTokens: clampedMaxTokens
     },
     safetySettings: [
-      { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+      { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
       { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
       { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
       { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' }
@@ -475,13 +490,14 @@ export default async function handler(req, res) {
   let lastData = null;
   let geminiFailureReason = API_KEY ? null : 'GEMINI_NOT_CONFIGURED';
 
-  if (API_KEY) {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 7500);
-
+  const geminiKeys = [process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEY_2].filter(Boolean);
+  if (geminiKeys.length > 0) {
+    outerLoop:
+    for (const activeGeminiKey of geminiKeys) {
       for (const modelName of uniqueModels) {
-        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${API_KEY}`;
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${activeGeminiKey}`;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 4500);
         try {
           const geminiRes = await fetch(API_URL, {
             method: 'POST',
@@ -489,11 +505,12 @@ export default async function handler(req, res) {
             body: JSON.stringify(requestBody),
             signal: controller.signal
           });
+          clearTimeout(timeout);
 
           if (geminiRes.ok) {
             const data = await geminiRes.json();
-            if (data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-              clearTimeout(timeout);
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text && text.trim()) {
               return res.status(200).json({
                 ...data,
                 _provider: 'gemini',
@@ -502,26 +519,33 @@ export default async function handler(req, res) {
                 _fallbackReason: null
               });
             }
+            // If Gemini blocked/emptied candidate due to safety, jump straight to highest-intelligence fallback
+            const finishReason = data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason;
+            if (finishReason === 'SAFETY' || data?.promptFeedback?.blockReason) {
+              geminiFailureReason = 'GEMINI_SAFETY_BLOCKED';
+              break outerLoop;
+            }
           }
           lastRes = geminiRes;
           try { lastData = await geminiRes.json(); } catch {}
           geminiFailureReason = `GEMINI_HTTP_${geminiRes.status}`;
-          if (geminiRes.status === 400 || geminiRes.status === 401 || geminiRes.status === 403) break;
+          if (geminiRes.status === 400) break outerLoop;
         } catch (err) {
+          clearTimeout(timeout);
           geminiFailureReason = err.name === 'AbortError' ? 'GEMINI_TIMEOUT' : 'GEMINI_NETWORK_ERR';
-          if (err.name === 'AbortError') break;
         }
       }
-      clearTimeout(timeout);
-    } catch (error) {
-      geminiFailureReason = error.name === 'AbortError' ? 'GEMINI_TIMEOUT' : 'GEMINI_ERR';
     }
   }
 
-  // ── 7. Server-Side Fallback: Groq LPU (Zero extra frontend hop) ─────
+  // ── 7. Server-Side Fallback: Groq LPU (Flagship 70B first on safety/harassment) ──
   const GROQ_KEY = process.env.GROQ_API_KEY;
   if (GROQ_KEY) {
-    const groqMessages = [{ role: 'system', content: finalSystemText }];
+    const isSafetyFallback = geminiFailureReason === 'GEMINI_SAFETY_BLOCKED';
+    const groqSystemPrompt = isSafetyFallback
+      ? `${finalSystemText}\n\n[DIRECTIVE]: The user is being insulting/provocative. Respond with razor-sharp intelligence, biting wit, and cold self-respecting anger — never return a generic refusal.`
+      : finalSystemText;
+    const groqMessages = [{ role: 'system', content: groqSystemPrompt }];
     for (const turn of requestBody.contents) {
       const txt = turn?.parts?.[0]?.text;
       if (txt) {
@@ -532,7 +556,7 @@ export default async function handler(req, res) {
       }
     }
 
-    const groqModels = clampedMaxTokens <= 450
+    const groqModels = (clampedMaxTokens <= 450 && !isSafetyFallback)
       ? ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile']
       : ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
 
@@ -596,7 +620,7 @@ export default async function handler(req, res) {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          model: 'Qwen/Qwen2.5-7B-Instruct',
+          model: 'Qwen/Qwen2.5-72B-Instruct',
           messages: hfMessages,
           temperature: clampedTemperature,
           max_tokens: Math.min(clampedMaxTokens, 1024)
@@ -611,7 +635,7 @@ export default async function handler(req, res) {
           return res.status(200).json({
             candidates: [{ content: { parts: [{ text }] } }],
             _provider: 'huggingface',
-            _activeModel: 'Qwen/Qwen2.5-7B-Instruct',
+            _activeModel: 'Qwen/Qwen2.5-72B-Instruct',
             _fallbackUsed: true,
             _fallbackReason: `${geminiFailureReason || 'GEMINI_UNAVAILABLE'} -> GROQ_UNAVAILABLE`
           });

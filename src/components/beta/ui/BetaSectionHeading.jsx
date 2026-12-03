@@ -15,7 +15,8 @@ function renderSplitWords(text, className) {
           display: 'inline-block',
           overflow: 'hidden',
           verticalAlign: 'bottom',
-          marginRight: '0.26em'
+          padding: '0.06em 0.08em 0.22em 0.04em',
+          margin: '-0.06em 0.18em -0.22em -0.04em'
         }}
       >
         <span className={className} style={{ display: 'inline-block', willChange: 'transform' }}>

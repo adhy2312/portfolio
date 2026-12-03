@@ -36,6 +36,18 @@ export function classifyConversationTask(input = '', history = []) {
   const lower = text.toLowerCase();
   const isFollowUp = Array.isArray(history) && history.length > 2;
 
+  if (/\b(roast|mess with|useless|dumb|stupid|fake|trash|mid|overrated|clown|shut up|loser|idiot|moron|pathetic|suck|worst|fuck|shit|bitch|asshole|bs)\b/i.test(lower)) {
+    return {
+      category: 'banter_defense',
+      temperature: 0.85,
+      maxPromptChars: 3400,
+      maxHistoryTokens: 1400,
+      maxOutputTokens: 900,
+      allowCache: false,
+      reason: 'High-intelligence witty clapback & anger response'
+    };
+  }
+
   if (/\b(stressed|tired|anxious|overwhelmed|sad|frustrated|burnt out|burnout|lonely|worried|exhausted|upset)\b/i.test(lower)) {
     return {
       category: 'emotional',

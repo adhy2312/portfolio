@@ -147,7 +147,7 @@
 .beta-root .beta-accent-word,
 .beta-root.beta-theme-light .beta-accent-word {
   color: var(--beta-orange) !important;
-  display: inline-block;
+  display: inline;
   font-family: inherit;
 }
 
@@ -556,6 +556,15 @@
     align-items: flex-start;
     gap: 14px;
     padding: 20px 0 32px 0;
+  }
+  .beta-collapse-trigger > div {
+    width: 100%;
+    min-width: 0;
+  }
+  .beta-display-h2 {
+    font-size: clamp(1.5rem, 6.4vw, 2.2rem);
+    line-height: 1.22;
+    overflow-wrap: break-word;
   }
   .beta-collapse-pill {
     padding: 7px 14px;
