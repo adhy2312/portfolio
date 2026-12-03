@@ -15,6 +15,7 @@
 import { queryGroqLpu, GROQ_MODELS } from './GroqLpuBridge';
 import { queryHuggingFace } from './HuggingFaceBridge';
 import { responseLRUCache } from './PortfolioRagAndCache';
+import { backendClient } from '../../api/backendClient';
 
 export const PROMPT_POLICY_VERSION = '2.1.0';
 
@@ -193,6 +194,7 @@ export class MiniAdhyIntelligenceService {
           text: cached,
           provider: 'cache',
           model: 'lru-session-cache',
+          sourceType: 'cached_output',
           fallbackUsed: false,
           fallbackReason: null,
           cacheHit: true,
@@ -206,6 +208,45 @@ export class MiniAdhyIntelligenceService {
     }
 
     let lastFailureReason = null;
+
+    // ── TIER 0: Fastify Backend (when REACT_APP_BACKEND_URL is explicitly configured) ──
+    const hasConfiguredBackend =
+      typeof process !== 'undefined' &&
+      process.env &&
+      Boolean(process.env.REACT_APP_BACKEND_URL);
+    if (hasConfiguredBackend && !ownerActive && (!summonedAgents || summonedAgents.length === 0)) {
+      try {
+        const backendRes = await backendClient.queryPublicChat({
+          message: userInput,
+          language: (voiceLang || 'en').split('-')[0]
+        });
+        if (backendRes?.success && backendRes.reply && !backendRes.degraded) {
+          if (canUseCache) responseLRUCache.set(cacheKey, backendRes.reply);
+          const meta = {
+            success: true,
+            text: backendRes.reply,
+            provider: 'fastify-backend',
+            model: 'fastify-orchestrator',
+            sourceType: 'real_inference',
+            fallbackUsed: false,
+            fallbackReason: null,
+            cacheHit: false,
+            latencyMs: Date.now() - startMs,
+            taskCategory: task.category,
+            usage: {
+              inputTokensEst,
+              outputTokensEst: estimateTokens(backendRes.reply),
+              estimated: true
+            }
+          };
+          this.recordTelemetry(meta);
+          return meta;
+        }
+        lastFailureReason = backendRes?.reason || 'BACKEND_UNAVAILABLE';
+      } catch {
+        lastFailureReason = 'BACKEND_ERROR';
+      }
+    }
 
     // ── TIER 1: Unified Backend Gateway (/api/gemini with server-side Gemini -> Groq -> HF fallback) ──
     try {
@@ -240,6 +281,7 @@ export class MiniAdhyIntelligenceService {
                 text,
                 provider: data._provider || 'gemini',
                 model: data._activeModel || 'gemini-2.5-flash',
+                sourceType: 'real_inference',
                 fallbackUsed: Boolean(data._fallbackUsed),
                 fallbackReason: data._fallbackReason || null,
                 cacheHit: false,
@@ -294,6 +336,7 @@ export class MiniAdhyIntelligenceService {
           text: groqRes.response,
           provider: 'groq',
           model: groqRes.model || groqModel,
+          sourceType: 'real_inference',
           fallbackUsed: true,
           fallbackReason: lastFailureReason,
           cacheHit: false,
@@ -336,6 +379,7 @@ export class MiniAdhyIntelligenceService {
           text: hfRes.text,
           provider: 'huggingface',
           model: hfRes.model || 'hf-serverless',
+          sourceType: 'real_inference',
           fallbackUsed: true,
           fallbackReason: lastFailureReason,
           cacheHit: false,
@@ -356,16 +400,17 @@ export class MiniAdhyIntelligenceService {
     }
 
     // ── TIER 4: Deterministic Offline Fallback (Explicitly Marked) ──
-    const offlineText =
-      typeof offlineFallbackBuilder === 'function'
-        ? offlineFallbackBuilder(userInput, lastFailureReason)
-        : "I'm currently in offline standby because cloud AI providers are unreachable, though I can still help you navigate Adhithya's projects, ECE work, or contact details.";
+    const hasOfflineBuilder = typeof offlineFallbackBuilder === 'function';
+    const offlineText = hasOfflineBuilder
+      ? offlineFallbackBuilder(userInput, lastFailureReason)
+      : "I'm currently in offline standby because cloud AI providers are unreachable, though I can still help you navigate Adhithya's projects, ECE work, or contact details.";
 
     const meta = {
       success: false,
       text: offlineText,
       provider: 'local',
       model: 'deterministic-offline',
+      sourceType: hasOfflineBuilder ? 'local_heuristic' : 'unavailable',
       fallbackUsed: true,
       fallbackReason: lastFailureReason || 'ALL_CLOUD_PROVIDERS_EXHAUSTED',
       cacheHit: false,

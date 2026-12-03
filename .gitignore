@@ -14,6 +14,9 @@ backend/dist/
 
 # production
 /build
+build/
+studio/dist/
+studio/.sanity/
 
 # misc
 .DS_Store
@@ -36,7 +39,15 @@ yarn-error.log*
 __pycache__/
 *.pyc
 
-# Scratch / exploration files — never commit these
+# Scratch / exploration files & heavy binaries — never commit these
+scratch/
+**/scratch/
+gsap-public/
+*.onnx
+*.tflite
+*.weights
+*.pt
+*.pth
 *.zip
 src.zip
 test_*.js

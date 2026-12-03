@@ -11,7 +11,8 @@ export const client = createClient({
   dataset: SANITY_DATASET,
   apiVersion: '2023-05-03',
   perspective: 'published',
-  useCdn: process.env.NODE_ENV === 'production',
+  // Query api.sanity.io directly so newly published Studio entries (e.g. testimonials) appear immediately
+  useCdn: false,
 });
 
 const builder = imageUrlBuilder(client);

@@ -45,7 +45,9 @@ const DEFAULT_BRANDS = [
 
 export function BetaSocialProof({ embedded = false }) {
   const { data: sanityAch } = useSanityQuery('*[_type == "achievement"] | order(order asc)');
-  const { data: sanityTestimonials } = useSanityQuery('*[_type == "testimonial"] | order(order asc)');
+  const { data: sanityTestimonials } = useSanityQuery(
+    '*[_type == "testimonial" && !(_id in path("drafts.**"))] | order(order asc, _createdAt asc)'
+  );
   const { data: sanityBrands } = useSanityQuery('*[_type == "trustedBy"] | order(order asc)');
 
   const [brandsPaused, setBrandsPaused] = useState(false);

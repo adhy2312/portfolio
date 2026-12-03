@@ -132,17 +132,18 @@ export default async function handler(req, res) {
 
   const resolvedModelId = resolveModelId(model);
 
-  // If no HuggingFace token is set in environment, return a clean deterministic fallback response
+  // If no HuggingFace token is set in environment, return a truthful unavailable fallback
   if (!API_KEY) {
     return res.status(200).json({
-      success: true,
+      success: false,
+      sourceType: 'unavailable',
       model: resolvedModelId,
       agentId,
       fallbackMode: true,
-      text: `[HuggingFace Router Bridge: Simulated Response - Model: ${resolvedModelId}]\nAgent ${agentId} processed query: "${prompt.slice(0, 80)}..."\nConfigure HUGGINGFACE_API_KEY or HF_TOKEN in Vercel to activate live remote inference.`,
+      text: `[HuggingFace Router Bridge: Simulated Response - Unavailable (${resolvedModelId})]\nNo HUGGINGFACE_API_KEY or HF_TOKEN is configured. Remote inference was not executed.`,
       metrics: {
-        latencyMs: 12,
-        tokensGenerated: 42,
+        latencyMs: 0,
+        tokensGenerated: 0,
         costEstimateUSD: 0.000000
       }
     });
@@ -288,6 +289,7 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         success: false,
+        sourceType: 'unavailable',
         fallbackMode: true,
         model: resolvedModelId,
         agentId,
@@ -302,6 +304,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       success: true,
+      sourceType: 'real_inference',
       fallbackMode: false,
       model: resolvedModelId,
       agentId,
