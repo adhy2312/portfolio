@@ -137,7 +137,7 @@ export function BetaSocialProof({ embedded = false }) {
         ref={achGridRef}
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(250px, 100%), 1fr))',
           gap: '16px',
           marginBottom: '28px'
         }}
@@ -307,8 +307,8 @@ export function BetaSocialProof({ embedded = false }) {
 
         <BetaInfiniteCardDeck
           items={testimonials}
-          cardWidth="min(420px, 86vw)"
-          cardHeight="380px"
+          cardWidth="min(420px, 100%)"
+          cardHeight="clamp(350px, 56vh, 390px)"
           autoPlay
           paused={testimonialsPaused}
           renderCard={(item) => (
@@ -342,9 +342,9 @@ export function BetaSocialProof({ embedded = false }) {
                 </div>
                 <p
                   style={{
-                    fontSize: '0.86rem',
+                    fontSize: 'clamp(0.8rem, 2.3vw, 0.86rem)',
                     color: 'var(--beta-text-dim)',
-                    lineHeight: 1.58,
+                    lineHeight: 1.52,
                     margin: 0,
                     display: '-webkit-box',
                     WebkitLineClamp: 7,

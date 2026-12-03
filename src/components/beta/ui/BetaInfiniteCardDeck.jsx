@@ -191,6 +191,7 @@ export function BetaInfiniteCardDeck({
         style={{
           position: 'absolute',
           width: cardWidth,
+          maxWidth: '100%',
           height: cardHeight,
           top: '44%',
           left: '50%',
@@ -209,6 +210,7 @@ export function BetaInfiniteCardDeck({
               padding: 0,
               margin: 0,
               width: cardWidth,
+              maxWidth: '100%',
               height: cardHeight,
               position: 'absolute',
               top: 0,
@@ -229,7 +231,9 @@ export function BetaInfiniteCardDeck({
           transform: 'translateX(-50%)',
           display: 'flex',
           alignItems: 'center',
-          gap: '12px',
+          justifyContent: 'center',
+          gap: '8px',
+          maxWidth: '100%',
           zIndex: 120
         }}
       >
@@ -237,14 +241,14 @@ export function BetaInfiniteCardDeck({
           type="button"
           onClick={handlePrev}
           className="beta-btn beta-btn--outline"
-          style={{ padding: '7px 16px', fontSize: '0.7rem', borderRadius: '9999px' }}
+          style={{ padding: '6px 12px', fontSize: '0.68rem', borderRadius: '9999px' }}
           aria-label="Previous card"
         >
           <FiChevronLeft size={14} />
           <span>PREV</span>
         </button>
 
-        <span className="beta-mono-dim" style={{ whiteSpace: 'nowrap' }}>
+        <span className="beta-mono-dim" style={{ whiteSpace: 'nowrap', fontSize: '0.65rem' }}>
           DRAG OR STEP
         </span>
 
@@ -252,7 +256,7 @@ export function BetaInfiniteCardDeck({
           type="button"
           onClick={handleNext}
           className="beta-btn beta-btn--primary"
-          style={{ padding: '7px 16px', fontSize: '0.7rem', borderRadius: '9999px' }}
+          style={{ padding: '6px 12px', fontSize: '0.68rem', borderRadius: '9999px' }}
           aria-label="Next card"
         >
           <span>NEXT</span>

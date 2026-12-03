@@ -62,19 +62,39 @@ export function BetaNavbar({ onToggleTheme, isLightMode, onSelectSection }) {
       if (pillBoxRef.current) {
         gsap.fromTo(
           pillBoxRef.current,
-          { scaleX: 1.03 },
-          { scaleX: 1, duration: 0.32, ease: 'back.out(1.6)', clearProps: 'transform' }
+          { scaleX: 1.05, scaleY: 0.96 },
+          { scaleX: 1, scaleY: 1, duration: 0.45, ease: 'elastic.out(1, 0.72)', force3D: true, clearProps: 'transform' }
         );
       }
       gsap.fromTo(
         mobileDrawerRef.current,
-        { scaleY: 0.72, scaleX: 0.88, y: -12, opacity: 0, transformOrigin: 'top center' },
-        { scaleY: 1, scaleX: 1, y: 0, opacity: 1, duration: 0.36, ease: 'power3.out', clearProps: 'transform,opacity' }
+        {
+          scaleY: 0.35,
+          scaleX: 0.86,
+          y: -16,
+          z: -48,
+          rotationX: -14,
+          opacity: 0,
+          transformPerspective: 900,
+          transformOrigin: 'top center'
+        },
+        {
+          scaleY: 1,
+          scaleX: 1,
+          y: 0,
+          z: 0,
+          rotationX: 0,
+          opacity: 1,
+          duration: 0.48,
+          ease: 'expo.out',
+          force3D: true,
+          clearProps: 'transform,opacity'
+        }
       );
       gsap.fromTo(
         '.beta-mobile-nav-item',
-        { y: -6, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.24, stagger: 0.035, ease: 'power2.out', clearProps: 'transform,opacity' }
+        { y: -10, z: -20, rotationX: -8, opacity: 0, transformPerspective: 700, transformOrigin: 'top center' },
+        { y: 0, z: 0, rotationX: 0, opacity: 1, duration: 0.34, stagger: 0.04, delay: 0.06, ease: 'power3.out', force3D: true, clearProps: 'transform,opacity' }
       );
     }, wrapperRef);
 
@@ -119,19 +139,6 @@ export function BetaNavbar({ onToggleTheme, isLightMode, onSelectSection }) {
 
     return () => ctx.revert();
   }, []);
-
-  // GSAP Mobile Drawer Stagger
-  useEffect(() => {
-    if (!mobileMenuOpen || !mobileDrawerRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        '.beta-mobile-nav-item',
-        { y: 12, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.35, stagger: 0.045, ease: 'back.out(1.4)' }
-      );
-    }, mobileDrawerRef);
-    return () => ctx.revert();
-  }, [mobileMenuOpen]);
 
   // GSAP Elastic Sliding Pill Indicator
   const movePillTo = (idx) => {
@@ -433,7 +440,9 @@ export function BetaNavbar({ onToggleTheme, isLightMode, onSelectSection }) {
             display: 'flex',
             flexDirection: 'column',
             gap: '8px',
-            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.45)'
+            boxShadow: isLightMode
+              ? '0 24px 56px -12px rgba(16, 18, 16, 0.22), 0 8px 20px -6px rgba(16, 18, 16, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85)'
+              : '0 26px 60px -12px rgba(0, 0, 0, 0.65), 0 10px 24px -6px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16)'
           }}
         >
           {NAV_LINKS.map((link, idx) => (

@@ -201,6 +201,8 @@
 /* ── Name / designation ── */
 .user-info {
   overflow: hidden;
+  min-width: 0;
+  flex: 1;
 }
 
 .user-name {

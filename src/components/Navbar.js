@@ -112,13 +112,33 @@ const Navbar = () => {
         ctx = gsap.context(() => {
           gsap.fromTo(
             panelEl,
-            { scaleY: 0.84, scaleX: 0.92, opacity: 0, transformOrigin: 'top center' },
-            { scaleY: 1, scaleX: 1, opacity: 1, duration: 0.36, ease: 'power3.out', clearProps: 'transform,opacity' }
+            {
+              scaleY: 0.42,
+              scaleX: 0.9,
+              y: -14,
+              z: -40,
+              rotationX: -12,
+              opacity: 0,
+              transformPerspective: 900,
+              transformOrigin: 'top center'
+            },
+            {
+              scaleY: 1,
+              scaleX: 1,
+              y: 0,
+              z: 0,
+              rotationX: 0,
+              opacity: 1,
+              duration: 0.46,
+              ease: 'expo.out',
+              force3D: true,
+              clearProps: 'transform,opacity'
+            }
           );
           gsap.fromTo(
             panelEl.querySelectorAll('.mobile-nav-link'),
-            { y: -8, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.24, stagger: 0.035, ease: 'power2.out', clearProps: 'transform,opacity' }
+            { y: -10, z: -18, rotationX: -8, opacity: 0, transformPerspective: 700, transformOrigin: 'top center' },
+            { y: 0, z: 0, rotationX: 0, opacity: 1, duration: 0.32, stagger: 0.04, delay: 0.05, ease: 'power3.out', force3D: true, clearProps: 'transform,opacity' }
           );
         }, panelEl);
       }

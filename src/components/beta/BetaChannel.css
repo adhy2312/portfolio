@@ -533,20 +533,29 @@
     padding-bottom: 44px !important;
   }
   .beta-stack-deck {
-    padding: 0 10px 24px 10px;
+    padding: 0 10px 28px 10px;
+    perspective: 1100px;
+    perspective-origin: 50% 45%;
   }
   .beta-stack-card {
-    border-radius: 18px;
+    border-radius: 20px 20px 14px 14px;
     border: 1px solid var(--beta-surface-border);
+    border-top: 1px solid var(--beta-surface-border-strong);
+    box-shadow: 0 -16px 34px -8px rgba(0, 0, 0, 0.68), 0 12px 24px -10px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    transform-origin: center top;
+    will-change: transform, opacity;
+  }
+  .beta-theme-light .beta-stack-card {
+    box-shadow: 0 -14px 28px -8px rgba(16, 18, 16, 0.16), 0 10px 20px -10px rgba(16, 18, 16, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   }
   .beta-stack-card + .beta-stack-card {
-    margin-top: 12px;
+    margin-top: -16px;
   }
   .beta-collapse-trigger {
     flex-direction: column;
     align-items: flex-start;
     gap: 14px;
-    padding: 22px 0;
+    padding: 20px 0 32px 0;
   }
   .beta-collapse-pill {
     padding: 7px 14px;

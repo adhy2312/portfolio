@@ -211,38 +211,76 @@ export default function BetaChannelExperience() {
       );
 
       const cards = gsap.utils.toArray('[data-stack-card]');
-      const offset = typeof window !== 'undefined' && window.innerWidth < 640 ? 28 : 64;
+      const mm = gsap.matchMedia();
 
-      cards.forEach((card, idx) => {
-        const fromLeft = idx % 2 === 0;
-        gsap.fromTo(
-          card,
-          {
-            x: fromLeft ? -offset : offset,
-            y: 28,
-            scale: 0.96,
-            rotation: fromLeft ? -1.5 : 1.5,
-            rotationX: 4,
-            transformPerspective: 1200,
-            transformOrigin: 'top center',
-            opacity: 0.55
-          },
-          {
-            x: 0,
-            y: 0,
-            scale: 1,
-            rotation: 0,
-            rotationX: 0,
-            opacity: 1,
-            ease: 'power3.out',
-            scrollTrigger: {
-              trigger: card,
-              start: 'top 94%',
-              end: 'top 64%',
-              scrub: 0.45
+      // Mobile (< 640px): lightweight GPU-composited 3D stacked card deck depth
+      mm.add('(max-width: 639px)', () => {
+        cards.forEach((card, idx) => {
+          gsap.fromTo(
+            card,
+            {
+              y: 34,
+              z: -56,
+              scale: 0.91,
+              rotationX: 10,
+              rotationY: idx % 2 === 0 ? -1.4 : 1.4,
+              transformPerspective: 950,
+              transformOrigin: 'top center',
+              opacity: 0.72
+            },
+            {
+              y: 0,
+              z: 0,
+              scale: 1,
+              rotationX: 0,
+              rotationY: 0,
+              opacity: 1,
+              ease: 'power2.out',
+              force3D: true,
+              scrollTrigger: {
+                trigger: card,
+                start: 'top 96%',
+                end: 'top 64%',
+                scrub: 0.35
+              }
             }
-          }
-        );
+          );
+        });
+      });
+
+      // Desktop (>= 640px): side-alternating overlapping stack choreography
+      mm.add('(min-width: 640px)', () => {
+        cards.forEach((card, idx) => {
+          const fromLeft = idx % 2 === 0;
+          gsap.fromTo(
+            card,
+            {
+              x: fromLeft ? -64 : 64,
+              y: 28,
+              scale: 0.96,
+              rotation: fromLeft ? -1.5 : 1.5,
+              rotationX: 4,
+              transformPerspective: 1200,
+              transformOrigin: 'top center',
+              opacity: 0.55
+            },
+            {
+              x: 0,
+              y: 0,
+              scale: 1,
+              rotation: 0,
+              rotationX: 0,
+              opacity: 1,
+              ease: 'power3.out',
+              scrollTrigger: {
+                trigger: card,
+                start: 'top 94%',
+                end: 'top 64%',
+                scrub: 0.45
+              }
+            }
+          );
+        });
       });
     }, deckRef);
 
