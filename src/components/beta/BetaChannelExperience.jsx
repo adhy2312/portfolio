@@ -78,7 +78,7 @@ export default function BetaChannelExperience() {
       const next = !prev;
       try {
         localStorage.setItem('beta-theme', next ? 'light' : 'dark');
-      } catch {}
+      } catch { }
       return next;
     });
   };
@@ -452,7 +452,7 @@ export default function BetaChannelExperience() {
             topic="WHAT I'VE BUILT"
             titleWhite="Featured"
             titleOrange="Projects."
-            summary="7+ systems across Full-Stack, Electronics/IoT, KiCad-Odoo ERP, Design & Photography."
+            summary="Nothing much, just some beginner projects......"
             variant="ink"
             zIndex={13}
             isOpen={!!openSections.works}
@@ -469,7 +469,7 @@ export default function BetaChannelExperience() {
             topic="METHODOLOGY"
             titleWhite="How a project"
             titleOrange="actually runs."
-            summary="First-principles manifesto and 4-stage execution workflow (Understand, Design, Engineer, Evolve)."
+            summary="What happens inside my mind when i get a project."
             variant="paper"
             zIndex={14}
             isOpen={!!openSections.process}
@@ -486,7 +486,7 @@ export default function BetaChannelExperience() {
             topic="CHRONOLOGY"
             titleWhite="The"
             titleOrange="Journey."
-            summary="10+ milestones from 2024 MBCET onboarding and NEXORA 26' to Senate governance."
+            summary="Sometimes it's about the path we chose and followed till now."
             variant="ink"
             zIndex={15}
             isOpen={!!openSections.timeline}
@@ -503,7 +503,7 @@ export default function BetaChannelExperience() {
             topic="CREATIVE DIRECTION"
             titleWhite="Photography &"
             titleOrange="Design."
-            summary="Street, portrait & architectural frames with EXIF metadata and full-screen lightbox."
+            summary="My Creative Journey-only selected ones.."
             variant="surface"
             zIndex={16}
             isOpen={!!openSections.creative}
@@ -537,7 +537,7 @@ export default function BetaChannelExperience() {
             topic="INITIATE CONVERSATION"
             titleWhite="Let's build something"
             titleOrange="distinctive."
-            summary="Direct email copy, verified channels, and instant EmailJS inquiry dispatch."
+            summary="Tryna Contact Me? Open up this section."
             variant="surface"
             zIndex={18}
             isOpen={!!openSections.contact}
