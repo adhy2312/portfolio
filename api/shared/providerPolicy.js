@@ -227,6 +227,9 @@ export function verifyOwnerRequest(req) {
   const authHeader = req.headers?.authorization || '';
   if (!authHeader.startsWith('Bearer ')) return false;
   const token = authHeader.substring(7).trim();
+  const bearerSession = verifySessionToken(token);
+  if (bearerSession && bearerSession.role === 'owner') return true;
+
   const secret = process.env.SUPABASE_JWT_SECRET;
   if (!secret || secret.length < 16) return false;
   if (process.env.NODE_ENV === 'production' && process.env.ALLOW_OFFLINE_JWT_VERIFICATION !== 'true') {

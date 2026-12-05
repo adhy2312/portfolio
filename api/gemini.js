@@ -404,7 +404,9 @@ export default async function handler(req, res) {
     } catch {}
   }
 
-  return res.status(lastRes ? lastRes.status : 502).json(
-    lastData || { error: 'All backend AI providers exhausted', reason: geminiFailureReason }
-  );
+  const errPayload = lastData && typeof lastData === 'object'
+    ? { ...lastData, _serverCascadeExhausted: true }
+    : { error: 'All backend AI providers exhausted', reason: geminiFailureReason, _serverCascadeExhausted: true };
+
+  return res.status(lastRes ? lastRes.status : 502).json(errPayload);
 }

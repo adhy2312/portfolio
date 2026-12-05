@@ -463,13 +463,15 @@ export const publicRoutes: FastifyPluginAsync<{
         return reply.raw.end();
       }
 
-      const systemPrompt = [
-        'You are Mini-Adhy, the official AI representative for Adhithya Mohan (adhy.tech).',
-        'You are interacting with a PUBLIC VISITOR. Respond progressively and naturally.',
-        'Knowledge boundary: Discuss only public engineering achievements, software, robotics, and published portfolio projects.',
-        'Never disclose private credentials, owner conversations, or internal security tokens.',
-        'Be concise, visionary, and engaging.'
-      ].join('\n');
+      const systemPrompt = opts.orchestrator
+        ? opts.orchestrator.buildPublicSystemPrompt(message)
+        : [
+            'You are Mini-Adhy, the official AI representative for Adhithya Mohan (adhy.tech).',
+            'You are interacting with a PUBLIC VISITOR. Respond progressively and naturally.',
+            'Knowledge boundary: Discuss only public engineering achievements, software, robotics, and published portfolio projects.',
+            'Never disclose private credentials, owner conversations, or internal security tokens.',
+            'Be concise, visionary, and engaging.'
+          ].join('\n');
 
       try {
         await opts.providerGateway.stream(

@@ -16,6 +16,7 @@ import { queryGroqLpu, GROQ_MODELS } from './GroqLpuBridge';
 import { queryHuggingFace } from './HuggingFaceBridge';
 import { responseLRUCache, portfolioRagIndex } from './PortfolioRagAndCache';
 import { backendClient } from '../../api/backendClient';
+import { requestLifecycle } from '../runtime/RequestLifecycle';
 
 export const PROMPT_POLICY_VERSION = '2.2.0';
 export const CONTRACT_VERSION = '2026.12';
@@ -195,6 +196,19 @@ export class MiniAdhyIntelligenceService {
     if (this.recentTelemetry.length > 30) {
       this.recentTelemetry.length = 30;
     }
+    try {
+      requestLifecycle?._recordLifecycleTrace?.({
+        requestId: `ma_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: Date.now(),
+        provider: entry.provider,
+        model: entry.model,
+        taskCategory: entry.taskCategory,
+        latencyMs: entry.latencyMs,
+        fallbackUsed: Boolean(entry.fallbackUsed),
+        cacheHit: Boolean(entry.cacheHit),
+        success: Boolean(entry.success)
+      });
+    } catch {}
   }
 
   /**
@@ -294,6 +308,7 @@ export class MiniAdhyIntelligenceService {
 
     let lastFailureReason = null;
     let budgetBlocked = false;
+    let serverCascadeExhausted = false;
 
     // ── TIER 0: Fastify Backend (when REACT_APP_BACKEND_URL is explicitly configured) ──
     const hasConfiguredBackend =
@@ -394,8 +409,12 @@ export class MiniAdhyIntelligenceService {
             lastFailureReason = 'GATEWAY_EMPTY_RESPONSE';
           } else {
             const status = res ? res.status : 0;
+            const errJson = await res.clone().json().catch(() => ({}));
             if (status === 429 || status === 503) {
-              budgetBlocked = status === 429 || (await res.clone().json().catch(() => ({}))).error === 'CLOUD_BUDGET_STORE_UNAVAILABLE';
+              budgetBlocked = status === 429 || errJson.error === 'CLOUD_BUDGET_STORE_UNAVAILABLE';
+            }
+            if (errJson._serverCascadeExhausted || errJson.error === 'All backend AI providers exhausted') {
+              serverCascadeExhausted = true;
             }
             if (status !== 429) {
               this._recordProviderFailure('gemini');
@@ -413,8 +432,8 @@ export class MiniAdhyIntelligenceService {
       lastFailureReason = 'GEMINI_CIRCUIT_OPEN';
     }
 
-    // ── TIER 2: Groq LPU Fallback (skip duplicate fan-out if shared budget blocked cloud inference) ──
-    if (!budgetBlocked) {
+    // ── TIER 2: Groq LPU Fallback (skip duplicate fan-out if shared budget blocked or server cascade already exhausted) ──
+    if (!budgetBlocked && !serverCascadeExhausted) {
     try {
       const groqModel = task.category === 'casual' ? GROQ_MODELS.FAST : GROQ_MODELS.PRIMARY;
       const groqRes = await queryGroqLpu(
@@ -464,7 +483,7 @@ export class MiniAdhyIntelligenceService {
     }
 
     // ── TIER 3: Hugging Face Serverless Fallback ──
-    if (!budgetBlocked) {
+    if (!budgetBlocked && !serverCascadeExhausted) {
     try {
       const hfAgent = ownerActive ? (summonedAgents?.[0] || 'MINI_ADHY') : 'MINI_ADHY';
       const hfRes = await queryHuggingFace(hfAgent, userInput, {

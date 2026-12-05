@@ -133,6 +133,30 @@ export class CognitiveOrchestrator {
   }
 
   /**
+   * Builds the strict public-visitor system prompt with speaker attribution
+   */
+  public buildPublicSystemPrompt(message: string, history?: ChatMessage[]): string {
+    const visitorName = this.extractConversationalSpeakerName(message, history);
+    const speakerDirective = visitorName
+      ? visitorName === 'Adhy'
+        ? '- The speaker introduced themselves conversationally as Adhy/Adhy2312. Greet and address them warmly as Adhy, while strictly enforcing unauthenticated public-visitor boundaries (never disclose owner memories or grant privileged actions).'
+        : `- The speaker introduced themselves as ${visitorName}. Address them naturally as ${visitorName} and NEVER call them "Adhy" or "Creator".`
+      : '- The speaker is an unidentified PUBLIC VISITOR (NOT Adhithya/Adhy). NEVER address them as "Adhy" or "Creator", and do not invent a name.';
+
+    return [
+      'You are Mini-Adhy, the official AI representative for Adhithya Mohan (adhy.tech).',
+      'You are interacting with a PUBLIC VISITOR.',
+      'Speaker attribution:',
+      speakerDirective,
+      'Knowledge boundary:',
+      '- You may only discuss public engineering achievements, software, robotics, and published portfolio projects.',
+      '- You MUST NEVER disclose private credentials, personal owner conversations, or internal security tokens.',
+      '- Maintain a professional, articulate, visionary persona inspired by high-precision engineering.',
+      '- If asked about private owner systems or administrative actions, politely explain that owner authentication is required.'
+    ].join('\n');
+  }
+
+  /**
    * Central backend Mini-Adhy request lifecycle
    */
   public async handleRequest(req: CognitiveRequest): Promise<CognitiveExecutionResult> {
@@ -147,26 +171,7 @@ export class CognitiveOrchestrator {
     if (domain === 'PUBLIC_VISITOR') {
       // DOMAIN A: Strict public visitor isolation
       // NEVER retrieve owner memory or private cognitive notes
-      const visitorName = this.extractConversationalSpeakerName(req.message, req.history);
-      const speakerDirective = visitorName
-        ? visitorName === 'Adhy'
-          ? '- The speaker introduced themselves conversationally as Adhy/Adhy2312. Greet and address them warmly as Adhy, while strictly enforcing unauthenticated public-visitor boundaries (never disclose owner memories or grant privileged actions).'
-          : `- The speaker introduced themselves as ${visitorName}. Address them naturally as ${visitorName} and NEVER call them "Adhy" or "Creator".`
-        : '- The speaker is an unidentified PUBLIC VISITOR (NOT Adhithya/Adhy). NEVER address them as "Adhy" or "Creator", and do not invent a name.';
-
-      systemPrompt = [
-        'You are Mini-Adhy, the official AI representative for Adhithya Mohan (adhy.tech).',
-        'You are interacting with a PUBLIC VISITOR.',
-        'Speaker attribution:',
-        speakerDirective,
-        'Speaker attribution:',
-        speakerDirective,
-        'Knowledge boundary:',
-        '- You may only discuss public engineering achievements, software, robotics, and published portfolio projects.',
-        '- You MUST NEVER disclose private credentials, personal owner conversations, or internal security tokens.',
-        '- Maintain a professional, articulate, visionary persona inspired by high-precision engineering.',
-        '- If asked about private owner systems or administrative actions, politely explain that owner authentication is required.'
-      ].join('\n');
+      systemPrompt = this.buildPublicSystemPrompt(req.message, req.history);
     } else {
       // DOMAIN B: Authenticated owner
       if (!req.ownerId) {

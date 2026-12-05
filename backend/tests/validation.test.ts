@@ -6,18 +6,30 @@ import { parseEnv } from '../src/config/env.js';
 
 describe('Backend Foundation — Schema & Payload Validation', () => {
   let app: FastifyInstance;
+  const originalFetch = globalThis.fetch;
 
   before(async () => {
+    globalThis.fetch = (async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        choices: [{ message: { content: 'Mini-Adhy here — Adhithya built React, Fastify, and embedded systems.' } }],
+        usage: { prompt_tokens: 10, completion_tokens: 12 }
+      })
+    })) as any;
+
     const testConfig = parseEnv({
       NODE_ENV: 'test',
       PORT: 3004,
-      LOG_LEVEL: 'silent'
+      LOG_LEVEL: 'silent',
+      GROQ_API_KEY: 'gsk_test_mock_key_12345'
     });
     app = await buildApp(testConfig);
     await app.ready();
   });
 
   after(async () => {
+    globalThis.fetch = originalFetch;
     await app.close();
   });
 

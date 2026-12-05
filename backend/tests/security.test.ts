@@ -7,18 +7,30 @@ import { redactSensitiveObject } from '../src/observability/logger.js';
 
 describe('Backend Foundation — Security & Secret Redaction', () => {
   let app: FastifyInstance;
+  const originalFetch = globalThis.fetch;
 
   before(async () => {
+    globalThis.fetch = (async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        choices: [{ message: { content: 'Hello from Mini-Adhy!' } }],
+        usage: { prompt_tokens: 10, completion_tokens: 5 }
+      })
+    })) as any;
+
     const testConfig = parseEnv({
       NODE_ENV: 'test',
       PORT: 3006,
-      LOG_LEVEL: 'silent'
+      LOG_LEVEL: 'silent',
+      GROQ_API_KEY: 'gsk_test_mock_key_12345'
     });
     app = await buildApp(testConfig);
     await app.ready();
   });
 
   after(async () => {
+    globalThis.fetch = originalFetch;
     await app.close();
   });
 
