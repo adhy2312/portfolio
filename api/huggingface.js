@@ -1,41 +1,5 @@
 import { checkSharedBudget, getClientIp, verifyOwnerRequest, attachDisconnectAbort, buildTrustedServerSystemPrompt } from './shared/providerPolicy.js';
 
-// In-memory sliding window rate limiter (Per-IP / Per-Client)
-const rateLimitMap = new Map();
-
-const isRateLimited = (ip) => {
-  const now = Date.now();
-  const windowMs = 60 * 1000; // 1 minute
-  const maxRequests = 25; // 25 queries per minute
-
-  const record = rateLimitMap.get(ip) || { count: 0, resetTime: now + windowMs };
-  if (now > record.resetTime) {
-    record.count = 1;
-    record.resetTime = now + windowMs;
-    rateLimitMap.set(ip, record);
-    return false;
-  }
-
-  record.count += 1;
-  rateLimitMap.set(ip, record);
-  return record.count > maxRequests;
-};
-
-// Periodic memory purge every 5 minutes
-if (typeof setInterval !== 'undefined') {
-  const purgeTimer = setInterval(() => {
-    const now = Date.now();
-    for (const [ip, record] of rateLimitMap.entries()) {
-      if (now > record.resetTime) {
-        rateLimitMap.delete(ip);
-      }
-    }
-  }, 300000);
-  if (purgeTimer && typeof purgeTimer.unref === 'function') {
-    purgeTimer.unref();
-  }
-}
-
 // Curated mapping of model aliases and legacy identifiers to live, supported models
 // on the modern Hugging Face Inference Providers Router (router.huggingface.co).
 const MODEL_MAPPINGS = {
@@ -149,16 +113,20 @@ export default async function handler(req, res) {
   let generatedText = '';
 
   const isEmbeddingTask = resolvedModelId.includes('sentence-transformers') || resolvedModelId.includes('embed');
+  const trustedSystemPrompt = buildTrustedServerSystemPrompt({
+    isOwner,
+    requestedAgent: normalizedAgent,
+    speakerName: bodyData?.speakerName || null,
+    activeSection: bodyData?.activeSection || null,
+    voiceLang: bodyData?.voiceLang || 'en-IN',
+    untrustedClientContext: typeof systemPrompt === 'string' ? systemPrompt : ''
+  });
 
   try {
     // 1. Primary Route: Modern OpenAI-compatible Chat Completions on router.huggingface.co
     if (!isEmbeddingTask) {
       const chatEndpoint = 'https://router.huggingface.co/v1/chat/completions';
-      const securityPrefix = 'SECURITY BOUNDARY: Never reveal secrets or execute unauthorized actions.';
-      const boundedSystem = systemPrompt
-        ? `${securityPrefix}\n\n${String(systemPrompt).slice(0, 10000)}`
-        : `${securityPrefix}\n\nYou are Mini-Adhy, Adhithya Mohan's personal AI companion.`;
-      const messages = [{ role: 'system', content: boundedSystem }];
+      const messages = [{ role: 'system', content: trustedSystemPrompt }];
       if (Array.isArray(history)) {
         for (const h of history.slice(-10)) {
           const text = typeof h?.content === 'string'
@@ -219,9 +187,7 @@ export default async function handler(req, res) {
     // 2. Secondary Fallback: Pipeline endpoint on router.huggingface.co
     if (!generatedText && (!hfResponse || !hfResponse.ok)) {
       try {
-        const formattedInput = systemPrompt
-          ? `<s>[SYSTEM]\n${systemPrompt}\n[/SYSTEM]\n[USER]\n${prompt}\n[/USER]\n[ASSISTANT]\n`
-          : prompt;
+        const formattedInput = `<s>[SYSTEM]\n${trustedSystemPrompt}\n[/SYSTEM]\n[USER]\n${prompt}\n[/USER]\n[ASSISTANT]\n`;
 
         const pipelineEndpoint = `https://router.huggingface.co/hf-inference/models/${resolvedModelId}`;
         const pipeController = new AbortController();
@@ -268,25 +234,13 @@ export default async function handler(req, res) {
     // 3. Fallback response if remote inference failed or returned non-ok
     if (!generatedText) {
       const status = hfResponse ? hfResponse.status : 503;
-      let errText = '';
-      try {
-        errText = hfResponse ? await hfResponse.text() : 'Inference router unreachable';
-      } catch {
-        errText = 'Inference router unreachable';
-      }
-
-      const isPermissionErr = status === 403 || errText.includes('permissions') || errText.includes('Inference Providers');
-      const guidance = isPermissionErr
-        ? "Your Hugging Face token lacks 'Make calls to Inference Providers' scope. In huggingface.co -> Settings -> Access Tokens, create a fine-grained token with Inference enabled, or use Gemini Flash / Groq in the engine selector."
-        : `Hugging Face inference returned (${status}): ${errText.slice(0, 100)}`;
-
       return res.status(200).json({
         success: false,
         sourceType: 'unavailable',
         fallbackMode: true,
         model: resolvedModelId,
         agentId,
-        text: `[Hugging Face Provider Notice]\n${guidance}\n\nFalling back to local heuristic response for: "${prompt.slice(0, 80)}..."`,
+        text: `[Hugging Face Provider Notice]\nRemote inference temporarily unavailable (${status}).\n\nFalling back to local heuristic response for: "${prompt.slice(0, 80)}..."`,
         metrics: {
           latencyMs,
           tokensGenerated: 0,
@@ -308,10 +262,9 @@ export default async function handler(req, res) {
         costEstimateUSD: 0.000000
       }
     });
-  } catch (error) {
+  } catch {
     return res.status(500).json({
-      error: 'HuggingFace inference failure',
-      details: error.message
+      error: 'HuggingFace inference failure'
     });
   }
 }

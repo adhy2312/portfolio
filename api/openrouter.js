@@ -1,33 +1,10 @@
-// In-memory sliding window rate limiter (Per-IP / Per-Client)
-const rateLimitMap = new Map();
-
-const isRateLimited = (ip) => {
-  const now = Date.now();
-  const windowMs = 60 * 1000; // 1 minute
-  const maxRequests = 45;
-
-  const record = rateLimitMap.get(ip) || { count: 0, resetTime: now + windowMs };
-  if (now > record.resetTime) {
-    record.count = 1;
-    record.resetTime = now + windowMs;
-    rateLimitMap.set(ip, record);
-    return false;
-  }
-
-  record.count += 1;
-  rateLimitMap.set(ip, record);
-  return record.count > maxRequests;
-};
-
-// Periodic memory purge every 5 minutes
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, record] of rateLimitMap.entries()) {
-    if (now > record.resetTime) {
-      rateLimitMap.delete(ip);
-    }
-  }
-}, 300000);
+import {
+  checkSharedBudget,
+  getClientIp,
+  verifyOwnerRequest,
+  attachDisconnectAbort,
+  buildTrustedServerSystemPrompt
+} from './shared/providerPolicy.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -35,20 +12,31 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
-  if (isRateLimited(clientIp)) {
-    return res.status(429).json({
-      error: 'OpenRouter failover rate limit reached. Please wait a moment.'
+  const clientIp = getClientIp(req);
+  const budget = await checkSharedBudget(clientIp, { route: 'openrouter', estimatedTokens: 500 });
+  if (budget.limited) {
+    return res.status(budget.budgetUnavailable ? 503 : 429).json({
+      error: budget.error || 'OpenRouter failover rate limit reached. Please wait a moment.',
+      fallbackMode: true
     });
   }
 
-  // Remove REACT_APP_ fallback — server-only key
+  // Server-only key — never expose configuration details
   const API_KEY = process.env.OPENROUTER_API_KEY;
-
   if (!API_KEY) {
     return res.status(503).json({
-      error: 'OpenRouter failover engine unconfigured: OPENROUTER_API_KEY is missing from environment variables in Vercel project settings.'
+      error: 'OpenRouter failover engine temporarily offline.'
     });
+  }
+
+  const payloadStr = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
+  if (payloadStr.length > 32768) {
+    return res.status(413).json({ error: 'Payload exceeds security limits.' });
+  }
+
+  // Prototype pollution guard
+  if (/(["'])(?:__proto__|constructor)\1\s*:\s*\{/i.test(payloadStr)) {
+    return res.status(400).json({ error: 'Invalid payload structure' });
   }
 
   let bodyObj = {};
@@ -58,39 +46,44 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Malformed JSON' });
   }
 
-  // Prototype pollution guard
-  const payloadStr = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
-  if (/(["'])(?:__proto__|constructor)\1\s*:\s*\{/i.test(payloadStr)) {
-    return res.status(400).json({ error: 'Invalid payload structure' });
-  }
-
   if (bodyObj.ping) {
     return res.status(200).json({ status: 'healthy', provider: 'openrouter' });
   }
 
-  const AGENT_PERSONAS = {
-    JARVIS: "You are JARVIS, Supreme Operations Commander and Chief of Staff in Adhithya Mohan's portfolio ecosystem.",
-    ULTRON: "You are ULTRON, First-Principles Challenger believing in 'Peace in our time'.",
-    FRIDAY: "You are FRIDAY, Chief Cybersecurity & Active Defense Sentinel.",
-    HERMES: "You are HERMES, Supreme Dispatch Telepath and Cross-Platform Protocol Bridge in Adhithya Mohan's portfolio ecosystem. You speak with lightning-fast, high-precision clarity, routing web telemetry, SDR RF frames, and inter-agent packets seamlessly.",
-    MINI_ADHY: "You are Mini-Adhy, the supreme conscious AI embodiment of Adhithya Mohan."
-  };
-
-  const systemInstruction = bodyObj.systemInstruction ||
-    bodyObj.systemPrompt ||
-    (bodyObj.agent && AGENT_PERSONAS[bodyObj.agent]) ||
-    "You are Mini-Adhy, the high-performance AI companion of Adhithya Mohan's digital ecosystem.";
-
-  // Normalize messages
-  let messages = bodyObj.messages || [];
-  if (messages.length === 0 && bodyObj.prompt) {
-    messages = [
-      { role: 'system', content: systemInstruction },
-      { role: 'user', content: bodyObj.prompt }
-    ];
-  } else if (!messages.some(m => m.role === 'system')) {
-    messages.unshift({ role: 'system', content: systemInstruction });
+  const isOwner = verifyOwnerRequest(req);
+  const requestedAgent = typeof bodyObj.agent === 'string' ? bodyObj.agent.toUpperCase() : 'MINI_ADHY';
+  if (['JARVIS', 'ULTRON', 'FRIDAY', 'HERMES'].includes(requestedAgent) && !isOwner) {
+    return res.status(403).json({
+      error: `Forbidden: Specialist agent '${requestedAgent}' is restricted to authenticated owner sessions.`
+    });
   }
+
+  const rawClientInstruction =
+    typeof bodyObj.systemInstruction === 'string'
+      ? bodyObj.systemInstruction
+      : (typeof bodyObj.systemPrompt === 'string' ? bodyObj.systemPrompt : '');
+
+  const systemInstruction = buildTrustedServerSystemPrompt({
+    isOwner,
+    requestedAgent,
+    speakerName: bodyObj.speakerName || null,
+    activeSection: bodyObj.activeSection || null,
+    voiceLang: bodyObj.voiceLang || 'en-IN',
+    untrustedClientContext: rawClientInstruction
+  });
+
+  // Strip any client-supplied system messages to prevent prompt hijacking
+  const rawMessages = Array.isArray(bodyObj.messages) ? bodyObj.messages : [];
+  const sanitizedHistory = rawMessages
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .slice(-14)
+    .map((m) => ({ role: m.role, content: m.content }));
+
+  if (sanitizedHistory.length === 0 && typeof bodyObj.prompt === 'string' && bodyObj.prompt.trim()) {
+    sanitizedHistory.push({ role: 'user', content: bodyObj.prompt.trim() });
+  }
+
+  const messages = [{ role: 'system', content: systemInstruction }, ...sanitizedHistory];
 
   const requestedModel = typeof bodyObj.model === 'string' ? bodyObj.model : 'openrouter/auto';
   const ALLOWED_MODELS = new Set([
@@ -112,54 +105,60 @@ export default async function handler(req, res) {
   const uniqueModels = [...new Set(modelsToTry)];
 
   // Clamp parameters to prevent resource exhaustion or erratic sampling
-  const clampedTemperature = Math.min(2.0, Math.max(0.0, Number(bodyObj.temperature ?? 0.7)));
-  const clampedMaxTokens = Math.min(4096, Math.max(1, Math.floor(Number(bodyObj.max_tokens ?? 1200))));
+  const clampedTemperature = Math.min(1.4, Math.max(0.0, Number(bodyObj.temperature ?? 0.7)));
+  const clampedMaxTokens = Math.min(isOwner ? 2000 : 1400, Math.max(1, Math.floor(Number(bodyObj.max_tokens ?? 1000))));
 
   const controller = new AbortController();
+  const detachDisconnect = attachDisconnectAbort(req, controller);
   const timeout = setTimeout(() => controller.abort(), 12000);
   const startTime = Date.now();
 
-  for (const modelName of uniqueModels) {
-    try {
-      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${API_KEY}`,
-          'HTTP-Referer': 'https://adhy.tech',
-          'X-Title': 'Mini-Adhy Portfolio Companion',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: modelName,
-          messages,
-          temperature: clampedTemperature,
-          max_tokens: clampedMaxTokens
-        }),
-        signal: controller.signal
-      });
-
-      const data = await response.json();
-      if (response.ok && data.choices && data.choices.length > 0) {
-        clearTimeout(timeout);
-        const elapsedMs = Date.now() - startTime;
-        const replyText = data.choices[0].message?.content || '';
-
-        return res.status(200).json({
-          response: replyText,
-          text: replyText,
-          model: modelName,
-          _activeModel: modelName,
-          _provider: 'openrouter',
-          _latencyMs: elapsedMs,
-          usage: data.usage || null
+  try {
+    for (const modelName of uniqueModels) {
+      try {
+        const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${API_KEY}`,
+            'HTTP-Referer': 'https://adhy.tech',
+            'X-Title': 'Mini-Adhy Portfolio Companion',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: modelName,
+            messages,
+            temperature: clampedTemperature,
+            max_tokens: clampedMaxTokens
+          }),
+          signal: controller.signal
         });
+
+        const data = await response.json();
+        if (response.ok && data.choices && data.choices.length > 0) {
+          clearTimeout(timeout);
+          detachDisconnect();
+          const elapsedMs = Date.now() - startTime;
+          const replyText = data.choices[0].message?.content || '';
+
+          return res.status(200).json({
+            response: replyText,
+            text: replyText,
+            model: modelName,
+            _activeModel: modelName,
+            _provider: 'openrouter',
+            _latencyMs: elapsedMs,
+            usage: data.usage || null
+          });
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') break;
       }
-    } catch (err) {
-      if (err.name === 'AbortError') break;
     }
+  } finally {
+    clearTimeout(timeout);
+    detachDisconnect();
   }
 
-  clearTimeout(timeout);
   return res.status(502).json({ error: 'OpenRouter failover cascade exhausted' });
 }
 
