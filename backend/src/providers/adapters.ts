@@ -102,7 +102,18 @@ export class GeminiAdapter extends BaseAdapter {
       parts: [{ text: m.content }]
     }));
 
-    const body: any = { contents };
+    const body: any = {
+      contents,
+      generationConfig: {
+        thinkingConfig: { thinkingBudget: req.taskType === 'deep_reasoning' ? 256 : 0 }
+      },
+      safetySettings: [
+        { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+        { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+        { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+        { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' }
+      ]
+    };
     if (req.systemPrompt) {
       body.systemInstruction = { parts: [{ text: req.systemPrompt }] };
     }
@@ -141,7 +152,7 @@ export class GeminiAdapter extends BaseAdapter {
         latencyMs: Date.now() - start,
         isFallback: false,
         provenance: {
-          source: 'Google Gemini 1.5 Flash',
+          source: 'Google Gemini 2.5 Flash',
           timestamp: Date.now()
         }
       };
@@ -165,7 +176,18 @@ export class GeminiAdapter extends BaseAdapter {
       parts: [{ text: m.content }]
     }));
 
-    const body: any = { contents };
+    const body: any = {
+      contents,
+      generationConfig: {
+        thinkingConfig: { thinkingBudget: req.taskType === 'deep_reasoning' ? 256 : 0 }
+      },
+      safetySettings: [
+        { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+        { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+        { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+        { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' }
+      ]
+    };
     if (req.systemPrompt) {
       body.systemInstruction = { parts: [{ text: req.systemPrompt }] };
     }

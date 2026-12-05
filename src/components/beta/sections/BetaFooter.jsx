@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { FiArrowUp, FiX, FiCopy, FiCheck } from 'react-icons/fi';
 import { CREATOR_PROFILE } from '../data/betaData';
+import TextPressure from '../ui/TextPressure';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -12,18 +13,6 @@ const LEGAL_TABS = [
   { id: 'cookies', label: 'COOKIES' },
   { id: 'a11y', label: 'ACCESSIBILITY' },
   { id: 'disclaimer', label: 'DISCLAIMER' }
-];
-
-const WORDMARK_CHARS = [
-  { ch: 'A', accent: false },
-  { ch: 'D', accent: false },
-  { ch: 'H', accent: false },
-  { ch: 'Y', accent: false },
-  { ch: '.', accent: true },
-  { ch: 'T', accent: true },
-  { ch: 'E', accent: true },
-  { ch: 'C', accent: true },
-  { ch: 'H', accent: true }
 ];
 
 const MARQUEE_ITEMS = [
@@ -39,7 +28,6 @@ export function BetaFooter({ onSelectSection }) {
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   const footerRef = useRef(null);
-  const charRefs = useRef([]);
   const marqueeTrackRef = useRef(null);
   const marqueeTweenRef = useRef(null);
   const backTopRef = useRef(null);
@@ -71,26 +59,7 @@ export function BetaFooter({ onSelectSection }) {
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
-      // 1. Clean Masked Rise for ADHY.TECH wordmark
-      gsap.fromTo(
-        '.beta-footer-char',
-        { yPercent: 105, opacity: 0 },
-        {
-          yPercent: 0,
-          opacity: 1,
-          duration: 0.7,
-          stagger: 0.025,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: footerRef.current,
-            start: 'top 86%',
-            once: true
-          }
-        }
-      );
-
-      // 2. Hairline Rule Draw across dividers
+      // 1. Hairline Rule Draw across dividers
       gsap.fromTo(
         '.beta-footer-rule',
         { scaleX: 0 },
@@ -166,29 +135,6 @@ export function BetaFooter({ onSelectSection }) {
 
     return () => ctx.revert();
   }, []);
-
-  // Subtle restrained GSAP hover + kinetic tracking breath on ADHY.TECH
-  const handleWordmarkHover = (hoverIdx) => {
-    const el = charRefs.current[hoverIdx];
-    if (el) {
-      gsap.to(el, { y: -5, duration: 0.22, ease: 'power2.out', overwrite: 'auto' });
-    }
-    if (footerRef.current) {
-      const h2 = footerRef.current.querySelector('.beta-footer-wordmark');
-      if (h2) gsap.to(h2, { letterSpacing: '0.005em', duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
-    }
-  };
-
-  const handleWordmarkLeave = () => {
-    charRefs.current.forEach((el) => {
-      if (!el) return;
-      gsap.to(el, { y: 0, duration: 0.3, ease: 'power2.out', overwrite: 'auto' });
-    });
-    if (footerRef.current) {
-      const h2 = footerRef.current.querySelector('.beta-footer-wordmark');
-      if (h2) gsap.to(h2, { letterSpacing: '-0.04em', duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
-    }
-  };
 
   // GSAP Link Slide Micro-Interaction
   const handleLinkEnter = (e) => {
@@ -293,42 +239,35 @@ export function BetaFooter({ onSelectSection }) {
               <span>ENGINEER BY TRAINING · PHOTOGRAPHER BY OBSESSION · BUILDER BY HABIT</span>
             </div>
 
-            <h2
+            <div
               className="beta-footer-wordmark"
-              onMouseLeave={handleWordmarkLeave}
               style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(2.1rem, 4.8vw, 4.2rem)',
-                fontWeight: 800,
-                textTransform: 'uppercase',
-                letterSpacing: '-0.04em',
-                margin: '0 0 10px 0',
-                lineHeight: 0.92,
-                color: '#F1F0E9',
-                perspective: '600px',
-                cursor: 'default'
+                width: 'min(430px, 100%)',
+                height: 'clamp(44px, 5.8vw, 72px)',
+                margin: '0 0 12px 0'
               }}
             >
-              {WORDMARK_CHARS.map((item, idx) => (
-                <span
-                  key={idx}
-                  style={{ display: 'inline-block', overflow: 'hidden', verticalAlign: 'bottom', paddingTop: '12px', marginTop: '-12px' }}
-                >
-                  <span
-                    ref={(el) => (charRefs.current[idx] = el)}
-                    className="beta-footer-char"
-                    onMouseEnter={() => handleWordmarkHover(idx)}
-                    style={{
-                      display: 'inline-block',
-                      willChange: 'transform',
-                      color: item.accent ? '#E65100' : '#F1F0E9'
-                    }}
-                  >
-                    {item.ch}
-                  </span>
-                </span>
-              ))}
-            </h2>
+              <TextPressure
+                text="ADHY.TECH"
+                fontFamily="Roboto Flex"
+                textColor="#F1F0E9"
+                pressureColor="#E65100"
+                flex={true}
+                alpha={false}
+                stroke={false}
+                width={true}
+                weight={true}
+                italic={true}
+                radius={0.5}
+                smoothing={0.5}
+                idle="wave"
+                idleSpeed={1}
+                clickRipple={true}
+                minFontSize={32}
+                maxFontSize={64}
+                minWeight={550}
+              />
+            </div>
 
             <p
               style={{

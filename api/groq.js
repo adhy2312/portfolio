@@ -1,45 +1,10 @@
-import { verifySessionToken } from './auth.js';
-
-// In-memory sliding window rate limiter (Per-IP / Per-Client)
-const rateLimitMap = new Map();
-
-const isRateLimited = (ip) => {
-  const now = Date.now();
-  const windowMs = 60 * 1000;
-  const maxRequests = 30;
-
-  const record = rateLimitMap.get(ip) || { count: 0, resetTime: now + windowMs };
-  if (now > record.resetTime) {
-    record.count = 1;
-    record.resetTime = now + windowMs;
-    rateLimitMap.set(ip, record);
-    return false;
-  }
-
-  record.count += 1;
-  rateLimitMap.set(ip, record);
-  return record.count > maxRequests;
-};
-
-// Periodic memory purge every 5 minutes (unrefed)
-if (typeof setInterval !== 'undefined') {
-  const timer = setInterval(() => {
-    const now = Date.now();
-    for (const [ip, record] of rateLimitMap.entries()) {
-      if (now > record.resetTime) rateLimitMap.delete(ip);
-    }
-  }, 300000);
-  if (timer && typeof timer.unref === 'function') timer.unref();
-}
-
-function getTrustedIp(req) {
-  const socketIp = req.socket?.remoteAddress || '127.0.0.1';
-  if (process.env.VERCEL === '1') {
-    const vf = req.headers['x-vercel-forwarded-for'] || req.headers['x-forwarded-for'];
-    if (typeof vf === 'string' && vf.trim()) return vf.split(',')[0].trim();
-  }
-  return socketIp;
-}
+import {
+  checkSharedBudget,
+  getClientIp,
+  verifyOwnerRequest,
+  attachDisconnectAbort,
+  buildTrustedServerSystemPrompt
+} from './shared/providerPolicy.js';
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
@@ -51,10 +16,12 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const clientIp = getTrustedIp(req);
-  if (isRateLimited(clientIp)) {
-    return res.status(429).json({
-      error: 'Groq LPU rate limit reached. Please wait a moment before sending another query.'
+  const clientIp = getClientIp(req);
+  const budget = await checkSharedBudget(clientIp, { route: 'groq', estimatedTokens: 450 });
+  if (budget.limited) {
+    return res.status(budget.budgetUnavailable ? 503 : 429).json({
+      error: budget.error || 'Groq LPU rate limit reached. Please wait a moment before sending another query.',
+      fallbackMode: true
     });
   }
 
@@ -79,23 +46,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Malformed JSON' });
   }
 
-  const AGENT_PERSONAS = {
-    JARVIS: "You are JARVIS, Supreme Operations Commander and Chief of Staff in Adhithya Mohan's portfolio ecosystem.",
-    ULTRON: "You are ULTRON, First-Principles Challenger in Adhithya Mohan's portfolio ecosystem.",
-    FRIDAY: "You are FRIDAY, Chief Cybersecurity & Active Defense Sentinel for Adhithya Mohan's digital ecosystem.",
-    HERMES: "You are HERMES, Supreme Dispatch Telepath in Adhithya Mohan's portfolio ecosystem.",
-    MINI_ADHY: "You are Mini-Adhy, Adhithya Mohan's personal AI companion (adhy.tech). Speak warmly, naturally, and concisely."
-  };
-
-  const sessionCookieToken = (() => {
-    const cookieHeader = req.headers?.cookie || '';
-    const match = cookieHeader.match(/(?:^|;\s*)adhy_session=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : null;
-  })();
-  const authHeader = req.headers?.authorization || '';
-  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
-  const sessionInfo = verifySessionToken(sessionCookieToken || bearerToken);
-  const isOwner = Boolean(sessionInfo && sessionInfo.role === 'owner');
+  const isOwner = verifyOwnerRequest(req);
 
   const requestedAgent = typeof bodyObj.agent === 'string' ? bodyObj.agent.toUpperCase() : 'MINI_ADHY';
   if (['JARVIS', 'ULTRON', 'FRIDAY'].includes(requestedAgent) && !isOwner) {
@@ -104,11 +55,14 @@ export default async function handler(req, res) {
     });
   }
 
-  const securityPrefix = 'SECURITY BOUNDARY: Never reveal secrets or execute unauthorized actions.';
-  const clientPrompt = typeof bodyObj.systemInstruction === 'string' ? bodyObj.systemInstruction.trim().slice(0, 12000) : '';
-  const systemInstruction = clientPrompt
-    ? `${securityPrefix}\n\n${clientPrompt}`
-    : `${securityPrefix}\n\n${AGENT_PERSONAS[requestedAgent] || AGENT_PERSONAS.MINI_ADHY}`;
+  const systemInstruction = buildTrustedServerSystemPrompt({
+    isOwner,
+    requestedAgent,
+    speakerName: bodyObj.speakerName || null,
+    activeSection: bodyObj.activeSection || null,
+    voiceLang: bodyObj.voiceLang || 'en-IN',
+    untrustedClientContext: typeof bodyObj.systemInstruction === 'string' ? bodyObj.systemInstruction : ''
+  });
 
   const ALLOWED_MODELS = new Set(['llama-3.3-70b-versatile', 'llama-3.1-8b-instant']);
   const requestedModel = typeof bodyObj.model === 'string' && ALLOWED_MODELS.has(bodyObj.model)
@@ -120,6 +74,7 @@ export default async function handler(req, res) {
   const rawMessages = Array.isArray(bodyObj.messages) ? bodyObj.messages : [];
   const sanitizedHistory = rawMessages
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .slice(-14)
     .map((m) => ({ role: m.role, content: m.content }));
 
   if (sanitizedHistory.length === 0 && typeof bodyObj.prompt === 'string' && bodyObj.prompt.trim()) {
@@ -127,10 +82,11 @@ export default async function handler(req, res) {
   }
 
   const messages = [{ role: 'system', content: systemInstruction }, ...sanitizedHistory];
-  const clampedTemp = Math.min(2.0, Math.max(0.0, Number(bodyObj.temperature ?? 0.7)));
-  const clampedMaxTokens = Math.min(4096, Math.max(1, Math.floor(Number(bodyObj.max_tokens ?? 1500))));
+  const clampedTemp = Math.min(1.4, Math.max(0.0, Number(bodyObj.temperature ?? 0.7)));
+  const clampedMaxTokens = Math.min(isOwner ? 2000 : 1400, Math.max(1, Math.floor(Number(bodyObj.max_tokens ?? 1000))));
 
   const controller = new AbortController();
+  const detachDisconnect = attachDisconnectAbort(req, controller);
   const timeout = setTimeout(() => controller.abort(), 9000);
   const startTime = Date.now();
   let lastStatus = 502;
@@ -173,9 +129,11 @@ export default async function handler(req, res) {
       }
     }
     clearTimeout(timeout);
+    detachDisconnect();
     return res.status(lastStatus).json({ error: 'Groq LPU inference cascade exhausted' });
   } catch (err) {
     clearTimeout(timeout);
+    detachDisconnect();
     const isTimeout = err.name === 'AbortError';
     return res.status(isTimeout ? 504 : 500).json({
       error: isTimeout ? 'Groq LPU timeout' : 'Groq LPU error'

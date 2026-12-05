@@ -106,7 +106,13 @@ export function BetaHero({ onOpenSection }) {
           duration: 0.68,
           stagger: 0.022,
           ease: 'power4.out',
-          clearProps: 'transform'
+          clearProps: 'transform',
+          onComplete: () => {
+            // Release overflow clipping after entrance so Domino Neighbor Wave & 3D Split never clip
+            heroRef.current?.querySelectorAll('.beta-hero-line-wrap').forEach((el) => {
+              el.style.overflow = 'visible';
+            });
+          }
         }
       );
 
@@ -190,15 +196,41 @@ export function BetaHero({ onOpenSection }) {
         }
       });
 
-      // 5. Kinetic Typography Tracking Breath on scroll
-      gsap.to('.beta-display-hero', {
-        letterSpacing: '0.015em',
+      // 5. Scrubbed 3D Split & Tracking Expansion with Cinematic Blur
+      gsap.set(['.beta-hero-line-1', '.beta-hero-line-2'], {
+        transformPerspective: 900,
+        transformOrigin: 'center center'
+      });
+
+      gsap.to('.beta-hero-line-1', {
+        xPercent: -8,
+        rotationX: 12,
+        letterSpacing: '0.02em',
+        filter: 'blur(2.5px)',
+        opacity: 0.35,
         ease: 'none',
+        force3D: true,
         scrollTrigger: {
           trigger: heroRef.current,
           start: 'top top',
           end: 'bottom top',
-          scrub: 0.6
+          scrub: 0.55
+        }
+      });
+
+      gsap.to('.beta-hero-line-2', {
+        xPercent: 8,
+        rotationX: -12,
+        letterSpacing: '0.02em',
+        filter: 'blur(2.5px)',
+        opacity: 0.35,
+        ease: 'none',
+        force3D: true,
+        scrollTrigger: {
+          trigger: heroRef.current,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.55
         }
       });
     }, heroRef);
@@ -215,19 +247,40 @@ export function BetaHero({ onOpenSection }) {
   };
 
   const handleCharEnter = (e) => {
-    gsap.to(e.currentTarget, {
-      y: -8,
-      duration: 0.22,
-      ease: 'power2.out',
-      overwrite: 'auto'
+    const lineWrap = e.currentTarget.closest('.beta-hero-line-wrap');
+    const chars = lineWrap ? Array.from(lineWrap.querySelectorAll('.beta-hero-char')) : [e.currentTarget];
+    const centerIdx = chars.indexOf(e.currentTarget);
+    if (centerIdx === -1) return;
+
+    chars.forEach((chEl, idx) => {
+      const dist = Math.abs(idx - centerIdx);
+      if (dist > 2) return;
+      const dir = idx === centerIdx ? -1 : idx > centerIdx ? 1 : -1;
+      const factor = dist === 0 ? 1 : dist === 1 ? 0.58 : 0.28;
+      gsap.to(chEl, {
+        y: -14 * factor,
+        scale: 1 + 0.18 * factor,
+        rotation: (dist === 0 ? -4 : 3.5 * dir) * factor,
+        delay: dist * 0.032,
+        duration: 0.24 + dist * 0.02,
+        ease: 'power3.out',
+        force3D: true,
+        overwrite: 'auto'
+      });
     });
   };
 
   const handleCharLeave = (e) => {
-    gsap.to(e.currentTarget, {
+    const lineWrap = e.currentTarget.closest('.beta-hero-line-wrap');
+    const chars = lineWrap ? Array.from(lineWrap.querySelectorAll('.beta-hero-char')) : [e.currentTarget];
+    gsap.to(chars, {
       y: 0,
-      duration: 0.45,
-      ease: 'elastic.out(1, 0.5)',
+      scale: 1,
+      rotation: 0,
+      duration: 0.5,
+      stagger: 0.014,
+      ease: 'elastic.out(1, 0.48)',
+      force3D: true,
       overwrite: 'auto'
     });
   };
@@ -296,14 +349,24 @@ export function BetaHero({ onOpenSection }) {
                 );
               }}
             >
-              <span style={{ display: 'inline-block', whiteSpace: 'nowrap', overflow: 'hidden', verticalAlign: 'bottom' }}>
+              <span
+                className="beta-hero-line-1 beta-hero-line-wrap"
+                style={{
+                  display: 'inline-block',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  verticalAlign: 'bottom',
+                  padding: '14px 10px',
+                  margin: '-14px -10px'
+                }}
+              >
                 {firstName.split('').map((ch, idx) => (
                   <span
                     key={`f-${idx}`}
                     className="beta-hero-char"
                     onMouseEnter={handleCharEnter}
                     onMouseLeave={handleCharLeave}
-                    style={{ display: 'inline-block', willChange: 'transform' }}
+                    style={{ display: 'inline-block', willChange: 'transform', transformOrigin: 'center bottom' }}
                   >
                     {ch}
                   </span>
@@ -311,22 +374,25 @@ export function BetaHero({ onOpenSection }) {
               </span>
               <br />
               <span
+                className="beta-hero-line-2 beta-hero-line-wrap"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   width: '100%',
                   gap: '16px',
-                  overflow: 'hidden'
+                  overflow: 'hidden',
+                  padding: '14px 10px',
+                  margin: '-14px -10px'
                 }}
               >
-                <span className="beta-accent-word" style={{ whiteSpace: 'nowrap', overflow: 'hidden', display: 'inline-block' }}>
+                <span className="beta-accent-word beta-hero-line-wrap" style={{ whiteSpace: 'nowrap', overflow: 'hidden', display: 'inline-block', padding: '14px 10px', margin: '-14px -10px' }}>
                   {restName.split('').map((ch, idx) => (
                     <span
                       key={`r-${idx}`}
                       className="beta-hero-char"
                       onMouseEnter={handleCharEnter}
                       onMouseLeave={handleCharLeave}
-                      style={{ display: 'inline-block', willChange: 'transform' }}
+                      style={{ display: 'inline-block', willChange: 'transform', transformOrigin: 'center bottom' }}
                     >
                       {ch === ' ' ? '\u00A0' : ch}
                     </span>

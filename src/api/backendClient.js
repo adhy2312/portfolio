@@ -119,7 +119,7 @@ export class BackendClient {
   /**
    * Sends conversational inquiry to the public visitor endpoint
    */
-  async queryPublicChat({ message, sessionId, language = 'en' }) {
+  async queryPublicChat({ message, sessionId, language = 'en', history = [], activeSection = null }) {
     if (!message || !message.trim()) {
       return {
         success: false,
@@ -127,12 +127,24 @@ export class BackendClient {
       };
     }
 
+    const cleanHistory = Array.isArray(history)
+      ? history
+          .slice(-14)
+          .map((t) => ({
+            role: t.role === 'model' || t.role === 'assistant' ? 'assistant' : 'user',
+            content: String(t.parts?.[0]?.text || t.content || '').trim().slice(0, 1500)
+          }))
+          .filter((t) => t.content.length > 0)
+      : [];
+
     const res = await this._fetchWithTimeout('/api/v1/public/chat', {
       method: 'POST',
       body: JSON.stringify({
         message: message.trim(),
         sessionId,
-        language
+        language,
+        history: cleanHistory,
+        activeSection: activeSection || undefined
       })
     });
 

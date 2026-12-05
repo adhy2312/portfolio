@@ -2,8 +2,10 @@ import React, { useState, useRef } from 'react';
 import { FiShield, FiCornerDownLeft } from 'react-icons/fi';
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
 import { identityCompiler } from '../../../core/identity/IdentityCompiler';
+import { resolveSpeakerIdentity } from '../../../core/identity/SpeakerIdentity';
 import { miniAdhyIntelligence } from '../../../core/ai/MiniAdhyIntelligenceService';
 import { portfolioRagIndex } from '../../../core/ai/PortfolioRagAndCache';
+import { executeSkillCommand } from '../../../core/MiniAdhySkills';
 import { inspectPromptSecurity, sanitizeUserInput } from '../../../core/MiniAdhyAgentTools';
 
 export function BetaMiniAdhy() {
@@ -41,9 +43,13 @@ export function BetaMiniAdhy() {
     const nextHistory = [...historyRef.current, { role: 'user', parts: [{ text: prompt }] }].slice(-16);
 
     try {
+      const speaker = resolveSpeakerIdentity({ isOwner: false, userInput: prompt, history: nextHistory });
       const compiled = identityCompiler.compileInstruction({
         userInput: prompt,
-        allowTools: false
+        allowTools: true,
+        isOwner: false,
+        speakerName: speaker.displayName,
+        history: nextHistory
       });
       const ragMatches = portfolioRagIndex.search(prompt, 3);
       const ragBlock = ragMatches.length > 0
@@ -54,14 +60,29 @@ export function BetaMiniAdhy() {
         userInput: prompt,
         history: nextHistory,
         systemPrompt: `${compiled.systemPrompt}${ragBlock}`,
-        activeMode: 'beta'
+        activeMode: 'beta',
+        speakerName: speaker.displayName,
+        skipCache: Boolean(speaker.hasKnownName)
       });
 
-      const replyText = result?.text || 'Mini-Adhy is temporarily offline. Reach Adhithya directly at adhithyamohan2312@gmail.com.';
+      const rawReply = result?.text || 'Mini-Adhy is temporarily offline. Reach Adhithya directly at adhithyamohan2312@gmail.com.';
+      const cmdRegex = /\[CMD:([^:]+):?([^\]]*)\]/g;
+      const VISITOR_SAFE_CMDS = new Set(['SCROLL', 'SECTION', 'MODE']);
+      let match;
+      while ((match = cmdRegex.exec(rawReply)) !== null) {
+        const cmdType = match[1].toUpperCase();
+        const cmdValue = match[2] || '';
+        if (VISITOR_SAFE_CMDS.has(cmdType)) {
+          executeSkillCommand(cmdType, cmdValue);
+          window.dispatchEvent(new CustomEvent('ai-command', { detail: { type: cmdType, value: cmdValue } }));
+        }
+      }
+
+      const replyText = rawReply.replace(/\[(?:TOOL|CMD):[^\]]+\]/g, '').trim();
       if (result?.success) {
         historyRef.current = [...nextHistory, { role: 'model', parts: [{ text: replyText }] }].slice(-16);
       }
-      setMessages((prev) => [...prev, { role: 'assistant', text: replyText }]);
+      setMessages((prev) => [...prev, { role: 'assistant', text: replyText, sourceType: result?.sourceType || 'unavailable' }]);
     } catch {
       setMessages((prev) => [
         ...prev,

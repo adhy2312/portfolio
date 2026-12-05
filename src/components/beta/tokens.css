@@ -32,7 +32,7 @@
   --beta-text-muted: #9EA39E;
 
   /* Typography Stacks (with graceful fallbacks) */
-  --font-display: 'Pillar Regular', 'Bodoni Moda', 'Playfair Display', Georgia, serif;
+  --font-display: 'Pillar Regular', 'Syne', 'Bodoni Moda', 'Playfair Display', Georgia, serif;
   --font-body: 'Akkordeon', 'Space Grotesk', 'DM Sans', -apple-system, sans-serif;
   --font-accent: 'Octo Squares', 'Fira Code', 'Space Grotesk', monospace;
 

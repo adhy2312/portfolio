@@ -16,7 +16,18 @@ const SendMessageSchema = z.object({
 
 const PublicChatSchema = z.object({
   message: z.string().trim().min(1, 'Message cannot be empty').max(2000),
-  sessionId: z.string().optional()
+  sessionId: z.string().optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant', 'model']),
+        content: z.string().trim().min(1).max(2000)
+      })
+    )
+    .max(20)
+    .optional(),
+  language: z.string().max(20).optional(),
+  activeSection: z.string().max(40).optional()
 });
 
 export const publicRoutes: FastifyPluginAsync<{
@@ -340,7 +351,7 @@ export const publicRoutes: FastifyPluginAsync<{
         });
       }
 
-      const { message, sessionId } = parseResult.data;
+      const { message, sessionId, history } = parseResult.data;
       const activeSessionId = sessionId || `pub_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
 
       let replyContent = `Hello! I am Mini-Adhy, Adhithya's AI companion. You asked: "${message}". I am operating securely in public visitor mode with access to Adhithya's projects, experience, and technical portfolio.`;
@@ -349,16 +360,29 @@ export const publicRoutes: FastifyPluginAsync<{
 
       if (opts.orchestrator) {
         try {
+          const normalizedHistory = Array.isArray(history)
+            ? history.map((h) => ({
+                role: (h.role === 'model' || h.role === 'assistant' ? 'assistant' : 'user') as 'user' | 'assistant',
+                content: h.content
+              }))
+            : undefined;
           const res = await opts.orchestrator.handleRequest({
             message,
             isOwnerAuthenticated: false,
-            visitorSessionId: activeSessionId
+            visitorSessionId: activeSessionId,
+            history: normalizedHistory
           });
           replyContent = res.reply;
           providerName = res.provider;
           modelName = res.model;
         } catch {
-          // Graceful fallback
+          return reply.status(503).send({
+            success: false,
+            degraded: true,
+            sourceType: 'unavailable',
+            error: 'Backend AI providers are currently unavailable.',
+            sessionId: activeSessionId
+          });
         }
       }
 

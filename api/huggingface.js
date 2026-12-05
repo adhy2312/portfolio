@@ -1,4 +1,4 @@
-import { verifySessionToken, extractToken } from './auth.js';
+import { checkSharedBudget, getClientIp, verifyOwnerRequest, attachDisconnectAbort, buildTrustedServerSystemPrompt } from './shared/providerPolicy.js';
 
 // In-memory sliding window rate limiter (Per-IP / Per-Client)
 const rateLimitMap = new Map();
@@ -81,16 +81,12 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const isVercel = process.env.VERCEL === '1';
-  const clientIp = (isVercel
-    ? (req.headers['x-vercel-forwarded-for']?.split(',')?.[0]?.trim() ||
-       req.headers['x-forwarded-for']?.split(',')?.[0]?.trim())
-    : null) ||
-    req.socket?.remoteAddress ||
-    'unknown';
-  if (isRateLimited(clientIp)) {
-    return res.status(429).json({
-      error: 'HuggingFace inference rate limit reached. Please wait a moment before sending another query.'
+  const clientIp = getClientIp(req);
+  const budget = await checkSharedBudget(clientIp, { route: 'huggingface', estimatedTokens: 450 });
+  if (budget.limited) {
+    return res.status(budget.budgetUnavailable ? 503 : 429).json({
+      error: budget.error || 'HuggingFace inference rate limit reached. Please wait a moment before sending another query.',
+      fallbackMode: true
     });
   }
 
@@ -119,15 +115,12 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Prompt must be a non-empty string' });
   }
 
+  const isOwner = verifyOwnerRequest(req);
   const normalizedAgent = String(agentId || 'MINI_ADHY').toUpperCase();
-  if (['JARVIS', 'ULTRON', 'FRIDAY'].includes(normalizedAgent)) {
-    const token = extractToken(req);
-    const session = verifySessionToken(token);
-    if (!session || session.role !== 'owner') {
-      return res.status(403).json({
-        error: `Forbidden: Specialist agent '${normalizedAgent}' is restricted to authenticated owner sessions.`
-      });
-    }
+  if (['JARVIS', 'ULTRON', 'FRIDAY'].includes(normalizedAgent) && !isOwner) {
+    return res.status(403).json({
+      error: `Forbidden: Specialist agent '${normalizedAgent}' is restricted to authenticated owner sessions.`
+    });
   }
 
   const resolvedModelId = resolveModelId(model);

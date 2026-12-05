@@ -14,10 +14,11 @@
 
 import { queryGroqLpu, GROQ_MODELS } from './GroqLpuBridge';
 import { queryHuggingFace } from './HuggingFaceBridge';
-import { responseLRUCache } from './PortfolioRagAndCache';
+import { responseLRUCache, portfolioRagIndex } from './PortfolioRagAndCache';
 import { backendClient } from '../../api/backendClient';
 
-export const PROMPT_POLICY_VERSION = '2.1.0';
+export const PROMPT_POLICY_VERSION = '2.2.0';
+export const CONTRACT_VERSION = '2026.12';
 
 /**
  * Conservative token estimator (~4 chars per token for English/code).
@@ -132,9 +133,32 @@ export function trimHistoryToBudget(history = [], maxHistoryTokens = 1400) {
   return kept;
 }
 
-function makeScopedCacheKey({ query, mode, voiceLang, taskCategory, isFreshTurn, ownerActive = false }) {
-  const scope = `${ownerActive ? 'owner' : 'visitor'}:${mode || 'beta'}:${voiceLang || 'en-IN'}:${taskCategory}:${isFreshTurn ? 'fresh' : 'thread'}:v${PROMPT_POLICY_VERSION}`;
+function makeScopedCacheKey({ query, mode, voiceLang, taskCategory, isFreshTurn, ownerActive = false, corpusVersion = 0 }) {
+  const scope = `${ownerActive ? 'owner' : 'visitor'}:${mode || 'beta'}:${voiceLang || 'en-IN'}:${taskCategory}:${isFreshTurn ? 'fresh' : 'thread'}:c${corpusVersion}:v${PROMPT_POLICY_VERSION}`;
   return responseLRUCache.makeKey(query, scope);
+}
+
+/**
+ * Deterministic 0-call resolver for exact section navigation commands
+ */
+function tryDeterministicNavigation(input = '') {
+  const clean = String(input || '').trim().toLowerCase();
+  const navMatch = clean.match(/^(?:please\s+)?(?:go\s+to|jump\s+to|scroll\s+to|navigate\s+to|open|show\s+me)\s+(?:the\s+)?(about|skills?|experience|works?|projects?|process|timeline|photography|creative|recognition|achievements?|testimonials?|contact)(?:\s+section)?[.!?]*$/i);
+  if (!navMatch) return null;
+  const raw = navMatch[1].toLowerCase().replace(/s$/, '');
+  const map = {
+    skill: 'skills',
+    work: 'works',
+    project: 'works',
+    photography: 'creative',
+    achievement: 'recognition',
+    testimonial: 'recognition'
+  };
+  const target = map[raw] || raw;
+  return {
+    target,
+    text: `Jumping straight to **${target.toUpperCase()}**. [CMD:SCROLL:${target}]`
+  };
 }
 
 export class MiniAdhyIntelligenceService {
@@ -161,7 +185,8 @@ export class MiniAdhyIntelligenceService {
   _recordProviderFailure(provider) {
     const prev = this._providerHealth.get(provider) || { failures: 0, openUntil: 0 };
     const failures = prev.failures + 1;
-    const openUntil = failures >= 2 ? Date.now() + this._circuitCooldownMs : 0;
+    // Open 60s circuit only after 3 consecutive non-rate-limit failures so Gemini free tier isn't prematurely bypassed
+    const openUntil = failures >= 3 ? Date.now() + this._circuitCooldownMs : 0;
     this._providerHealth.set(provider, { failures, openUntil });
   }
 
@@ -186,12 +211,35 @@ export class MiniAdhyIntelligenceService {
     summonedAgents = [],
     ownerActive = false,
     skipCache = false,
+    speakerName = null,
+    activeSection = null,
     offlineFallbackBuilder = null
   } = {}) {
     const startMs = Date.now();
     const task = classifyConversationTask(userInput, history);
     const maxOutputTokens = Math.min(2000, Math.max(350, maxTokensOverride || task.maxOutputTokens));
     const trimmedHistory = trimHistoryToBudget(history, task.maxHistoryTokens || 1300);
+
+    // 0. Deterministic exact navigation fast-path (0 model calls)
+    const navFast = tryDeterministicNavigation(userInput);
+    if (navFast && !ownerActive) {
+      const meta = {
+        success: true,
+        contractVersion: CONTRACT_VERSION,
+        text: navFast.text,
+        provider: 'local-router',
+        model: 'deterministic-navigation',
+        sourceType: 'deterministic_navigation',
+        fallbackUsed: false,
+        fallbackReason: null,
+        cacheHit: false,
+        latencyMs: Date.now() - startMs,
+        taskCategory: 'navigation',
+        usage: { inputTokensEst: 0, outputTokensEst: estimateTokens(navFast.text), estimated: true }
+      };
+      this.recordTelemetry(meta);
+      return meta;
+    }
 
     // Preserve BOTH core identity (head) and appended live context / RAG / overrides (tail)
     const rawPrompt = String(systemPrompt || '');
@@ -219,7 +267,8 @@ export class MiniAdhyIntelligenceService {
       voiceLang,
       taskCategory: task.category,
       isFreshTurn: trimmedHistory.length <= 1,
-      ownerActive
+      ownerActive,
+      corpusVersion: portfolioRagIndex.getCorpusVersion()
     });
 
     if (canUseCache) {
@@ -244,6 +293,7 @@ export class MiniAdhyIntelligenceService {
     }
 
     let lastFailureReason = null;
+    let budgetBlocked = false;
 
     // ── TIER 0: Fastify Backend (when REACT_APP_BACKEND_URL is explicitly configured) ──
     const hasConfiguredBackend =
@@ -254,7 +304,8 @@ export class MiniAdhyIntelligenceService {
       try {
         const backendRes = await backendClient.queryPublicChat({
           message: userInput,
-          language: (voiceLang || 'en').split('-')[0]
+          language: (voiceLang || 'en').split('-')[0],
+          history: trimmedHistory
         });
         if (backendRes?.success && backendRes.reply && !backendRes.degraded) {
           if (canUseCache) responseLRUCache.set(cacheKey, backendRes.reply);
@@ -297,6 +348,9 @@ export class MiniAdhyIntelligenceService {
             body: JSON.stringify({
               agent: 'MINI_ADHY',
               model: 'gemini-2.5-flash',
+              speakerName: speakerName || undefined,
+              activeSection: activeSection || undefined,
+              voiceLang: voiceLang || 'en-IN',
               system_instruction: { parts: [{ text: boundedPrompt }] },
               contents: trimmedHistory.length > 0 ? trimmedHistory : [{ role: 'user', parts: [{ text: userInput }] }],
               generationConfig: {
@@ -316,6 +370,7 @@ export class MiniAdhyIntelligenceService {
                 if (canUseCache) responseLRUCache.set(cacheKey, text);
                 const meta = {
                   success: true,
+                  contractVersion: CONTRACT_VERSION,
                   text,
                   provider: data._provider || 'gemini',
                   model: data._activeModel || 'gemini-2.5-flash',
@@ -338,8 +393,14 @@ export class MiniAdhyIntelligenceService {
             this._recordProviderFailure('gemini');
             lastFailureReason = 'GATEWAY_EMPTY_RESPONSE';
           } else {
-            this._recordProviderFailure('gemini');
-            lastFailureReason = `GATEWAY_HTTP_${res ? res.status : 'ERR'}`;
+            const status = res ? res.status : 0;
+            if (status === 429 || status === 503) {
+              budgetBlocked = status === 429 || (await res.clone().json().catch(() => ({}))).error === 'CLOUD_BUDGET_STORE_UNAVAILABLE';
+            }
+            if (status !== 429) {
+              this._recordProviderFailure('gemini');
+            }
+            lastFailureReason = `GATEWAY_HTTP_${status || 'ERR'}`;
           }
         } finally {
           if (timer) clearTimeout(timer);
@@ -352,7 +413,8 @@ export class MiniAdhyIntelligenceService {
       lastFailureReason = 'GEMINI_CIRCUIT_OPEN';
     }
 
-    // ── TIER 2: Groq LPU Fallback (Preserves Full Prompt & History) ──
+    // ── TIER 2: Groq LPU Fallback (skip duplicate fan-out if shared budget blocked cloud inference) ──
+    if (!budgetBlocked) {
     try {
       const groqModel = task.category === 'casual' ? GROQ_MODELS.FAST : GROQ_MODELS.PRIMARY;
       const groqRes = await queryGroqLpu(
@@ -399,8 +461,10 @@ export class MiniAdhyIntelligenceService {
     } catch {
       lastFailureReason = `${lastFailureReason || 'GEMINI_FAIL'} -> GROQ_ERROR`;
     }
+    }
 
     // ── TIER 3: Hugging Face Serverless Fallback ──
+    if (!budgetBlocked) {
     try {
       const hfAgent = ownerActive ? (summonedAgents?.[0] || 'MINI_ADHY') : 'MINI_ADHY';
       const hfRes = await queryHuggingFace(hfAgent, userInput, {
@@ -441,6 +505,7 @@ export class MiniAdhyIntelligenceService {
       lastFailureReason = `${lastFailureReason} -> HF_UNAVAILABLE`;
     } catch {
       lastFailureReason = `${lastFailureReason} -> HF_ERROR`;
+    }
     }
 
     // ── TIER 4: Deterministic Offline Fallback (Explicitly Marked) ──

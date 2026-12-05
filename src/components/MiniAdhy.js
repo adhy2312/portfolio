@@ -564,6 +564,8 @@ const sendToMiniAdhy = async (
     maxTokensOverride: maxTokens,
     summonedAgents,
     ownerActive: Boolean(metaContext.ownerActive),
+    speakerName: metaContext.speakerName || metaContext.speaker?.displayName || null,
+    activeSection: metaContext.activeSection || null,
     skipCache: Boolean(metaContext.skipCache),
     offlineFallbackBuilder: buildLocalOfflineReply
   });
@@ -1555,6 +1557,7 @@ const MiniAdhy = () => {
         voiceLang,
         ownerActive: ownerState.active,
         speaker,
+        speakerName: speaker.displayName,
         activeSection: consciousness?.activeSection || null,
         skipCache: Boolean(brainPlan?.isCommittedImperative || speaker.hasKnownName)
       });

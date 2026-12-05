@@ -26,6 +26,11 @@ export function tokenize(text = '') {
 export class PortfolioRagIndex {
   constructor() {
     this.docs = [];
+    this.corpusVersion = 0;
+  }
+
+  getCorpusVersion() {
+    return this.corpusVersion;
   }
 
   /**
@@ -87,6 +92,7 @@ export class PortfolioRagIndex {
     });
 
     this.docs = docs;
+    this.corpusVersion += 1;
     return docs.length;
   }
 

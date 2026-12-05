@@ -205,16 +205,25 @@ describe('Mini-Adhy Speaker Identity Attribution (Owner vs Visitor)', () => {
     expect(shortVisitor.systemPrompt).toContain('VOICE ANCHORS');
   });
 
-  test('13. MiniAdhyIntelligenceService circuit breaker opens after 2 consecutive failures and recovers cleanly', () => {
+  test('13. MiniAdhyIntelligenceService circuit breaker opens after 3 consecutive failures, recovers cleanly, and routes exact nav in 0 model calls', async () => {
     const { MiniAdhyIntelligenceService } = require('../ai/MiniAdhyIntelligenceService');
     const svc = new MiniAdhyIntelligenceService();
     expect(svc._isCircuitOpen('gemini')).toBe(false);
+    svc._recordProviderFailure('gemini');
     svc._recordProviderFailure('gemini');
     expect(svc._isCircuitOpen('gemini')).toBe(false);
     svc._recordProviderFailure('gemini');
     expect(svc._isCircuitOpen('gemini')).toBe(true);
     svc._recordProviderSuccess('gemini');
     expect(svc._isCircuitOpen('gemini')).toBe(false);
+
+    // Deterministic navigation takes 0 model calls
+    const fetchSpy = jest.spyOn(global, 'fetch');
+    const navRes = await svc.execute({ userInput: 'scroll to works', activeMode: 'beta' });
+    expect(navRes.success).toBe(true);
+    expect(navRes.sourceType).toBe('deterministic_navigation');
+    expect(navRes.text).toContain('[CMD:SCROLL:works]');
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   test('7. Adhy canonical identity remains unchanged regardless of who is interacting', () => {
