@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { FiArrowRight, FiMessageSquare, FiZap } from 'react-icons/fi';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -45,6 +45,7 @@ export function BetaHero({ onOpenSection }) {
   const heroRef = useRef(null);
   const namePathSvgRef = useRef(null);
   const greetingRef = useRef(null);
+  const [entranceDone, setEntranceDone] = useState(false);
 
   const name = heroData?.name || 'Adhithya Mohan';
   const nameParts = name.trim().split(' ');
@@ -65,7 +66,10 @@ export function BetaHero({ onOpenSection }) {
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
+    if (prefersReduced) {
+      setEntranceDone(true);
+      return;
+    }
 
     const ctx = gsap.context(() => {
       // 0. Convert geometric SVG line to <path>, draw smoothly, then glide a subtle signal pulse
@@ -106,12 +110,11 @@ export function BetaHero({ onOpenSection }) {
           duration: 0.68,
           stagger: 0.022,
           ease: 'power4.out',
+          force3D: true,
           clearProps: 'transform',
           onComplete: () => {
-            // Release overflow clipping after entrance so Domino Neighbor Wave & 3D Split never clip
-            heroRef.current?.querySelectorAll('.beta-hero-line-wrap').forEach((el) => {
-              el.style.overflow = 'visible';
-            });
+            // Release overflow clipping via state so re-renders (e.g. Sanity fetch) never restore overflow: hidden
+            setEntranceDone(true);
           }
         }
       );
@@ -196,7 +199,7 @@ export function BetaHero({ onOpenSection }) {
         }
       });
 
-      // 5. Scrubbed 3D Split & Tracking Expansion with Cinematic Blur
+      // 5. Scrubbed 3D Split & Expansion (compositor-only transforms + opacity, no layout reflow or blur)
       gsap.set(['.beta-hero-line-1', '.beta-hero-line-2'], {
         transformPerspective: 900,
         transformOrigin: 'center center'
@@ -205,8 +208,7 @@ export function BetaHero({ onOpenSection }) {
       gsap.to('.beta-hero-line-1', {
         xPercent: -8,
         rotationX: 12,
-        letterSpacing: '0.02em',
-        filter: 'blur(2.5px)',
+        scaleX: 1.03,
         opacity: 0.35,
         ease: 'none',
         force3D: true,
@@ -214,15 +216,14 @@ export function BetaHero({ onOpenSection }) {
           trigger: heroRef.current,
           start: 'top top',
           end: 'bottom top',
-          scrub: 0.55
+          scrub: 0.4
         }
       });
 
       gsap.to('.beta-hero-line-2', {
         xPercent: 8,
         rotationX: -12,
-        letterSpacing: '0.02em',
-        filter: 'blur(2.5px)',
+        scaleX: 1.03,
         opacity: 0.35,
         ease: 'none',
         force3D: true,
@@ -230,7 +231,7 @@ export function BetaHero({ onOpenSection }) {
           trigger: heroRef.current,
           start: 'top top',
           end: 'bottom top',
-          scrub: 0.55
+          scrub: 0.4
         }
       });
     }, heroRef);
@@ -247,6 +248,7 @@ export function BetaHero({ onOpenSection }) {
   };
 
   const handleCharEnter = (e) => {
+    if (!entranceDone) setEntranceDone(true);
     const lineWrap = e.currentTarget.closest('.beta-hero-line-wrap');
     const chars = lineWrap ? Array.from(lineWrap.querySelectorAll('.beta-hero-char')) : [e.currentTarget];
     const centerIdx = chars.indexOf(e.currentTarget);
@@ -254,15 +256,25 @@ export function BetaHero({ onOpenSection }) {
 
     chars.forEach((chEl, idx) => {
       const dist = Math.abs(idx - centerIdx);
-      if (dist > 2) return;
+      if (dist > 2) {
+        gsap.to(chEl, {
+          y: 0,
+          scale: 1,
+          rotation: 0,
+          duration: 0.32,
+          ease: 'power2.out',
+          force3D: true,
+          overwrite: 'auto'
+        });
+        return;
+      }
       const dir = idx === centerIdx ? -1 : idx > centerIdx ? 1 : -1;
       const factor = dist === 0 ? 1 : dist === 1 ? 0.58 : 0.28;
       gsap.to(chEl, {
         y: -14 * factor,
         scale: 1 + 0.18 * factor,
         rotation: (dist === 0 ? -4 : 3.5 * dir) * factor,
-        delay: dist * 0.032,
-        duration: 0.24 + dist * 0.02,
+        duration: 0.26,
         ease: 'power3.out',
         force3D: true,
         overwrite: 'auto'
@@ -270,16 +282,16 @@ export function BetaHero({ onOpenSection }) {
     });
   };
 
-  const handleCharLeave = (e) => {
-    const lineWrap = e.currentTarget.closest('.beta-hero-line-wrap');
-    const chars = lineWrap ? Array.from(lineWrap.querySelectorAll('.beta-hero-char')) : [e.currentTarget];
+  const handleLineLeave = (e) => {
+    const chars = Array.from(e.currentTarget.querySelectorAll('.beta-hero-char'));
+    if (chars.length === 0) return;
     gsap.to(chars, {
       y: 0,
       scale: 1,
       rotation: 0,
-      duration: 0.5,
-      stagger: 0.014,
-      ease: 'elastic.out(1, 0.48)',
+      duration: 0.48,
+      stagger: 0.012,
+      ease: 'elastic.out(1, 0.5)',
       force3D: true,
       overwrite: 'auto'
     });
@@ -351,13 +363,15 @@ export function BetaHero({ onOpenSection }) {
             >
               <span
                 className="beta-hero-line-1 beta-hero-line-wrap"
+                onMouseLeave={handleLineLeave}
                 style={{
                   display: 'inline-block',
                   whiteSpace: 'nowrap',
-                  overflow: 'hidden',
+                  overflow: entranceDone ? 'visible' : 'hidden',
                   verticalAlign: 'bottom',
                   padding: '14px 10px',
-                  margin: '-14px -10px'
+                  margin: '-14px -10px',
+                  willChange: 'transform, opacity'
                 }}
               >
                 {firstName.split('').map((ch, idx) => (
@@ -365,7 +379,6 @@ export function BetaHero({ onOpenSection }) {
                     key={`f-${idx}`}
                     className="beta-hero-char"
                     onMouseEnter={handleCharEnter}
-                    onMouseLeave={handleCharLeave}
                     style={{ display: 'inline-block', willChange: 'transform', transformOrigin: 'center bottom' }}
                   >
                     {ch}
@@ -380,18 +393,22 @@ export function BetaHero({ onOpenSection }) {
                   alignItems: 'center',
                   width: '100%',
                   gap: '16px',
-                  overflow: 'hidden',
+                  overflow: entranceDone ? 'visible' : 'hidden',
                   padding: '14px 10px',
-                  margin: '-14px -10px'
+                  margin: '-14px -10px',
+                  willChange: 'transform, opacity'
                 }}
               >
-                <span className="beta-accent-word beta-hero-line-wrap" style={{ whiteSpace: 'nowrap', overflow: 'hidden', display: 'inline-block', padding: '14px 10px', margin: '-14px -10px' }}>
+                <span
+                  className="beta-accent-word beta-hero-line-wrap"
+                  onMouseLeave={handleLineLeave}
+                  style={{ whiteSpace: 'nowrap', overflow: entranceDone ? 'visible' : 'hidden', display: 'inline-block', padding: '14px 10px', margin: '-14px -10px' }}
+                >
                   {restName.split('').map((ch, idx) => (
                     <span
                       key={`r-${idx}`}
                       className="beta-hero-char"
                       onMouseEnter={handleCharEnter}
-                      onMouseLeave={handleCharLeave}
                       style={{ display: 'inline-block', willChange: 'transform', transformOrigin: 'center bottom' }}
                     >
                       {ch === ' ' ? '\u00A0' : ch}
