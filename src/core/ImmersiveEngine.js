@@ -34,7 +34,9 @@ class ImmersiveEngine {
       })
     );
 
-    console.log('[ImmersiveEngine] Ecosystem augmentation active. Connecting to Central Nervous System...');
+    if (process.env.NODE_ENV === 'development') {
+      console.debug('[ImmersiveEngine] Ecosystem augmentation active. Connecting to Central Nervous System...');
+    }
   }
 
   _applyImmersionPhysics(delta, heartbeat) {

@@ -299,8 +299,11 @@ class NervousSystem {
       }, { passive: true });
     }
 
-    this._lastFpsTime = performance.now();
-    this._lastTime    = performance.now();
+    this._startedAt       = performance.now();
+    this._lastFpsTime     = this._startedAt;
+    this._lastTime        = this._startedAt;
+    this._lastRecoverEmit = 0;
+    this._lastOverloadEmit = 0;
 
     this._loop = () => {
       const time = performance.now();
@@ -312,14 +315,17 @@ class NervousSystem {
       const delta = Math.min(time - this._lastTime, 100); // Cap at 100ms (tab switch)
       this._lastTime = time;
 
-      // ─── Einstein-Class Predictive Performance Re-Amplifier (EMA) ───
+      const isWarmedUp = (time - this._startedAt) > 2500;
+
+      // ─── Predictive Performance Re-Amplifier (EMA) ───
       const instantFps = delta > 0 ? 1000 / delta : 60;
       this._emaFps = (this._emaFps || 60) * 0.9 + instantFps * 0.1;
 
-      // Proactive Throttling (Don't wait for 1 second to drop frames)
-      if (this._emaFps < 35 && this.performanceTier > 0) {
+      // Proactive Throttling (after hydration grace period, with cooldown)
+      if (isWarmedUp && this._emaFps < 35 && this.performanceTier > 0 && (time - this._lastRecoverEmit) > 3000) {
         this.performanceTier = Math.max(0, this.performanceTier - 1);
         this.fatigue = Math.min(100, this.fatigue + 5);
+        this._lastRecoverEmit = time;
         this.emit('SYSTEM_AUTO_RECOVER');
       }
 
@@ -328,24 +334,20 @@ class NervousSystem {
       if (time - this._lastFpsTime >= 1000) {
         this.fps = this._frameCount;
 
-        // ─── AI Powered Performance Reamplifier ───
-        if (typeof console !== 'undefined') {
-          if (this.fps < 35) {
-            console.warn(`%c[AI Reamplifier] CRITICAL STRAIN (FPS: ${this.fps}). Auditing performance errors...`, 'color: #ff3131; font-weight: bold;');
-            console.log(`%c[AI Reamplifier] Eradicating layout thrashing...`, 'color: #0ff;');
-            console.log(`%c[AI Reamplifier] Downgrading tier to preserve core functions.`, 'color: #0ff;');
-          } else if (this.fps < 50) {
-            console.warn(`%c[AI Reamplifier] Sub-optimal threshold (FPS: ${this.fps}). Throttling ambient engines...`, 'color: #ffaa00;');
-          } else if (this.fps >= 58 && this.fatigue > 0) {
-            console.log(`%c[AI Reamplifier] System optimal (FPS: ${this.fps}). Re-amplifying capabilities...`, 'color: #00ff41;');
-          }
+        if (
+          process.env.NODE_ENV === 'development' &&
+          typeof window !== 'undefined' &&
+          window.__ADHY_DEBUG_PERF__ === true &&
+          typeof console !== 'undefined'
+        ) {
+          console.debug(`[AI Reamplifier] FPS: ${this.fps} | Tier: ${this.performanceTier} | Fatigue: ${this.fatigue}`);
         }
-        // ──────────────────────────────────────────
 
-        if (this._frameCount < 30) {
+        if (isWarmedUp && this._frameCount < 30) {
           this.performanceTier = Math.max(0, this.performanceTier - 1);
           this.fatigue = Math.min(100, this.fatigue + 15);
-          if (this.fatigue > 80) {
+          if (this.fatigue > 80 && (time - this._lastOverloadEmit) > 3000) {
+            this._lastOverloadEmit = time;
             this.emit('SYSTEM_OVERLOAD');
             // ML Reinforcement: Learn if hardware consistently fails
             try {
@@ -364,7 +366,7 @@ class NervousSystem {
           const absoluteMax = Math.min(defaultMax, this._persistentMaxTier);
           this.performanceTier = Math.min(absoluteMax, this.performanceTier + 1);
           this.fatigue = Math.max(0, this.fatigue - 5);
-        } else {
+        } else if (isWarmedUp) {
           this.fatigue = Math.min(100, this.fatigue + 1);
         }
         this._frameCount  = 0;

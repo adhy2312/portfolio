@@ -21,13 +21,9 @@ class HapticEngine {
     if (!this.isEnabled) return;
     this.ns = nervousSystem;
 
-    // Connect to the Nervous System event bus
+    // Connect to user-initiated Nervous System events only (avoids browser vibrate interventions)
     this._unsubscribers.push(
-      this.ns.subscribe('BUTTON_CLICK', () => this.trigger('light')),
-      this.ns.subscribe('SYSTEM_OVERLOAD', () => this.trigger('heavy')),
-      this.ns.subscribe('CONSCIOUSNESS_SHIFT', () => this.trigger('medium')),
-      this.ns.subscribe('SECTION_ENTER', () => this.trigger('light')),
-      this.ns.subscribe('TIMELINE_FAST_SCROLL', () => this.trigger('pulse'))
+      this.ns.subscribe('BUTTON_CLICK', () => this.trigger('light'))
     );
 
     // Bind to raw clicks for immediate tactile response
@@ -36,25 +32,16 @@ class HapticEngine {
     
     this._unsubscribers.push(() => window.removeEventListener('click', onClick));
 
-    // V20: Velocity-based spatial haptics (No Audio)
-    let lastScroll = 0;
-    this.ns.register('HapticVelocityTick', (time, delta, mousePos, isMoving) => {
-      if (!this.isEnabled) return;
-      const velocity = Math.abs(this.ns.scrollPos - lastScroll);
-      lastScroll = this.ns.scrollPos;
-
-      if (velocity > 150) {
-        this.trigger('heavy');
-      } else if (velocity > 50 && Math.random() > 0.8) {
-        this.trigger('light');
-      }
-    }, { priority: 'LOW', cooldown: 50 });
-
-    console.log('[HapticEngine] Connected to Nervous System. Physical feedback active (V20).');
+    if (process.env.NODE_ENV === 'development') {
+      console.debug('[HapticEngine] Connected to Nervous System. Physical feedback active (V20).');
+    }
   }
 
   trigger(intensity = 'light') {
     if (!this.isEnabled || !this.ns) return;
+    if (typeof navigator !== 'undefined' && navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+      return;
+    }
 
     // Biological limitation: Don't vibrate if the system is exhausted or dying
     if (this.ns.fatigue > 80 || this.ns.performanceTier === 0) {
