@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { FiArrowUp, FiX, FiCopy, FiCheck } from 'react-icons/fi';
 import { CREATOR_PROFILE } from '../data/betaData';
 import TextPressure from '../ui/TextPressure';
+import GradientASCII from '../ui/GradientASCII';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -207,7 +208,32 @@ export function BetaFooter({ onSelectSection }) {
         overflow: 'hidden'
       }}
     >
-      <div className="beta-container">
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          zIndex: 0,
+          opacity: 0.24
+        }}
+      >
+        <GradientASCII
+          colors={['#2b1205', '#E65100', '#F1F0E9', '#C4FF00']}
+          shape="horizon"
+          characters=" .:+x0#"
+          cellSize={20}
+          density={0.65}
+          glyphOpacity={0.7}
+          gradientOpacity={0.45}
+          glow={0.12}
+          speed={0.65}
+          grain={0.05}
+          dpr={1.5}
+        />
+      </div>
+
+      <div className="beta-container" style={{ position: 'relative', zIndex: 2 }}>
         {/* Clean Minimal Header: Wordmark + Quote on Left, Status + Email on Right */}
         <div
           style={{
