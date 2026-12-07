@@ -53,7 +53,7 @@ export function getClientIp(req) {
  */
 export async function checkSharedBudget(ip, { route = 'gemini', estimatedTokens = 400 } = {}) {
   const windowSeconds = 60;
-  const maxRequestsPerMin = 15;
+  const maxRequestsPerMin = 25;
   const dailyReqLimit = Math.max(50, Number(process.env.GLOBAL_DAILY_REQUEST_LIMIT || 1200));
   const dailyTokenLimit = Math.max(10000, Number(process.env.GLOBAL_DAILY_TOKEN_LIMIT || 800000));
   const requireDurable =

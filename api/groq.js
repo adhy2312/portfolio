@@ -31,7 +31,7 @@ export default async function handler(req, res) {
   }
 
   const payloadStr = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
-  if (payloadStr.length > 24576) {
+  if (payloadStr.length > 65536) {
     return res.status(413).json({ error: 'Payload exceeds security limits.' });
   }
 
@@ -55,13 +55,18 @@ export default async function handler(req, res) {
     });
   }
 
+  const rawMessages = Array.isArray(bodyObj.messages) ? bodyObj.messages : [];
+  const rawSystemCtx = typeof bodyObj.systemInstruction === 'string'
+    ? bodyObj.systemInstruction
+    : (rawMessages.find((m) => m && m.role === 'system' && typeof m.content === 'string')?.content || '');
+
   const systemInstruction = buildTrustedServerSystemPrompt({
     isOwner,
     requestedAgent,
     speakerName: bodyObj.speakerName || null,
     activeSection: bodyObj.activeSection || null,
     voiceLang: bodyObj.voiceLang || 'en-IN',
-    untrustedClientContext: typeof bodyObj.systemInstruction === 'string' ? bodyObj.systemInstruction : ''
+    untrustedClientContext: rawSystemCtx
   });
 
   const ALLOWED_MODELS = new Set(['llama-3.3-70b-versatile', 'llama-3.1-8b-instant']);
@@ -71,7 +76,6 @@ export default async function handler(req, res) {
   const uniqueModels = [...new Set([requestedModel, 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'])];
 
   // Strip any client-supplied system messages to prevent prompt hijacking
-  const rawMessages = Array.isArray(bodyObj.messages) ? bodyObj.messages : [];
   const sanitizedHistory = rawMessages
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-14)

@@ -13,21 +13,26 @@ jobs:
     steps:
       - name: Ping Supabase REST Gateway
         run: |
-          SUPABASE_URL="${{ secrets.SUPABASE_URL }}"
-          ANON_KEY="${{ secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}"
+          SUPABASE_URL="$(printf '%s' "${{ secrets.SUPABASE_URL }}" | tr -d '[:space:]' | sed 's:/*$::')"
+          ANON_KEY="$(printf '%s' "${{ secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}" | tr -d '[:space:]')"
 
           if [ -z "$SUPABASE_URL" ] || [ -z "$ANON_KEY" ]; then
-            echo "::error::Missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY secret in GitHub repository settings."
+            echo "::error::Missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY/SUPABASE_ANON_KEY secret in GitHub repository settings."
             exit 1
           fi
 
           echo "Sending 14-min keep-alive pulse to Supabase REST endpoint: $SUPABASE_URL/rest/v1/"
-          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY" -m 30 "$SUPABASE_URL/rest/v1/" || echo "000")
+          if [[ "$ANON_KEY" == eyJ* ]]; then
+            HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY" -m 30 "$SUPABASE_URL/rest/v1/" || echo "000")
+          else
+            # Publishable keys (sb_publishable_...) are not JWTs; passing them in Authorization: Bearer causes PostgREST 401
+            HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -H "apikey: $ANON_KEY" -m 30 "$SUPABASE_URL/rest/v1/" || echo "000")
+          fi
           echo "Supabase HTTP Status: $HTTP_STATUS"
           if [ "$HTTP_STATUS" = "200" ]; then
             echo "Supabase database connection pool is warm and healthy."
           else
-            echo "::error::Supabase keep-alive failed with HTTP Status: $HTTP_STATUS"
+            echo "::error::Supabase keep-alive failed with HTTP Status: $HTTP_STATUS (check SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY/SUPABASE_ANON_KEY in GitHub Actions Secrets)"
             exit 1
           fi
 

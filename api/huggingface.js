@@ -57,7 +57,7 @@ export default async function handler(req, res) {
   const API_KEY = process.env.HUGGINGFACE_API_KEY || process.env.HF_TOKEN;
 
   const payloadStr = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
-  if (payloadStr.length > 32768) {
+  if (payloadStr.length > 65536) {
     return res.status(413).json({ error: 'Payload exceeds security limits.' });
   }
 

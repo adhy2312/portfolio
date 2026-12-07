@@ -40,6 +40,7 @@ if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
     // memory and identity intentionally excluded even in dev
   };
 }
+miniAdhyIntelligence.setTelemetrySink((trace) => requestLifecycle._recordLifecycleTrace(trace));
 
 /* ────────────────────────────────────────────────
    CANONICAL SYSTEM PROMPT — Dynamically Compiled from Identity Architecture

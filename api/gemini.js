@@ -239,17 +239,18 @@ export default async function handler(req, res) {
   let geminiFailureReason = API_KEY ? null : 'GEMINI_NOT_CONFIGURED';
 
   const geminiKeys = [process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEY_2].filter(Boolean);
+  const modelsPerKey = geminiKeys.length > 1 ? [safeGenModel] : uniqueModels;
   if (geminiKeys.length > 0) {
     outerLoop:
     for (const activeGeminiKey of geminiKeys) {
-      for (const modelName of uniqueModels) {
+      for (const modelName of modelsPerKey) {
         const remainingMs = requestDeadline - Date.now();
-        if (remainingMs < 1800) break outerLoop;
+        if (remainingMs < 3200) break outerLoop;
 
         const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${activeGeminiKey}`;
         const controller = new AbortController();
         const detachDisconnect = attachDisconnectAbort(req, controller);
-        const timeout = setTimeout(() => controller.abort(), Math.min(3600, remainingMs));
+        const timeout = setTimeout(() => controller.abort(), Math.min(2800, remainingMs - 2000));
         // Disable slow default thinking tokens on gemini-2.5-flash so replies stay sub-second
         const modelBody = modelName.startsWith('gemini-2.5')
           ? {

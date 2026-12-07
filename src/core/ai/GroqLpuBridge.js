@@ -151,7 +151,6 @@ export async function queryGroqLpu(agentId = 'JARVIS', userPrompt = '', context 
       body: JSON.stringify({
         agent: agentId,
         model,
-        systemInstruction: systemPrompt,
         messages,
         temperature: options.temperature ?? 0.7,
         max_tokens: options.max_tokens ?? 850

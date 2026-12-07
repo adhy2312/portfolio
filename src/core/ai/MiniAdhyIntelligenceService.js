@@ -16,7 +16,6 @@ import { queryGroqLpu, GROQ_MODELS } from './GroqLpuBridge';
 import { queryHuggingFace } from './HuggingFaceBridge';
 import { responseLRUCache, portfolioRagIndex } from './PortfolioRagAndCache';
 import { backendClient } from '../../api/backendClient';
-import { requestLifecycle } from '../runtime/RequestLifecycle';
 
 export const PROMPT_POLICY_VERSION = '2.2.0';
 export const CONTRACT_VERSION = '2026.12';
@@ -167,6 +166,11 @@ export class MiniAdhyIntelligenceService {
     this.recentTelemetry = [];
     this._providerHealth = new Map();
     this._circuitCooldownMs = 25000;
+    this._telemetrySink = null;
+  }
+
+  setTelemetrySink(fn) {
+    this._telemetrySink = typeof fn === 'function' ? fn : null;
   }
 
   _isCircuitOpen(provider) {
@@ -196,19 +200,21 @@ export class MiniAdhyIntelligenceService {
     if (this.recentTelemetry.length > 30) {
       this.recentTelemetry.length = 30;
     }
-    try {
-      requestLifecycle?._recordLifecycleTrace?.({
-        requestId: `ma_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        timestamp: Date.now(),
-        provider: entry.provider,
-        model: entry.model,
-        taskCategory: entry.taskCategory,
-        latencyMs: entry.latencyMs,
-        fallbackUsed: Boolean(entry.fallbackUsed),
-        cacheHit: Boolean(entry.cacheHit),
-        success: Boolean(entry.success)
-      });
-    } catch {}
+    if (this._telemetrySink) {
+      try {
+        this._telemetrySink({
+          requestId: `ma_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          timestamp: Date.now(),
+          provider: entry.provider,
+          model: entry.model,
+          taskCategory: entry.taskCategory,
+          latencyMs: entry.latencyMs,
+          fallbackUsed: Boolean(entry.fallbackUsed),
+          cacheHit: Boolean(entry.cacheHit),
+          success: Boolean(entry.success)
+        });
+      } catch {}
+    }
   }
 
   /**
@@ -411,9 +417,10 @@ export class MiniAdhyIntelligenceService {
             const errJson = await res.clone().json().catch(() => ({}));
             // Only treat as shared-budget block when our own gateway rate-limiter/budget store rejected it
             const isSharedBudgetLimit =
-              status === 429 &&
-              (errJson.retryAfterSeconds !== undefined || Boolean(errJson.storage) || Boolean(errJson.budgetExceeded));
-            if (isSharedBudgetLimit || (status === 503 && errJson.error === 'CLOUD_BUDGET_STORE_UNAVAILABLE')) {
+              errJson.error === 'CLOUD_BUDGET_STORE_UNAVAILABLE' ||
+              errJson.error === 'GLOBAL_RATE_LIMITER_OUTAGE_FAIL_CLOSED' ||
+              (status === 429 && (errJson.retryAfterSeconds !== undefined || Boolean(errJson.storage) || Boolean(errJson.budgetExceeded)));
+            if (isSharedBudgetLimit) {
               budgetBlocked = true;
             }
             if (status !== 429) {
