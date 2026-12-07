@@ -1,5 +1,5 @@
 import { createClient } from '@sanity/client';
-import imageUrlBuilder from '@sanity/image-url';
+import { createImageUrlBuilder } from '@sanity/image-url';
 
 const SANITY_PROJECT_ID = process.env.REACT_APP_SANITY_PROJECT_ID || 'uefti8ya';
 const SANITY_DATASET = process.env.REACT_APP_SANITY_DATASET || 'production';
@@ -15,7 +15,7 @@ export const client = createClient({
   useCdn: false,
 });
 
-const builder = imageUrlBuilder(client);
+const builder = createImageUrlBuilder(client);
 
 // Safe chainable stub to prevent app crashes when an image asset is null or missing in Sanity
 const emptyBuilder = {
