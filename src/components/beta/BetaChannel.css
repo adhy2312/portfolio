@@ -388,7 +388,7 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 36px;
-  align-items: center;
+  align-items: start;
   position: relative;
 }
 
@@ -400,6 +400,9 @@
   .beta-hero-grid {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
     gap: clamp(32px, 4.5vw, 68px);
+  }
+  .beta-hero-grid > div:first-child {
+    padding-top: 10px;
   }
 }
 

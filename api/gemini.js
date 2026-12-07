@@ -233,6 +233,7 @@ export default async function handler(req, res) {
     ]
   };
 
+  const requestDeadline = Date.now() + 8800;
   let lastRes = null;
   let lastData = null;
   let geminiFailureReason = API_KEY ? null : 'GEMINI_NOT_CONFIGURED';
@@ -242,10 +243,13 @@ export default async function handler(req, res) {
     outerLoop:
     for (const activeGeminiKey of geminiKeys) {
       for (const modelName of uniqueModels) {
+        const remainingMs = requestDeadline - Date.now();
+        if (remainingMs < 1800) break outerLoop;
+
         const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${activeGeminiKey}`;
         const controller = new AbortController();
         const detachDisconnect = attachDisconnectAbort(req, controller);
-        const timeout = setTimeout(() => controller.abort(), 6500);
+        const timeout = setTimeout(() => controller.abort(), Math.min(3600, remainingMs));
         // Disable slow default thinking tokens on gemini-2.5-flash so replies stay sub-second
         const modelBody = modelName.startsWith('gemini-2.5')
           ? {
@@ -289,6 +293,8 @@ export default async function handler(req, res) {
           try { lastData = await geminiRes.json(); } catch {}
           geminiFailureReason = `GEMINI_HTTP_${geminiRes.status}`;
           if (geminiRes.status === 400) break outerLoop;
+          // If this key is rate-limited/unauthorized, don't burn time retrying another model on the same key
+          if (geminiRes.status === 401 || geminiRes.status === 403 || geminiRes.status === 429) break;
         } catch (err) {
           clearTimeout(timeout);
           detachDisconnect();
@@ -321,9 +327,11 @@ export default async function handler(req, res) {
       : ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
 
     for (const gModel of groqModels) {
+      const remainingMs = requestDeadline - Date.now();
+      if (remainingMs < 1400) break;
       try {
         const gCtrl = new AbortController();
-        const gTimer = setTimeout(() => gCtrl.abort(), 8000);
+        const gTimer = setTimeout(() => gCtrl.abort(), Math.min(3500, remainingMs));
         const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
           headers: {
@@ -359,7 +367,7 @@ export default async function handler(req, res) {
 
   // ── 8. Server-Side Fallback: Hugging Face Router (if configured) ─────
   const HF_KEY = process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY;
-  if (HF_KEY) {
+  if (HF_KEY && (requestDeadline - Date.now()) >= 1400) {
     try {
       const hfMessages = [{ role: 'system', content: finalSystemText }];
       for (const turn of requestBody.contents) {
@@ -372,7 +380,7 @@ export default async function handler(req, res) {
         }
       }
       const hfCtrl = new AbortController();
-      const hfTimer = setTimeout(() => hfCtrl.abort(), 8000);
+      const hfTimer = setTimeout(() => hfCtrl.abort(), Math.min(3000, Math.max(1200, requestDeadline - Date.now())));
       const hfRes = await fetch('https://router.huggingface.co/v1/chat/completions', {
         method: 'POST',
         headers: {

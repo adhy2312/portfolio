@@ -166,7 +166,7 @@ export class MiniAdhyIntelligenceService {
   constructor() {
     this.recentTelemetry = [];
     this._providerHealth = new Map();
-    this._circuitCooldownMs = 60000;
+    this._circuitCooldownMs = 25000;
   }
 
   _isCircuitOpen(provider) {
@@ -308,7 +308,6 @@ export class MiniAdhyIntelligenceService {
 
     let lastFailureReason = null;
     let budgetBlocked = false;
-    let serverCascadeExhausted = false;
 
     // ── TIER 0: Fastify Backend (when REACT_APP_BACKEND_URL is explicitly configured) ──
     const hasConfiguredBackend =
@@ -410,11 +409,12 @@ export class MiniAdhyIntelligenceService {
           } else {
             const status = res ? res.status : 0;
             const errJson = await res.clone().json().catch(() => ({}));
-            if (status === 429 || status === 503) {
-              budgetBlocked = status === 429 || errJson.error === 'CLOUD_BUDGET_STORE_UNAVAILABLE';
-            }
-            if (errJson._serverCascadeExhausted || errJson.error === 'All backend AI providers exhausted') {
-              serverCascadeExhausted = true;
+            // Only treat as shared-budget block when our own gateway rate-limiter/budget store rejected it
+            const isSharedBudgetLimit =
+              status === 429 &&
+              (errJson.retryAfterSeconds !== undefined || Boolean(errJson.storage) || Boolean(errJson.budgetExceeded));
+            if (isSharedBudgetLimit || (status === 503 && errJson.error === 'CLOUD_BUDGET_STORE_UNAVAILABLE')) {
+              budgetBlocked = true;
             }
             if (status !== 429) {
               this._recordProviderFailure('gemini');
@@ -432,8 +432,8 @@ export class MiniAdhyIntelligenceService {
       lastFailureReason = 'GEMINI_CIRCUIT_OPEN';
     }
 
-    // ── TIER 2: Groq LPU Fallback (skip duplicate fan-out if shared budget blocked or server cascade already exhausted) ──
-    if (!budgetBlocked && !serverCascadeExhausted) {
+    // ── TIER 2: Groq LPU Fallback (always try unless shared budget blocked cloud inference) ──
+    if (!budgetBlocked) {
     try {
       const groqModel = task.category === 'casual' ? GROQ_MODELS.FAST : GROQ_MODELS.PRIMARY;
       const groqRes = await queryGroqLpu(
@@ -483,7 +483,7 @@ export class MiniAdhyIntelligenceService {
     }
 
     // ── TIER 3: Hugging Face Serverless Fallback ──
-    if (!budgetBlocked && !serverCascadeExhausted) {
+    if (!budgetBlocked) {
     try {
       const hfAgent = ownerActive ? (summonedAgents?.[0] || 'MINI_ADHY') : 'MINI_ADHY';
       const hfRes = await queryHuggingFace(hfAgent, userInput, {

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { FiDownload, FiMapPin } from 'react-icons/fi';
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
@@ -6,6 +6,7 @@ import { BetaDepthFrame } from '../ui/BetaDepthFrame';
 import { useSanityQuery } from '../../../hooks/useSanityQuery';
 import { useSiteMode } from '../../../contexts/SiteModeContext';
 import { urlFor } from '../../../sanity';
+import { getCachedDynamicMedia } from '../../../data/imagekitMedia';
 import dp from '../../../assets/dp.jpg';
 
 const DEFAULT_STATS = [
@@ -19,6 +20,17 @@ export function BetaAbout({ embedded = false }) {
   const { data: aboutData } = useSanityQuery('*[_type == "about"][0]');
   const { lang, t } = useSiteMode();
   const statsRef = useRef(null);
+  const [extraDesignsCount, setExtraDesignsCount] = useState(() => getCachedDynamicMedia().extraDesigns.length);
+
+  useEffect(() => {
+    const onIkUpdate = (e) => {
+      if (typeof e?.detail?.extraDesigns === 'number') {
+        setExtraDesignsCount(e.detail.extraDesigns);
+      }
+    };
+    window.addEventListener('imagekit:media-updated', onIkUpdate);
+    return () => window.removeEventListener('imagekit:media-updated', onIkUpdate);
+  }, []);
 
   const bioParagraphs =
     lang === 'en' && aboutData?.bioParagraphs?.length
@@ -28,8 +40,16 @@ export function BetaAbout({ embedded = false }) {
   const stats = (aboutData?.stats || DEFAULT_STATS).map((s, idx) => {
     const isMembersStat = idx === 0 && (/300/.test(String(s.value)) || /years?\s*(of\s*)?learning/i.test(String(s.label || '')));
     const resolvedLabel = isMembersStat ? 'Members Led (ISTE)' : s.label;
+    let resolvedValue = s.value;
+    if (idx === 2 && /designs/i.test(String(resolvedLabel || '')) && extraDesignsCount > 0) {
+      const baseNum = parseInt(String(s.value), 10);
+      if (!Number.isNaN(baseNum)) {
+        resolvedValue = `${baseNum + extraDesignsCount}+`;
+      }
+    }
     return {
       ...s,
+      value: resolvedValue,
       label: lang === 'en' ? resolvedLabel : t(`about.stat${idx}`, resolvedLabel)
     };
   });

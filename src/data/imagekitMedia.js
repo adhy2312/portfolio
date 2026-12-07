@@ -386,6 +386,23 @@ export const probeImageExists = (url) => {
 const STORAGE_KEY_PHOTOS = 'adhy_dynamic_ik_photos';
 const STORAGE_KEY_DESIGNS = 'adhy_dynamic_ik_designs';
 
+const normalizeIkPath = (p = '') =>
+  String(p || '')
+    .replace(IMAGEKIT_ENDPOINT, '')
+    .replace(/^\/+/, '')
+    .replace(/^tr:[^/]+\//, '')
+    .replace(/\.[a-z0-9]+$/i, '')
+    .toLowerCase();
+
+const formatTitleFromFileName = (name = '', fallbackPrefix = 'Frame', idx = 1) => {
+  const base = String(name || '')
+    .replace(/\.[a-z0-9]+$/i, '')
+    .replace(/[-_]+/g, ' ')
+    .trim();
+  if (!base || /^\d+$/.test(base)) return `${fallbackPrefix} #${base || idx}`;
+  return base.replace(/\b\w/g, (c) => c.toUpperCase());
+};
+
 export const getCachedDynamicMedia = () => {
   if (typeof window === 'undefined') return { extraPhotos: [], extraDesigns: [] };
   try {
@@ -403,17 +420,99 @@ export const autoDiscoverImageKitMedia = async (onUpdate) => {
   const { extraPhotos: cachedPhotos, extraDesigns: cachedDesigns } = getCachedDynamicMedia();
   let currentExtraPhotos = [...cachedPhotos];
   let currentExtraDesigns = [...cachedDesigns];
-  let hasNewItems = false;
+  let changed = false;
 
-  // 1. Probe for new photos starting after the highest known index
-  let nextPhotoIndex = IMAGEKIT_PHOTOS.length + currentExtraPhotos.length + 1;
-  while (nextPhotoIndex <= 100) {
-    const probeUrl = getImageKitUrl(`photo/${nextPhotoIndex}`, { width: 20, quality: 10, format: 'auto' });
+  // 0. Real-time authoritative ImageKit listing via /api/imagekit (when IMAGEKIT_PRIVATE_KEY is configured)
+  try {
+    const apiRes = await fetch(`/api/imagekit?t=${Date.now()}`, { cache: 'no-store' });
+    if (apiRes.ok) {
+      const data = await apiRes.json();
+      if (data?.configured && !data?.degraded) {
+        const staticPhotoKeys = new Set(IMAGEKIT_PHOTOS.map((p) => normalizeIkPath(p.path)));
+        const staticDesignKeys = new Set(IMAGEKIT_DESIGNS.map((d) => normalizeIkPath(d.path)));
+
+        const liveExtraPhotos = (data.photos || [])
+          .filter((f) => !staticPhotoKeys.has(normalizeIkPath(f.filePath)))
+          .map((f, idx) => ({
+            path: f.filePath,
+            title: f.customMetadata?.title || formatTitleFromFileName(f.name, 'Visual Frame', IMAGEKIT_PHOTOS.length + idx + 1),
+            category: f.customMetadata?.category || 'Photography',
+            specs: {
+              camera: f.customMetadata?.camera || 'Canon EOS R',
+              lens: f.customMetadata?.lens || '50mm f/1.8 STM',
+              shutter: f.customMetadata?.shutter || '1/500s',
+              aperture: f.customMetadata?.aperture || 'f/2.0',
+              iso: f.customMetadata?.iso || 'ISO 200',
+              ev: f.customMetadata?.ev || '+0.0'
+            }
+          }));
+
+        const liveExtraDesigns = (data.designs || [])
+          .filter((f) => !staticDesignKeys.has(normalizeIkPath(f.filePath)))
+          .map((f, idx) => ({
+            path: f.filePath,
+            title: f.customMetadata?.title || formatTitleFromFileName(f.name, 'Design Artboard', IMAGEKIT_DESIGNS.length + idx + 1),
+            subtitle: f.customMetadata?.subtitle || 'Newly uploaded creative artboard',
+            category: f.customMetadata?.category || 'UI/UX Design',
+            designSpecs: {
+              tool: f.customMetadata?.tool || 'Figma',
+              artboard: f.width && f.height ? `${f.width} × ${f.height}px` : '1920 × 1080px (Retina)',
+              colors: ['#0F172A', '#3B82F6', '#8B5CF6', '#10B981', '#F8FAFC'],
+              typography: 'Space Grotesk & Inter',
+              type: 'Digital Product Design'
+            }
+          }));
+
+        const prevSig = JSON.stringify([cachedPhotos.map((p) => p.path), cachedDesigns.map((d) => d.path)]);
+        const nextSig = JSON.stringify([liveExtraPhotos.map((p) => p.path), liveExtraDesigns.map((d) => d.path)]);
+
+        try {
+          localStorage.setItem(STORAGE_KEY_PHOTOS, JSON.stringify(liveExtraPhotos));
+          localStorage.setItem(STORAGE_KEY_DESIGNS, JSON.stringify(liveExtraDesigns));
+        } catch {}
+
+        if (prevSig !== nextSig || liveExtraPhotos.length > 0 || liveExtraDesigns.length > 0) {
+          if (onUpdate) {
+            onUpdate({ extraPhotos: liveExtraPhotos, extraDesigns: liveExtraDesigns });
+          }
+          window.dispatchEvent(
+            new CustomEvent('imagekit:media-updated', {
+              detail: {
+                extraPhotos: liveExtraPhotos.length,
+                extraDesigns: liveExtraDesigns.length,
+                totalPhotos: IMAGEKIT_PHOTOS.length + liveExtraPhotos.length,
+                totalDesigns: IMAGEKIT_DESIGNS.length + liveExtraDesigns.length
+              }
+            })
+          );
+        }
+        return;
+      }
+    }
+  } catch {}
+
+  // 1. Fallback probe when /api/imagekit is unconfigured: probe sequential indices with cache-bust + gap tolerance
+  const existingPhotoKeys = new Set([...IMAGEKIT_PHOTOS, ...currentExtraPhotos].map((p) => normalizeIkPath(p.path)));
+  let nextPhotoIndex = IMAGEKIT_PHOTOS.length + 1;
+  let photoMisses = 0;
+  const cacheBust = Date.now();
+  while (nextPhotoIndex <= 100 && photoMisses < 2) {
+    const candidatePath = `photo/${nextPhotoIndex}`;
+    if (existingPhotoKeys.has(normalizeIkPath(candidatePath))) {
+      photoMisses = 0;
+      nextPhotoIndex++;
+      continue;
+    }
+    const probeUrl = `${getImageKitUrl(candidatePath, { width: 20, quality: 10, format: 'auto' })}?v=${cacheBust}`;
     const exists = await probeImageExists(probeUrl);
-    if (!exists) break;
-
-    const newPhoto = {
-      path: `photo/${nextPhotoIndex}`,
+    if (!exists) {
+      photoMisses++;
+      nextPhotoIndex++;
+      continue;
+    }
+    photoMisses = 0;
+    currentExtraPhotos.push({
+      path: candidatePath,
       title: `Visual Frame #${nextPhotoIndex}`,
       category: 'Photography',
       specs: {
@@ -424,21 +523,32 @@ export const autoDiscoverImageKitMedia = async (onUpdate) => {
         iso: 'ISO 200',
         ev: '+0.0'
       }
-    };
-    currentExtraPhotos.push(newPhoto);
-    hasNewItems = true;
+    });
+    changed = true;
     nextPhotoIndex++;
   }
 
-  // 2. Probe for new designs starting after the highest known index
-  let nextDesignIndex = IMAGEKIT_DESIGNS.length + currentExtraDesigns.length + 1;
-  while (nextDesignIndex <= 100) {
-    const probeUrl = getImageKitUrl(`design/${nextDesignIndex}`, { width: 20, quality: 10, format: 'auto' });
+  // 2. Probe for new designs
+  const existingDesignKeys = new Set([...IMAGEKIT_DESIGNS, ...currentExtraDesigns].map((d) => normalizeIkPath(d.path)));
+  let nextDesignIndex = IMAGEKIT_DESIGNS.length + 1;
+  let designMisses = 0;
+  while (nextDesignIndex <= 100 && designMisses < 2) {
+    const candidatePath = `design/${nextDesignIndex}`;
+    if (existingDesignKeys.has(normalizeIkPath(candidatePath))) {
+      designMisses = 0;
+      nextDesignIndex++;
+      continue;
+    }
+    const probeUrl = `${getImageKitUrl(candidatePath, { width: 20, quality: 10, format: 'auto' })}?v=${cacheBust}`;
     const exists = await probeImageExists(probeUrl);
-    if (!exists) break;
-
-    const newDesign = {
-      path: `design/${nextDesignIndex}`,
+    if (!exists) {
+      designMisses++;
+      nextDesignIndex++;
+      continue;
+    }
+    designMisses = 0;
+    currentExtraDesigns.push({
+      path: candidatePath,
       title: `Design Artboard #${nextDesignIndex}`,
       subtitle: 'Newly uploaded creative artboard',
       category: 'UI/UX Design',
@@ -449,13 +559,12 @@ export const autoDiscoverImageKitMedia = async (onUpdate) => {
         typography: 'Space Grotesk & Inter',
         type: 'Digital Product Design'
       }
-    };
-    currentExtraDesigns.push(newDesign);
-    hasNewItems = true;
+    });
+    changed = true;
     nextDesignIndex++;
   }
 
-  if (hasNewItems) {
+  if (changed) {
     try {
       localStorage.setItem(STORAGE_KEY_PHOTOS, JSON.stringify(currentExtraPhotos));
       localStorage.setItem(STORAGE_KEY_DESIGNS, JSON.stringify(currentExtraDesigns));
@@ -467,6 +576,16 @@ export const autoDiscoverImageKitMedia = async (onUpdate) => {
         extraDesigns: currentExtraDesigns
       });
     }
+    window.dispatchEvent(
+      new CustomEvent('imagekit:media-updated', {
+        detail: {
+          extraPhotos: currentExtraPhotos.length,
+          extraDesigns: currentExtraDesigns.length,
+          totalPhotos: IMAGEKIT_PHOTOS.length + currentExtraPhotos.length,
+          totalDesigns: IMAGEKIT_DESIGNS.length + currentExtraDesigns.length
+        }
+      })
+    );
   }
 };
 

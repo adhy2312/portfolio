@@ -81,6 +81,8 @@ const TextPressure = ({
   const spansRef = useRef([]);
   const wakeRef = useRef(null);
   const visibleRef = useRef(true);
+  const fontUrlRef = useRef(fontUrl);
+  fontUrlRef.current = fontUrl;
   const ripplesRef = useRef([]);
   const optionsRef = useRef({
     width,
@@ -172,8 +174,18 @@ const TextPressure = ({
       typeof IntersectionObserver !== 'undefined'
         ? new IntersectionObserver(([entry]) => {
             visibleRef.current = entry.isIntersecting;
-            if (entry.isIntersecting) wake();
-          })
+            if (entry.isIntersecting) {
+              const activeFontUrl = fontUrlRef.current;
+              if (activeFontUrl && !document.querySelector(`link[data-tp-font="${activeFontUrl}"]`)) {
+                const link = document.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = activeFontUrl;
+                link.dataset.tpFont = activeFontUrl;
+                document.head.appendChild(link);
+              }
+              wake();
+            }
+          }, { rootMargin: '600px' })
         : null;
     if (container && observer) observer.observe(container);
 
@@ -360,8 +372,6 @@ const TextPressure = ({
       }}
     >
       <style>{`
-        @import url('${fontUrl}');
-
         .text-pressure-title.is-stroke span {
           position: relative;
         }

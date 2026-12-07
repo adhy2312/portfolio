@@ -92,6 +92,7 @@
       rel="stylesheet" />
   </noscript>
   <link rel="preconnect" href="https://uefti8ya.api.sanity.io" crossorigin />
+  <link rel="preconnect" href="https://api.open-meteo.com" crossorigin />
   <link rel="dns-prefetch" href="https://cdn.sanity.io" />
   <link rel="dns-prefetch" href="https://ik.imagekit.io" />
 
@@ -119,15 +120,20 @@
       justify-content: center;
     }
   </style>
-  <!-- Model Viewer for AR (deferred after load so it never blocks FCP/LCP) -->
+  <!-- Model Viewer for AR (loaded on demand only when <model-viewer> is rendered) -->
   <script>
+    window.__loadModelViewer = function () {
+      if (window.__modelViewerLoaded) return;
+      window.__modelViewerLoaded = true;
+      var s = document.createElement('script');
+      s.type = 'module';
+      s.src = 'https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js';
+      document.head.appendChild(s);
+    };
     window.addEventListener('load', function () {
-      setTimeout(function () {
-        var s = document.createElement('script');
-        s.type = 'module';
-        s.src = 'https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js';
-        document.head.appendChild(s);
-      }, 2500);
+      if (document.querySelector('model-viewer')) {
+        window.__loadModelViewer();
+      }
     });
   </script>
 

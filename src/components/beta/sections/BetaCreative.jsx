@@ -9,7 +9,9 @@ import {
   IMAGEKIT_PHOTOS,
   IMAGEKIT_DESIGNS,
   getImageKitMaster,
-  getImageKitThumb
+  getImageKitThumb,
+  getCachedDynamicMedia,
+  autoDiscoverImageKitMedia
 } from '../../../data/imagekitMedia';
 import photo1 from '../../../assets/photo1.jpg';
 import photo2 from '../../../assets/photo2.jpg';
@@ -57,23 +59,33 @@ export function BetaCreative({ embedded = false }) {
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [copiedHex, setCopiedHex] = useState(null);
   const [lightboxItem, setLightboxItem] = useState(null);
+  const [extraPhotos, setExtraPhotos] = useState(() => getCachedDynamicMedia().extraPhotos);
+  const [extraDesigns, setExtraDesigns] = useState(() => getCachedDynamicMedia().extraDesigns);
   const stripRef = useRef(null);
   const frameImgRef = useRef(null);
 
+  useEffect(() => {
+    autoDiscoverImageKitMedia(({ extraPhotos: newPhotos, extraDesigns: newDesigns }) => {
+      setExtraPhotos(newPhotos || []);
+      setExtraDesigns(newDesigns || []);
+    });
+  }, []);
+
   const photoItems = useMemo(() => {
-    const ik = (IMAGEKIT_PHOTOS || []).map((p, idx) => ({
+    const allIkPhotos = [...(IMAGEKIT_PHOTOS || []), ...(extraPhotos || [])];
+    const ik = allIkPhotos.map((p, idx) => ({
       id: `ik-photo-${idx}`,
       src: getImageKitMaster(p.path),
       thumb: getImageKitThumb(p.path),
       title: p.title || `Frame ${String(idx + 1).padStart(2, '0')}`,
       category: p.category || 'Photography',
       specs: {
-        camera: p.camera || 'Leica M11',
-        lens: p.lens || '50mm f/1.2L',
-        shutter: p.shutter || '1/500s',
-        aperture: p.aperture || 'f/1.8',
-        iso: p.iso || 'ISO 400',
-        ev: p.ev || '0.0'
+        camera: p.specs?.camera || p.camera || 'Leica M11',
+        lens: p.specs?.lens || p.lens || '50mm f/1.2L',
+        shutter: p.specs?.shutter || p.shutter || '1/500s',
+        aperture: p.specs?.aperture || p.aperture || 'f/1.8',
+        iso: p.specs?.iso || p.iso || 'ISO 400',
+        ev: p.specs?.ev || p.ev || '0.0'
       }
     }));
 
@@ -120,18 +132,19 @@ export function BetaCreative({ embedded = false }) {
         specs: { camera: 'Canon EOS R', lens: '85mm f/1.4L USM', shutter: '1/320s', aperture: 'f/1.4', iso: 'ISO 200', ev: '0.0' }
       }
     ];
-  }, [sanityPhotos]);
+  }, [sanityPhotos, extraPhotos]);
 
   const designItems = useMemo(() => {
-    const ik = (IMAGEKIT_DESIGNS || []).map((d, idx) => ({
+    const allIkDesigns = [...(IMAGEKIT_DESIGNS || []), ...(extraDesigns || [])];
+    const ik = allIkDesigns.map((d, idx) => ({
       id: `ik-des-${idx}`,
       src: getImageKitMaster(d.path),
       thumb: getImageKitThumb(d.path),
       title: d.title || `Artboard ${String(idx + 1).padStart(2, '0')}`,
       category: d.category || 'Visual Design',
       designSpecs: {
-        typography: d.typography || 'Space Grotesk · Fira Code',
-        colors: d.colors || ['#101210', '#E65100', '#F1F0E9', '#C4FF00']
+        typography: d.designSpecs?.typography || d.typography || 'Space Grotesk · Fira Code',
+        colors: d.designSpecs?.colors || d.colors || ['#101210', '#E65100', '#F1F0E9', '#C4FF00']
       }
     }));
 
@@ -154,7 +167,7 @@ export function BetaCreative({ embedded = false }) {
     const ikTitles = new Set(ik.map((item) => item.title.toLowerCase()));
     const uniqueSan = san.filter((item) => !ikTitles.has(item.title.toLowerCase()));
     return [...ik, ...uniqueSan];
-  }, [sanityDesigns]);
+  }, [sanityDesigns, extraDesigns]);
 
   const items = activeTab === 'photography' ? photoItems : designItems;
   const safeIndex = items.length > 0 ? Math.min(currentIndex, items.length - 1) : 0;
