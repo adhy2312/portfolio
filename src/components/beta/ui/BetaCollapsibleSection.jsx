@@ -2,6 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import { FiPlus, FiMinus } from 'react-icons/fi';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import TechText from './TechText';
 
 export function BetaCollapsibleSection({
   id,
@@ -24,37 +25,9 @@ export function BetaCollapsibleSection({
   const isFirstMountRef = useRef(true);
   const [hasOpened, setHasOpened] = React.useState(Boolean(isOpen));
 
-  // SplitText masked word reveal on section heading when scrolled into view
-  useEffect(() => {
-    if (!titleRef.current) return;
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return;
+  const fullTitle = [titleWhite, titleOrange].filter(Boolean).join(' ').trim();
 
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        '.beta-collapse-split-word',
-        { yPercent: 108, rotation: 2, opacity: 0 },
-        {
-          yPercent: 0,
-          rotation: 0,
-          opacity: 1,
-          duration: 0.5,
-          stagger: 0.035,
-          ease: 'power4.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: titleRef.current,
-            start: 'top 92%',
-            once: true
-          }
-        }
-      );
-    }, titleRef);
-
-    return () => ctx.revert();
-  }, [titleWhite, titleOrange]);
+  // Refresh ScrollTrigger layout after accordion expands/collapses
 
   useEffect(() => {
     if (isOpen && !hasOpened) setHasOpened(true);
@@ -181,50 +154,34 @@ export function BetaCollapsibleSection({
             <h2
               ref={titleRef}
               className="beta-display-h2"
-              style={{ color: isPaper ? 'var(--beta-paper-ink)' : 'var(--beta-text)' }}
+              style={{
+                color: isPaper ? 'var(--beta-paper-ink)' : 'var(--beta-text)',
+                width: '100%',
+                height: 'clamp(58px, 7vw, 84px)',
+                margin: 0
+              }}
             >
-              {String(titleWhite)
-                .split(/\s+/)
-                .filter(Boolean)
-                .map((word, wIdx) => (
-                  <span
-                    key={`w-${wIdx}`}
-                    style={{
-                      display: 'inline-block',
-                      overflow: 'hidden',
-                      verticalAlign: 'bottom',
-                      padding: '0.06em 0.08em 0.22em 0.04em',
-                      margin: '-0.06em 0.18em -0.22em -0.04em'
-                    }}
-                  >
-                    <span className="beta-collapse-split-word" style={{ display: 'inline-block', willChange: 'transform' }}>
-                      {word}
-                    </span>
-                  </span>
-                ))}
-              {titleOrange && (
-                <span className="beta-accent-word">
-                  {String(titleOrange)
-                    .split(/\s+/)
-                    .filter(Boolean)
-                    .map((word, oIdx) => (
-                      <span
-                        key={`o-${oIdx}`}
-                        style={{
-                          display: 'inline-block',
-                          overflow: 'hidden',
-                          verticalAlign: 'bottom',
-                          padding: '0.06em 0.08em 0.22em 0.04em',
-                          margin: '-0.06em 0.14em -0.22em -0.04em'
-                        }}
-                      >
-                        <span className="beta-collapse-split-word" style={{ display: 'inline-block', willChange: 'transform' }}>
-                          {word}
-                        </span>
-                      </span>
-                    ))}
-                </span>
-              )}
+              <TechText
+                text={fullTitle}
+                fontFamily="'Syne', 'Space Grotesk', sans-serif"
+                fontWeight={700}
+                fontSize={48}
+                letterSpacing={-0.035}
+                align="left"
+                color="currentColor"
+                accentColor="#E65100"
+                reveal="letter"
+                dashLength={4}
+                dashGap={2}
+                specks={15}
+                draggable={false}
+                intro="none"
+                introDuration={2}
+                clickKick
+                guides={false}
+                sweep
+                speed={0.85}
+              />
             </h2>
 
             {!isOpen && summary && (

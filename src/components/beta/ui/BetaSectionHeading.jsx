@@ -1,30 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import TechText from './TechText';
 
 gsap.registerPlugin(ScrollTrigger);
-
-function renderSplitWords(text, className) {
-  return String(text)
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word, idx) => (
-      <span
-        key={`${word}-${idx}`}
-        style={{
-          display: 'inline-block',
-          overflow: 'hidden',
-          verticalAlign: 'bottom',
-          padding: '0.06em 0.08em 0.22em 0.04em',
-          margin: '-0.06em 0.18em -0.22em -0.04em'
-        }}
-      >
-        <span className={className} style={{ display: 'inline-block', willChange: 'transform' }}>
-          {word}
-        </span>
-      </span>
-    ));
-}
 
 export function BetaSectionHeading({
   index = '01',
@@ -54,24 +33,6 @@ export function BetaSectionHeading({
           duration: 0.4,
           ease: 'power3.out',
           force3D: true,
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: wrapRef.current,
-            start: 'top 90%',
-            once: true
-          }
-        }
-      );
-      gsap.fromTo(
-        '.beta-split-word',
-        { yPercent: 108, rotation: 2, opacity: 0 },
-        {
-          yPercent: 0,
-          rotation: 0,
-          opacity: 1,
-          duration: 0.55,
-          stagger: 0.04,
-          ease: 'power4.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: wrapRef.current,
@@ -113,14 +74,36 @@ export function BetaSectionHeading({
         )}
       </div>
 
-      {/* Main Two-Tone SplitText Headline */}
-      <h2 className="beta-display-h1">
-        {renderSplitWords(titleWhite, 'beta-split-word')}
-        {titleOrange && (
-          <span className="beta-accent-word">
-            {renderSplitWords(titleOrange, 'beta-split-word')}
-          </span>
-        )}
+      {/* Main TechText Interactive Section Headline */}
+      <h2
+        className="beta-display-h1"
+        style={{
+          width: '100%',
+          height: 'clamp(64px, 8vw, 96px)',
+          margin: 0
+        }}
+      >
+        <TechText
+          text={[titleWhite, titleOrange].filter(Boolean).join(' ').trim()}
+          fontFamily="'Syne', 'Space Grotesk', sans-serif"
+          fontWeight={800}
+          fontSize={58}
+          letterSpacing={-0.04}
+          align={align}
+          color="currentColor"
+          accentColor="#E65100"
+          reveal="letter"
+          dashLength={4}
+          dashGap={2}
+          specks={15}
+          draggable
+          intro="none"
+          introDuration={2}
+          clickKick
+          guides={false}
+          sweep
+          speed={0.85}
+        />
       </h2>
 
       {/* Editorial Subtitle */}
