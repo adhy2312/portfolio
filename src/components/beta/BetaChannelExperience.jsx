@@ -408,7 +408,7 @@ export default function BetaChannelExperience() {
             onToggle={() => toggleSection('about')}
           >
             <Suspense fallback={<BetaWireframeLoader rows={2} />}>
-              <BetaAbout embedded />
+              <BetaAbout embedded isOpen={!!openSections.about} />
             </Suspense>
           </BetaCollapsibleSection>
 

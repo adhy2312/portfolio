@@ -7,6 +7,7 @@ import lifeEngine from '../core/LifeEngine';
 import './MiniAdhy.css';
 import MiniAdhyFormattedText from './MiniAdhyMarkdown';
 import LiveModeModal from './LiveModeModal';
+import ThoughtLine from './ThoughtLine';
 import { miniAdhyBrain } from '../core/MiniAdhyBrain';
 import { executeSkillCommand } from '../core/MiniAdhySkills';
 import { emotionEngine } from '../core/emotion/EmotionEngine';
@@ -655,14 +656,48 @@ const BotAvatar = () => (
 /* ────────────────────────────────────────────────
    Typing indicator
 ──────────────────────────────────────────────── */
-const TypingBubble = () => (
-  <div className="ma-msg ma-msg--bot">
-    <BotAvatar />
-    <div className="ma-bubble ma-bubble--typing">
-      <span /><span /><span />
+const THOUGHT_STEPS = [
+  'Reading the question',
+  'Searching portfolio notes',
+  'Drafting an answer'
+];
+
+const TypingBubble = () => {
+  const [stepCount, setStepCount] = useState(1);
+
+  useEffect(() => {
+    const t1 = setTimeout(() => setStepCount(2), 450);
+    const t2 = setTimeout(() => setStepCount(3), 1100);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, []);
+
+  return (
+    <div className="ma-msg ma-msg--bot">
+      <BotAvatar />
+      <div className="ma-bubble" style={{ padding: '10px 14px' }}>
+        <ThoughtLine
+          working
+          steps={THOUGHT_STEPS.slice(0, stepCount)}
+          label="Thinking…"
+          doneLabel="Thought for"
+          glyph="sparkle"
+          glyphColor="#E65100"
+          fontSize={13}
+          breathPeriod={1.6}
+          breathDepth={0.45}
+          settleDuration={350}
+          settleBlur={2}
+          collapsible
+          collapseOnSettle
+          showTimer
+        />
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 /* ────────────────────────────────────────────────
    Neural EEG Brainwave Oscilloscope (Simulated Brain Activity)

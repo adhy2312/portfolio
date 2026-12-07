@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { FiDownload, FiMapPin } from 'react-icons/fi';
 import { BetaSectionHeading } from '../ui/BetaSectionHeading';
-import { BetaDepthFrame } from '../ui/BetaDepthFrame';
+import Lanyard from '../ui/Lanyard';
 import { useSanityQuery } from '../../../hooks/useSanityQuery';
 import { useSiteMode } from '../../../contexts/SiteModeContext';
 import { urlFor } from '../../../sanity';
@@ -16,11 +16,16 @@ const DEFAULT_STATS = [
   { value: '10+', label: 'Tech Stacks' }
 ];
 
-export function BetaAbout({ embedded = false }) {
+export function BetaAbout({ embedded = false, isOpen = true }) {
   const { data: aboutData } = useSanityQuery('*[_type == "about"][0]');
   const { lang, t } = useSiteMode();
   const statsRef = useRef(null);
   const [extraDesignsCount, setExtraDesignsCount] = useState(() => getCachedDynamicMedia().extraDesigns.length);
+  const [lanyardKey, setLanyardKey] = useState(0);
+
+  useEffect(() => {
+    if (isOpen) setLanyardKey((k) => k + 1);
+  }, [isOpen]);
 
   useEffect(() => {
     const onIkUpdate = (e) => {
@@ -95,52 +100,38 @@ export function BetaAbout({ embedded = false }) {
 
   const body = (
     <div className="beta-split-asymmetric">
-          {/* Left: Portrait & Location */}
+          {/* Left: Interactive 3D Lanyard ID Card & Location */}
           <div>
-            <BetaDepthFrame
-              radius="20px"
-              maxTilt={7}
+            <div
               style={{
-                background: 'var(--beta-ink)',
+                width: '100%',
+                height: 'clamp(380px, 46vw, 480px)',
                 marginBottom: '16px',
-                aspectRatio: '4 / 5'
+                borderRadius: '20px',
+                background: 'radial-gradient(circle at 50% 45%, rgba(230, 81, 0, 0.12), rgba(16, 18, 16, 0.55) 75%)',
+                border: '1px solid var(--beta-surface-border)',
+                overflow: 'hidden'
               }}
             >
-              <img
-                src={profileImage}
-                alt="Adhithya Mohan"
-                loading="lazy"
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  display: 'block',
-                  transform: 'scale(1.02)'
-                }}
+              <Lanyard
+                key={lanyardKey}
+                frontImage={profileImage}
+                backImage={profileImage}
+                finish="metallic"
+                cardColor="#101210"
+                strapColor="#161916"
+                metal="silver"
+                size={0.63}
+                anchor="center"
+                strapWidth={0.9}
+                gravity={1.6}
+                damping={0.45}
+                elasticity={0.72}
+                breeze={0.55}
+                intro={true}
+                interactive={true}
               />
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: 'linear-gradient(to top, rgba(16, 18, 16, 0.65) 0%, transparent 32%)',
-                  pointerEvents: 'none'
-                }}
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  bottom: '12px',
-                  left: '14px',
-                  fontFamily: 'var(--font-accent)',
-                  fontSize: '0.64rem',
-                  letterSpacing: '0.1em',
-                  color: '#F1F0E9',
-                  transform: 'translateZ(22px)'
-                }}
-              >
-                ADHITHYA MOHAN // 01
-              </div>
-            </BetaDepthFrame>
+            </div>
 
             <div
               style={{
