@@ -535,6 +535,9 @@ export class MiniAdhyIntelligenceService {
     }
 
     // ── TIER 4: Deterministic Offline Fallback (Explicitly Marked) ──
+    if (typeof console !== 'undefined' && lastFailureReason) {
+      console.warn('[MiniAdhy] Falling back to local brain. Reason:', lastFailureReason);
+    }
     const hasOfflineBuilder = typeof offlineFallbackBuilder === 'function';
     const offlineText = hasOfflineBuilder
       ? offlineFallbackBuilder(userInput, lastFailureReason)

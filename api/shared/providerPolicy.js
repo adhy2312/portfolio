@@ -277,18 +277,22 @@ export function verifyOwnerRequest(req) {
 
 /**
  * Propagate HTTP client disconnect/cancellation to upstream fetch AbortController.
+ * Uses response 'close' (before writableEnded) because request 'close' can fire
+ * immediately after body parsing in serverless runtimes.
  */
-export function attachDisconnectAbort(req, controller) {
-  if (!req || typeof req.on !== 'function' || !controller) return () => {};
+export function attachDisconnectAbort(req, controller, res = null) {
+  if (!controller) return () => {};
+  const target = res && typeof res.on === 'function' ? res : null;
+  if (!target) return () => {};
   const onClose = () => {
-    if (!req.complete && !controller.signal.aborted) {
+    if (!target.writableEnded && !controller.signal.aborted) {
       controller.abort();
     }
   };
-  req.on('close', onClose);
+  target.on('close', onClose);
   return () => {
-    if (typeof req.off === 'function') req.off('close', onClose);
-    else if (typeof req.removeListener === 'function') req.removeListener('close', onClose);
+    if (typeof target.off === 'function') target.off('close', onClose);
+    else if (typeof target.removeListener === 'function') target.removeListener('close', onClose);
   };
 }
 

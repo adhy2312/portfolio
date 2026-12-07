@@ -233,7 +233,7 @@ export default async function handler(req, res) {
     ]
   };
 
-  const requestDeadline = Date.now() + 8800;
+  const requestDeadline = Date.now() + 9300;
   let lastRes = null;
   let lastData = null;
   let geminiFailureReason = API_KEY ? null : 'GEMINI_NOT_CONFIGURED';
@@ -245,19 +245,19 @@ export default async function handler(req, res) {
     for (const activeGeminiKey of geminiKeys) {
       for (const modelName of modelsPerKey) {
         const remainingMs = requestDeadline - Date.now();
-        if (remainingMs < 3200) break outerLoop;
+        if (remainingMs < 3000) break outerLoop;
 
         const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${activeGeminiKey}`;
         const controller = new AbortController();
-        const detachDisconnect = attachDisconnectAbort(req, controller);
-        const timeout = setTimeout(() => controller.abort(), Math.min(2800, remainingMs - 2000));
-        // Disable slow default thinking tokens on gemini-2.5-flash so replies stay sub-second
+        const detachDisconnect = attachDisconnectAbort(req, controller, res);
+        const timeout = setTimeout(() => controller.abort(), Math.min(4200, remainingMs - 2000));
+        // Disable slow thinking tokens on gemini-2.5-flash so replies stay sub-second and don't timeout
         const modelBody = modelName.startsWith('gemini-2.5')
           ? {
               ...requestBody,
               generationConfig: {
                 ...requestBody.generationConfig,
-                thinkingConfig: { thinkingBudget: clampedMaxTokens >= 1100 ? 256 : 0 }
+                thinkingConfig: { thinkingBudget: 0 }
               }
             }
           : requestBody;

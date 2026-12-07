@@ -129,7 +129,7 @@ export function BetaCollapsibleSection({
           onMouseEnter={handleRowEnter}
           onMouseLeave={handleRowLeave}
         >
-          <div style={{ minWidth: 0 }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
             <div ref={idxRef} style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
               <span
                 className="beta-mono-label"

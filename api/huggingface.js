@@ -148,39 +148,47 @@ export default async function handler(req, res) {
 
       const hfTimeoutFetch = (url, init, ms = 7500) => {
         const controller = new AbortController();
+        const detach = attachDisconnectAbort(req, controller, res);
         const timer = setTimeout(() => controller.abort(), ms);
-        return fetch(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+        return fetch(url, { ...init, signal: controller.signal }).finally(() => {
+          clearTimeout(timer);
+          detach();
+        });
       };
 
-      try {
-        hfResponse = await hfTimeoutFetch(chatEndpoint, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${activeKey}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(chatPayload)
-        });
-
-        // Key fallback on auth/permission rejection if fallback key configured
-        if ((hfResponse.status === 401 || hfResponse.status === 403) && FALLBACK_KEY && FALLBACK_KEY !== activeKey) {
-          activeKey = FALLBACK_KEY;
+      const hfCandidateModels = [...new Set([resolvedModelId, 'meta-llama/Llama-3.1-8B-Instruct', 'Qwen/Qwen2.5-72B-Instruct'])];
+      for (const candidateModel of hfCandidateModels) {
+        try {
           hfResponse = await hfTimeoutFetch(chatEndpoint, {
             method: 'POST',
             headers: {
               Authorization: `Bearer ${activeKey}`,
               'Content-Type': 'application/json'
             },
-            body: JSON.stringify(chatPayload)
+            body: JSON.stringify({ ...chatPayload, model: candidateModel })
           });
-        }
 
-        if (hfResponse.ok) {
-          const chatData = await hfResponse.json();
-          generatedText = chatData.choices?.[0]?.message?.content || '';
+          // Key fallback on auth/permission rejection if fallback key configured
+          if ((hfResponse.status === 401 || hfResponse.status === 403) && FALLBACK_KEY && FALLBACK_KEY !== activeKey) {
+            activeKey = FALLBACK_KEY;
+            hfResponse = await hfTimeoutFetch(chatEndpoint, {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${activeKey}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ ...chatPayload, model: candidateModel })
+            });
+          }
+
+          if (hfResponse.ok) {
+            const chatData = await hfResponse.json();
+            generatedText = chatData.choices?.[0]?.message?.content || '';
+            if (generatedText.trim()) break;
+          }
+        } catch (chatErr) {
+          // Try next HF model
         }
-      } catch (chatErr) {
-        // Continue to secondary pipeline attempt
       }
     }
 

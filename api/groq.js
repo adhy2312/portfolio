@@ -90,7 +90,7 @@ export default async function handler(req, res) {
   const clampedMaxTokens = Math.min(isOwner ? 2000 : 1400, Math.max(1, Math.floor(Number(bodyObj.max_tokens ?? 1000))));
 
   const controller = new AbortController();
-  const detachDisconnect = attachDisconnectAbort(req, controller);
+  const detachDisconnect = attachDisconnectAbort(req, controller, res);
   const timeout = setTimeout(() => controller.abort(), 9000);
   const startTime = Date.now();
   let lastStatus = 502;
