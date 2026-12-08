@@ -96,7 +96,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       success: false,
       sourceType: 'unavailable',
-      model: activeModelUsed,
+      model: resolvedModelId,
       agentId,
       fallbackMode: true,
       text: `[HuggingFace Router Bridge: Simulated Response - Unavailable (${resolvedModelId})]\nNo HUGGINGFACE_API_KEY or HF_TOKEN is configured. Remote inference was not executed.`,
@@ -168,7 +168,6 @@ export default async function handler(req, res) {
         'Qwen/Qwen2.5-72B-Instruct',
         'microsoft/phi-4'
       ])];
-      let _unusedModelTrack = resolvedModelId;
       for (const candidateModel of hfCandidateModels) {
         const remainingMs = requestDeadline - Date.now();
         if (remainingMs < 1100) break;

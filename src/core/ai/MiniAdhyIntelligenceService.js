@@ -423,8 +423,12 @@ export class MiniAdhyIntelligenceService {
           } else {
             const status = res ? res.status : 0;
             const errJson = await res.clone().json().catch(() => ({}));
-            // Only block downstream cloud providers when the global daily cap itself is exceeded
-            if (status === 429 && errJson.budgetExceeded === true) {
+            // Preserve distributed fail-closed invariant when gateway budget store or shared rate limiter rejects
+            const isSharedBudgetLimit =
+              errJson.error === 'CLOUD_BUDGET_STORE_UNAVAILABLE' ||
+              errJson.error === 'GLOBAL_RATE_LIMITER_OUTAGE_FAIL_CLOSED' ||
+              (status === 429 && (errJson.retryAfterSeconds !== undefined || Boolean(errJson.storage) || Boolean(errJson.budgetExceeded)));
+            if (isSharedBudgetLimit) {
               budgetBlocked = true;
             }
             if (status !== 429) {
