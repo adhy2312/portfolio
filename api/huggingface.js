@@ -122,6 +122,8 @@ export default async function handler(req, res) {
     speakerName: bodyData?.speakerName || null,
     activeSection: bodyData?.activeSection || null,
     voiceLang: bodyData?.voiceLang || 'en-IN',
+    fallbackReason: bodyData?.fallbackReason || null,
+    activeProvider: 'HuggingFace Router',
     untrustedClientContext: typeof systemPrompt === 'string' ? systemPrompt : ''
   });
 

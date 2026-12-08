@@ -79,6 +79,10 @@ export async function queryHuggingFace(agentId, prompt, options = {}) {
         prompt,
         history: Array.isArray(options.history) ? options.history.slice(-10) : [],
         systemPrompt,
+        speakerName: options.speakerName || undefined,
+        activeSection: options.activeSection || undefined,
+        voiceLang: options.voiceLang || 'en-IN',
+        fallbackReason: options.fallbackReason || undefined,
         maxTokens: options.maxTokens || 600,
         temperature: options.temperature || 0.6
       })

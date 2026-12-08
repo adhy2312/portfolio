@@ -263,7 +263,7 @@ export class MiniAdhyIntelligenceService {
 
     // Preserve BOTH core identity (head) and appended live context / RAG / overrides (tail)
     const rawPrompt = String(systemPrompt || '');
-    const maxChars = task.maxPromptChars || 4000;
+    const maxChars = Math.max(5600, task.maxPromptChars || 5600);
     let boundedPrompt = rawPrompt;
     if (rawPrompt.length > maxChars) {
       const headLen = Math.floor(maxChars * 0.55);
@@ -447,6 +447,9 @@ export class MiniAdhyIntelligenceService {
       lastFailureReason = 'GEMINI_CIRCUIT_OPEN';
     }
 
+    const buildFailoverPrompt = (providerName) =>
+      `${boundedPrompt}\n\n[FAILOVER CONTEXT]: Primary Gemini failed (${lastFailureReason || 'UNAVAILABLE'}). You are now running on ${providerName}. Maintain Mini-Adhy's exact personality, wit, jokes, anger/banter defense, and full conversation memory without breaking character.`;
+
     // ── TIER 2: Groq LPU Fallback (always try unless shared budget blocked cloud inference) ──
     if (!budgetBlocked) {
     try {
@@ -456,11 +459,15 @@ export class MiniAdhyIntelligenceService {
         userInput,
         {},
         {
-          activePrompt: boundedPrompt,
+          activePrompt: buildFailoverPrompt('Groq LPU'),
           history: trimmedHistory,
           model: groqModel,
           temperature: task.temperature,
-          max_tokens: maxOutputTokens
+          max_tokens: maxOutputTokens,
+          speakerName: speakerName || undefined,
+          activeSection: activeSection || undefined,
+          voiceLang: voiceLang || 'en-IN',
+          fallbackReason: lastFailureReason || 'GEMINI_UNAVAILABLE'
         }
       );
 
@@ -502,9 +509,13 @@ export class MiniAdhyIntelligenceService {
     try {
       const hfAgent = ownerActive ? (summonedAgents?.[0] || 'MINI_ADHY') : 'MINI_ADHY';
       const hfRes = await queryHuggingFace(hfAgent, userInput, {
-        systemPrompt: boundedPrompt,
+        systemPrompt: buildFailoverPrompt('HuggingFace Router'),
         history: trimmedHistory,
-        maxTokens: Math.min(maxOutputTokens, 1200)
+        maxTokens: Math.min(maxOutputTokens, 1200),
+        speakerName: speakerName || undefined,
+        activeSection: activeSection || undefined,
+        voiceLang: voiceLang || 'en-IN',
+        fallbackReason: lastFailureReason || 'GEMINI_GROQ_UNAVAILABLE'
       });
       if (
         hfRes &&
@@ -559,7 +570,11 @@ export class MiniAdhyIntelligenceService {
             body: JSON.stringify({
               agent: ownerActive ? (summonedAgents?.[0] || 'MINI_ADHY') : 'MINI_ADHY',
               model: 'openrouter/auto',
-              systemPrompt: boundedPrompt,
+              speakerName: speakerName || undefined,
+              activeSection: activeSection || undefined,
+              voiceLang: voiceLang || 'en-IN',
+              fallbackReason: lastFailureReason || 'GEMINI_GROQ_HF_UNAVAILABLE',
+              systemPrompt: buildFailoverPrompt('OpenRouter'),
               messages: orMessages.length > 0 ? orMessages : [{ role: 'user', content: userInput }],
               prompt: userInput,
               temperature: task.temperature,

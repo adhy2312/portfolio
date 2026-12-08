@@ -66,6 +66,8 @@ export default async function handler(req, res) {
     speakerName: bodyObj.speakerName || null,
     activeSection: bodyObj.activeSection || null,
     voiceLang: bodyObj.voiceLang || 'en-IN',
+    fallbackReason: bodyObj.fallbackReason || null,
+    activeProvider: 'Groq LPU',
     untrustedClientContext: rawSystemCtx
   });
 

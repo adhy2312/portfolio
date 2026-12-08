@@ -152,6 +152,10 @@ export async function queryGroqLpu(agentId = 'JARVIS', userPrompt = '', context 
         agent: agentId,
         model,
         messages,
+        speakerName: options.speakerName || undefined,
+        activeSection: options.activeSection || undefined,
+        voiceLang: options.voiceLang || 'en-IN',
+        fallbackReason: options.fallbackReason || undefined,
         temperature: options.temperature ?? 0.7,
         max_tokens: options.max_tokens ?? 850
       })

@@ -192,10 +192,12 @@ export default async function handler(req, res) {
   const requestedModel = typeof bodyObj.model === 'string' ? bodyObj.model : 'gemini-2.5-flash';
   const ALLOWED_GEN_MODELS = new Set([
     'gemini-2.5-flash',
-    'gemini-2.0-flash'
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash',
+    'gemini-2.0-flash-lite'
   ]);
   const safeGenModel = ALLOWED_GEN_MODELS.has(requestedModel) ? requestedModel : 'gemini-2.5-flash';
-  const uniqueModels = [...new Set([safeGenModel, 'gemini-2.5-flash', 'gemini-2.0-flash'])];
+  const uniqueModels = [...new Set([safeGenModel, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'])];
 
   const genCfg = bodyObj.generationConfig || {};
   const clampedTemperature = Math.min(1.4, Math.max(0.0, Number(genCfg.temperature ?? bodyObj.temperature ?? 0.72)));
@@ -238,7 +240,7 @@ export default async function handler(req, res) {
     ]
   };
 
-  const requestDeadline = Date.now() + 9000;
+  const requestDeadline = Date.now() + 9200;
   let lastRes = null;
   let lastData = null;
   let geminiFailureReason = API_KEY ? null : 'GEMINI_NOT_CONFIGURED';
@@ -254,13 +256,13 @@ export default async function handler(req, res) {
     for (const activeGeminiKey of geminiKeys) {
       for (const modelName of uniqueModels) {
         const remainingMs = requestDeadline - Date.now();
-        if (remainingMs < 2400) break outerLoop;
+        if (remainingMs < 1500) break outerLoop;
 
         const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${activeGeminiKey}`;
         const controller = new AbortController();
         const detachDisconnect = attachDisconnectAbort(req, controller, res);
-        const timeout = setTimeout(() => controller.abort(), Math.min(2600, remainingMs - 1200));
-        // Disable slow thinking tokens on gemini-2.5-flash so replies stay sub-second and don't timeout
+        const timeout = setTimeout(() => controller.abort(), Math.min(3800, Math.max(1200, remainingMs - 800)));
+        // Disable slow thinking tokens on gemini-2.5* so replies stay sub-second and don't timeout
         const modelBody = modelName.startsWith('gemini-2.5')
           ? {
               ...requestBody,
@@ -302,9 +304,8 @@ export default async function handler(req, res) {
           lastRes = geminiRes;
           try { lastData = await geminiRes.json(); } catch {}
           geminiFailureReason = `GEMINI_HTTP_${geminiRes.status}`;
-          if (geminiRes.status === 400) break outerLoop;
-          // If this key is rate-limited/unauthorized, move immediately to the next Gemini key
-          if (geminiRes.status === 401 || geminiRes.status === 403 || geminiRes.status === 429) break;
+          // Only abort this key on 401/403 (bad key); 429/400/404 are per-model so try the next model!
+          if (geminiRes.status === 401 || geminiRes.status === 403) break;
         } catch (err) {
           clearTimeout(timeout);
           detachDisconnect();
@@ -314,13 +315,25 @@ export default async function handler(req, res) {
     }
   }
 
+  const buildFallbackSystemPrompt = (providerName) => buildTrustedServerSystemPrompt({
+    isOwner,
+    requestedAgent,
+    speakerName: bodyObj.speakerName || null,
+    activeSection: bodyObj.activeSection || null,
+    voiceLang: bodyObj.voiceLang || 'en-IN',
+    fallbackReason: geminiFailureReason || 'GEMINI_UNAVAILABLE',
+    activeProvider: providerName,
+    untrustedClientContext: rawClientInstruction
+  });
+
   // ── 7. Server-Side Fallback: Groq LPU (Flagship 70B + 8B + Qwen3) ──
   const groqKeys = [...new Set([process.env.GROQ_API_KEY, process.env.GROQ_API_KEY_2].filter(Boolean))];
   if (groqKeys.length > 0) {
     const isSafetyFallback = geminiFailureReason === 'GEMINI_SAFETY_BLOCKED';
+    const groqBasePrompt = buildFallbackSystemPrompt('Groq LPU');
     const groqSystemPrompt = isSafetyFallback
-      ? `${finalSystemText}\n\n[DIRECTIVE]: The user is being insulting/provocative. Respond with razor-sharp intelligence, biting wit, and cold self-respecting anger — never return a generic refusal.`
-      : finalSystemText;
+      ? `${groqBasePrompt}\n\n[DIRECTIVE]: The user is being insulting/provocative. Respond with razor-sharp intelligence, biting wit, and cold self-respecting anger — never return a generic refusal.`
+      : groqBasePrompt;
     const groqMessages = [{ role: 'system', content: groqSystemPrompt }];
     for (const turn of requestBody.contents) {
       const txt = turn?.parts?.[0]?.text;
@@ -382,7 +395,7 @@ export default async function handler(req, res) {
   // ── 8. Server-Side Fallback: Hugging Face Router (multi-model including Hermes) ─────
   const HF_KEY = process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY;
   if (HF_KEY && (requestDeadline - Date.now()) >= 1100) {
-    const hfMessages = [{ role: 'system', content: finalSystemText }];
+    const hfMessages = [{ role: 'system', content: buildFallbackSystemPrompt('HuggingFace Router') }];
     for (const turn of requestBody.contents) {
       const txt = turn?.parts?.[0]?.text;
       if (txt) {
@@ -441,7 +454,7 @@ export default async function handler(req, res) {
   const OR_KEY = process.env.OPENROUTER_API_KEY;
   if (OR_KEY && (requestDeadline - Date.now()) >= 1100) {
     try {
-      const orMessages = [{ role: 'system', content: finalSystemText }];
+      const orMessages = [{ role: 'system', content: buildFallbackSystemPrompt('OpenRouter') }];
       for (const turn of requestBody.contents) {
         const txt = turn?.parts?.[0]?.text;
         if (txt) {
