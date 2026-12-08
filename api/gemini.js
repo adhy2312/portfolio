@@ -251,17 +251,19 @@ export default async function handler(req, res) {
     process.env.GEMINI_API_KEY_1,
     process.env.GOOGLE_API_KEY
   ].filter(Boolean))];
+  const invalidGeminiKeys = new Set();
   if (geminiKeys.length > 0) {
     outerLoop:
-    for (const activeGeminiKey of geminiKeys) {
-      for (const modelName of uniqueModels) {
+    for (const modelName of uniqueModels) {
+      for (const activeGeminiKey of geminiKeys) {
+        if (invalidGeminiKeys.has(activeGeminiKey)) continue;
         const remainingMs = requestDeadline - Date.now();
-        if (remainingMs < 1500) break outerLoop;
+        if (remainingMs < 1400) break outerLoop;
 
         const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${activeGeminiKey}`;
         const controller = new AbortController();
         const detachDisconnect = attachDisconnectAbort(req, controller, res);
-        const timeout = setTimeout(() => controller.abort(), Math.min(3800, Math.max(1200, remainingMs - 800)));
+        const timeout = setTimeout(() => controller.abort(), Math.min(3000, Math.max(1200, remainingMs - 900)));
         // Disable slow thinking tokens on gemini-2.5* so replies stay sub-second and don't timeout
         const modelBody = modelName.startsWith('gemini-2.5')
           ? {
@@ -303,9 +305,11 @@ export default async function handler(req, res) {
           }
           lastRes = geminiRes;
           try { lastData = await geminiRes.json(); } catch {}
-          geminiFailureReason = `GEMINI_HTTP_${geminiRes.status}`;
-          // Only abort this key on 401/403 (bad key); 429/400/404 are per-model so try the next model!
-          if (geminiRes.status === 401 || geminiRes.status === 403) break;
+          const errDetail = lastData?.error?.message ? `:${String(lastData.error.message).slice(0, 48)}` : '';
+          geminiFailureReason = `GEMINI_HTTP_${geminiRes.status}${errDetail}`;
+          if (geminiRes.status === 401 || geminiRes.status === 403) {
+            invalidGeminiKeys.add(activeGeminiKey);
+          }
         } catch (err) {
           clearTimeout(timeout);
           detachDisconnect();

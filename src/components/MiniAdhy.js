@@ -1601,7 +1601,16 @@ const MiniAdhy = () => {
       const reply = resObj?.text || '';
       const cacheHit = Boolean(resObj?.cacheHit);
       const providerLabel = resObj?.provider ? resObj.provider.toUpperCase() : 'CLOUD';
-      replySource = resObj?.model ? `${providerLabel} (${resObj.model})` : providerLabel;
+      const shortModel = (resObj?.model || '')
+        .replace(/^[^/]+\//, '')
+        .replace(/:free$/i, '');
+      const fallbackTag = resObj?.fallbackUsed ? ' ↺' : '';
+      replySource = shortModel ? `${providerLabel}${fallbackTag} · ${shortModel}` : `${providerLabel}${fallbackTag}`;
+      const metaTitle = [
+        resObj?.provider ? `Provider: ${resObj.provider}` : null,
+        resObj?.model ? `Model: ${resObj.model}` : null,
+        resObj?.fallbackUsed && resObj?.fallbackReason ? `Failover: ${resObj.fallbackReason}` : null
+      ].filter(Boolean).join(' | ');
 
       // 1. Agent Tool Execution Layer
       const toolRegex = /\[TOOL:([^:]+):?([^\]]*)\]/g;
@@ -1675,12 +1684,12 @@ const MiniAdhy = () => {
       if (words.length <= 8 || cacheHit || ns.performanceTier <= 1) {
         setMessages(prev => [
           ...prev,
-          { role: 'bot', text: finalBotText, toolMeta: executedTool, summonedAgents: summoned, metaBadge, isStreaming: false }
+          { role: 'bot', text: finalBotText, toolMeta: executedTool, summonedAgents: summoned, metaBadge, metaTitle, isStreaming: false }
         ]);
       } else {
         setMessages(prev => [
           ...prev,
-          { role: 'bot', text: words.slice(0, 2).join(' '), toolMeta: executedTool, summonedAgents: summoned, metaBadge, isStreaming: true }
+          { role: 'bot', text: words.slice(0, 2).join(' '), toolMeta: executedTool, summonedAgents: summoned, metaBadge, metaTitle, isStreaming: true }
         ]);
         const step = Math.max(2, Math.ceil(words.length / 26));
         for (let i = 2; i < words.length; i += step) {
@@ -2183,44 +2192,50 @@ const MiniAdhy = () => {
 
                     {msg.role === 'bot' && (
                       <div className="ma-bubble-actions">
-                        {msg.metaBadge && <span className="ma-latency-pill">{msg.metaBadge}</span>}
-                        <button
-                          className="ma-bubble-action-btn"
-                          onClick={() => setPinnedMsg(msg.text)}
-                          title="Pin message"
-                          aria-label="Pin message"
-                        >
-                          <FiBookmark size={11} />
-                        </button>
-                        <button
-                          className="ma-bubble-action-btn"
-                          onClick={() => handleCopyMessage(msg.text, i)}
-                          title={copiedMsgIndex === i ? "Copied!" : "Copy message"}
-                          aria-label="Copy message"
-                        >
-                          {copiedMsgIndex === i ? <FiCheck size={11} color="#10b981" /> : <FiCopy size={11} />}
-                        </button>
-                        <button
-                          className={`ma-bubble-speak-btn ${speakingMsgIndex === i && isSpeaking ? 'ma-bubble-speak-btn--active' : ''}`}
-                          onClick={() => handleSpeakBubble(msg.text, i)}
-                          title={speakingMsgIndex === i && isSpeaking ? "Stop speaking" : "Listen via Neural Voice"}
-                          aria-label="Listen via Neural Voice"
-                        >
-                          {speakingMsgIndex === i && isSpeaking ? <FiVolume2 size={11} /> : <FiVolume1 size={11} />}
-                        </button>
-                        {i === arr.length - 1 && !loading && (
+                        {msg.metaBadge && (
+                          <span className="ma-latency-pill" title={msg.metaTitle || msg.metaBadge}>
+                            {msg.metaBadge}
+                          </span>
+                        )}
+                        <div className="ma-bubble-btn-group">
                           <button
                             className="ma-bubble-action-btn"
-                            onClick={() => {
-                              const lastUser = [...messages].reverse().find(m => m.role === 'user');
-                              if (lastUser?.text) sendMessage(lastUser.text);
-                            }}
-                            title="Regenerate response"
-                            aria-label="Regenerate response"
+                            onClick={() => setPinnedMsg(msg.text)}
+                            title="Pin message"
+                            aria-label="Pin message"
                           >
-                            <FiRefreshCw size={11} />
+                            <FiBookmark size={11} />
                           </button>
-                        )}
+                          <button
+                            className="ma-bubble-action-btn"
+                            onClick={() => handleCopyMessage(msg.text, i)}
+                            title={copiedMsgIndex === i ? "Copied!" : "Copy message"}
+                            aria-label="Copy message"
+                          >
+                            {copiedMsgIndex === i ? <FiCheck size={11} color="#10b981" /> : <FiCopy size={11} />}
+                          </button>
+                          <button
+                            className={`ma-bubble-speak-btn ${speakingMsgIndex === i && isSpeaking ? 'ma-bubble-speak-btn--active' : ''}`}
+                            onClick={() => handleSpeakBubble(msg.text, i)}
+                            title={speakingMsgIndex === i && isSpeaking ? "Stop speaking" : "Listen via Neural Voice"}
+                            aria-label="Listen via Neural Voice"
+                          >
+                            {speakingMsgIndex === i && isSpeaking ? <FiVolume2 size={11} /> : <FiVolume1 size={11} />}
+                          </button>
+                          {i === arr.length - 1 && !loading && (
+                            <button
+                              className="ma-bubble-action-btn"
+                              onClick={() => {
+                                const lastUser = [...messages].reverse().find(m => m.role === 'user');
+                                if (lastUser?.text) sendMessage(lastUser.text);
+                              }}
+                              title="Regenerate response"
+                              aria-label="Regenerate response"
+                            >
+                              <FiRefreshCw size={11} />
+                            </button>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
