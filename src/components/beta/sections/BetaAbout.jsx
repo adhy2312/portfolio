@@ -22,6 +22,16 @@ export function BetaAbout({ embedded = false, isOpen = true }) {
   const statsRef = useRef(null);
   const [extraDesignsCount, setExtraDesignsCount] = useState(() => getCachedDynamicMedia().extraDesigns.length);
   const [lanyardKey, setLanyardKey] = useState(0);
+  const [isWide, setIsWide] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 900 : true));
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 900px)');
+    const onChange = () => setIsWide(mq.matches);
+    onChange();
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   useEffect(() => {
     if (isOpen) setLanyardKey((k) => k + 1);
@@ -99,50 +109,52 @@ export function BetaAbout({ embedded = false, isOpen = true }) {
   const resumeHref = aboutData?.resumeUrl || '/resume.pdf';
 
   const body = (
-    <div className="beta-split-asymmetric">
-          {/* Left: Interactive 3D Lanyard ID Card & Location (integrated directly in 3D depth) */}
-          <div style={{ position: 'relative', overflow: 'visible' }}>
+    <div className="beta-split-asymmetric" style={{ position: 'relative', overflow: 'visible' }}>
+          {/* Unbound full-section 3D Lanyard overlay (never clips during drag/stretch; pointer-events pass through except on the card) */}
+          <div
+            style={{
+              position: 'absolute',
+              top: '-64px',
+              left: '-80px',
+              right: '-80px',
+              bottom: '-64px',
+              zIndex: 6,
+              pointerEvents: 'none',
+              overflow: 'visible'
+            }}
+          >
+            <Lanyard
+              key={lanyardKey}
+              frontImage={profileImage}
+              backImage={profileImage}
+              finish="glossy"
+              cardColor="#141614"
+              strapColor="#161916"
+              metal="silver"
+              size={isWide ? 0.48 : 0.44}
+              anchor={isWide ? 0.19 : 0.5}
+              strapLength={0.28}
+              strapWidth={0.9}
+              gravity={1.6}
+              damping={0.45}
+              elasticity={0.72}
+              breeze={0.55}
+              intro={true}
+              interactive={true}
+              passThrough={true}
+            />
+          </div>
+
+          {/* Left: Layout slot for 3D Lanyard ID Card & Location */}
+          <div style={{ position: 'relative', zIndex: 2 }}>
             <div
               style={{
-                position: 'relative',
                 width: '100%',
                 height: 'clamp(420px, 48vw, 520px)',
                 marginBottom: '12px',
-                overflow: 'visible'
+                pointerEvents: 'none'
               }}
-            >
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '-48px',
-                  left: '-56px',
-                  right: '-32px',
-                  bottom: '-48px',
-                  overflow: 'visible',
-                  pointerEvents: 'auto'
-                }}
-              >
-                <Lanyard
-                  key={lanyardKey}
-                  frontImage={profileImage}
-                  backImage={profileImage}
-                  finish="glossy"
-                  cardColor="#141614"
-                  strapColor="#161916"
-                  metal="silver"
-                  size={0.54}
-                  anchor="center"
-                  strapLength={0.36}
-                  strapWidth={0.9}
-                  gravity={1.6}
-                  damping={0.45}
-                  elasticity={0.72}
-                  breeze={0.55}
-                  intro={true}
-                  interactive={true}
-                />
-              </div>
-            </div>
+            />
 
             <div
               style={{

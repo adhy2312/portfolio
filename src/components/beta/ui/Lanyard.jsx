@@ -608,12 +608,18 @@ const configureSimulation = (sim, layout, length) => {
   body.hang.set(0, layout.hangY, 0);
 };
 
-const stepSimulation = (sim, dt, physics, time) => {
+const stepSimulation = (sim, dt, physics, time, gyro) => {
   const steps = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6));
   const h = dt / steps;
   const { nodes, previous, velocities, body } = sim;
   const windX = physics.breeze * (Math.sin(time * 0.53) * 0.7 + Math.sin(time * 1.31 + 1.7) * 0.3) * 3;
   const windZ = physics.breeze * Math.sin(time * 0.37 + 0.6) * 2;
+  const gx = gyro ? gyro.gx * physics.gravity : 0;
+  const gy = gyro ? gyro.gy * physics.gravity : -physics.gravity;
+  const gz = gyro ? gyro.gz * physics.gravity : 0;
+  const ix = gyro ? gyro.ix : 0;
+  const iy = gyro ? gyro.iy : 0;
+  const iz = gyro ? gyro.iz : 0;
   const grab = sim.grab;
   const pin = scratch.pin;
   const nodeDrag = Math.exp(-physics.nodeDrag * h);
@@ -623,9 +629,9 @@ const stepSimulation = (sim, dt, physics, time) => {
   for (let s = 0; s < steps; s++) {
     for (let i = 1; i < JOINTS; i++) {
       const v = velocities[i];
-      v.y -= physics.gravity * h;
-      v.x += windX * h;
-      v.z += windZ * h;
+      v.x += (gx + windX + ix * 0.5) * h;
+      v.y += (gy + iy * 0.5) * h;
+      v.z += (gz + windZ + iz * 0.5) * h;
       previous[i].copy(nodes[i]);
       nodes[i].addScaledVector(v, h);
     }
@@ -655,9 +661,9 @@ const stepSimulation = (sim, dt, physics, time) => {
       const spin = body.angular.dot(up);
       body.angular.addScaledVector(up, (physics.twist * (sim.turn - sim.twist) - physics.twistDamping * spin) * h);
     }
-    body.velocity.y -= physics.gravity * h;
-    body.velocity.x += windX * 0.35 * h;
-    body.velocity.z += windZ * 0.35 * h;
+    body.velocity.x += (gx + windX * 0.35 + ix) * h;
+    body.velocity.y += (gy + iy) * h;
+    body.velocity.z += (gz + windZ * 0.35 + iz) * h;
     body.position.addScaledVector(body.velocity, h);
     rotateBody(body.quaternion, scratch.f.copy(body.angular).multiplyScalar(h));
 
@@ -719,6 +725,7 @@ const Lanyard = ({
   elasticity = 0.5,
   breeze = 0.5,
   interactive = true,
+  passThrough = false,
   intro = true,
   className = '',
   style
@@ -747,6 +754,7 @@ const Lanyard = ({
     elasticity,
     breeze,
     interactive,
+    passThrough,
     intro
   };
 
@@ -925,7 +933,8 @@ const Lanyard = ({
       foilUniforms.foilKey.value.set(-2.5, 4, 6).normalize().transformDirection(camera.matrixWorldInverse);
       foilUniforms.foilFill.value.set(3, -1, 4).normalize().transformDirection(camera.matrixWorldInverse);
       foilUniforms.foilTop.value.set(0.5, 4.5, 8).normalize().transformDirection(camera.matrixWorldInverse);
-      const anchorX = ((ANCHORS[s.anchor] ?? 0.5) - 0.5) * viewWidth;
+      const anchorRatio = typeof s.anchor === 'number' ? clamp(s.anchor, 0.05, 0.95) : (ANCHORS[s.anchor] ?? 0.5);
+      const anchorX = (anchorRatio - 0.5) * viewWidth;
       const anchorY = viewHeight / 2 + 0.2;
       const cardTop = viewHeight / 2 - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1));
       const hangTop = cardTop + (layout.hangY - layout.height / 2);
@@ -1008,7 +1017,8 @@ const Lanyard = ({
         clampMesh.geometry.dispose();
         clampMesh.geometry = buildClampGeometry(strapScale);
       }
-      canvas.style.touchAction = s.interactive ? 'pan-y' : 'auto';
+      canvas.style.pointerEvents = s.passThrough ? 'none' : 'auto';
+      canvas.style.touchAction = s.passThrough ? 'auto' : (s.interactive ? 'pan-y' : 'auto');
 
       applied = { layoutKey, framingKey, imageKey, faceKey, strapColor: s.strapColor, strapScale };
       start();
@@ -1127,6 +1137,10 @@ const Lanyard = ({
       };
     };
 
+    const gyro = { gx: 0, gy: -1, gz: 0, ix: 0, iy: 0, iz: 0 };
+    let motionPermitted = false;
+    let lastAccel = null;
+
     const tick = now => {
       raf = 0;
       if (!alive) return;
@@ -1134,7 +1148,10 @@ const Lanyard = ({
       last = now;
       time += dt;
       const current = physics();
-      stepSimulation(sim, dt, current, time);
+      stepSimulation(sim, dt, current, time, gyro);
+      gyro.ix *= 0.82;
+      gyro.iy *= 0.82;
+      gyro.iz *= 0.82;
       const body = sim.body;
       if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
         sim.grab = null;
@@ -1157,6 +1174,7 @@ const Lanyard = ({
 
     const toPointer = event => {
       const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       pointer.set(
         ((event.clientX - rect.left) / rect.width) * 2 - 1,
         -((event.clientY - rect.top) / rect.height) * 2 + 1
@@ -1171,7 +1189,81 @@ const Lanyard = ({
     };
 
     const setCursor = value => {
-      if (canvas.style.cursor !== value) canvas.style.cursor = value;
+      if (settingsRef.current.passThrough) {
+        if (value) {
+          document.body.style.cursor = value;
+        } else if (document.body.style.cursor === 'grab' || document.body.style.cursor === 'grabbing') {
+          document.body.style.cursor = '';
+        }
+      } else if (canvas.style.cursor !== value) {
+        canvas.style.cursor = value;
+      }
+    };
+
+    const requestMotionPermission = () => {
+      if (motionPermitted || typeof window === 'undefined') return;
+      motionPermitted = true;
+      try {
+        if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') {
+          window.DeviceOrientationEvent.requestPermission().catch(() => {});
+        }
+        if (typeof window.DeviceMotionEvent?.requestPermission === 'function') {
+          window.DeviceMotionEvent.requestPermission().catch(() => {});
+        }
+      } catch {}
+    };
+
+    const onDeviceOrientation = event => {
+      if (!visible || !alive) return;
+      const gamma = typeof event.gamma === 'number' ? clamp(event.gamma, -65, 65) : 0;
+      const beta = typeof event.beta === 'number' ? clamp(event.beta - 45, -55, 55) : 0;
+      const radG = (gamma * Math.PI) / 180;
+      const radB = (beta * Math.PI) / 180;
+      const nextGx = Math.sin(radG) * 0.95;
+      const nextGy = -Math.max(0.35, Math.cos(radG));
+      const nextGz = Math.sin(radB) * 0.65;
+      if (
+        Math.abs(nextGx - gyro.gx) > 0.03 ||
+        Math.abs(nextGz - gyro.gz) > 0.03
+      ) {
+        start();
+      }
+      gyro.gx = nextGx;
+      gyro.gy = nextGy;
+      gyro.gz = nextGz;
+    };
+
+    const onDeviceMotion = event => {
+      if (!visible || !alive) return;
+      const acc = event.acceleration && (event.acceleration.x !== null || event.acceleration.y !== null)
+        ? event.acceleration
+        : event.accelerationIncludingGravity;
+      if (!acc) return;
+      const ax = acc.x || 0;
+      const ay = acc.y || 0;
+      const az = acc.z || 0;
+      let dx = ax;
+      let dy = ay;
+      let dz = az;
+      if (acc === event.accelerationIncludingGravity) {
+        if (!lastAccel) {
+          lastAccel = { x: ax, y: ay, z: az };
+          return;
+        }
+        dx = ax - lastAccel.x;
+        dy = ay - lastAccel.y;
+        dz = az - lastAccel.z;
+        lastAccel = { x: ax, y: ay, z: az };
+      }
+      const mag = Math.hypot(dx, dy, dz);
+      if (mag > 3.2) {
+        const scale = clamp(mag * 1.35, 0, 28);
+        gyro.ix = clamp(gyro.ix - (dx / mag) * scale, -32, 32);
+        gyro.iy = clamp(gyro.iy - (dy / mag) * scale * 0.6, -24, 24);
+        gyro.iz = clamp(gyro.iz + (dz / mag) * scale * 0.5, -20, 20);
+        sim.body.angular.y += clamp((dx - dz) * 0.14, -4, 4);
+        start();
+      }
     };
 
     const flip = point => {
@@ -1187,6 +1279,7 @@ const Lanyard = ({
     };
 
     const onPointerDown = event => {
+      requestMotionPermission();
       if (!settingsRef.current.interactive || event.button > 0) return;
       toPointer(event);
       const hit = pickCard();
@@ -1199,7 +1292,9 @@ const Lanyard = ({
         target: hit.point.clone()
       };
       press = { x: event.clientX, y: event.clientY, time: performance.now(), point: hit.point.clone() };
-      canvas.setPointerCapture?.(event.pointerId);
+      if (!settingsRef.current.passThrough) {
+        canvas.setPointerCapture?.(event.pointerId);
+      }
       setCursor('grabbing');
       event.preventDefault();
       start();
@@ -1224,23 +1319,29 @@ const Lanyard = ({
       sim.grab = null;
       if (press && event.type === 'pointerup' && performance.now() - press.time < 450) flip(press.point);
       press = null;
-      canvas.releasePointerCapture?.(event.pointerId);
+      if (!settingsRef.current.passThrough) {
+        canvas.releasePointerCapture?.(event.pointerId);
+      }
       setCursor(hovering && event.pointerType !== 'touch' ? 'grab' : '');
       start();
     };
 
     const onTouchStart = event => {
+      requestMotionPermission();
       if (!settingsRef.current.interactive || event.touches.length !== 1) return;
       toPointer(event.touches[0]);
       if (pickCard()) event.preventDefault();
     };
 
-    canvas.addEventListener('pointerdown', onPointerDown);
-    canvas.addEventListener('pointermove', onPointerMove);
-    canvas.addEventListener('pointerup', onPointerUp);
-    canvas.addEventListener('pointercancel', onPointerUp);
+    const eventTarget = settingsRef.current.passThrough ? window : canvas;
+    eventTarget.addEventListener('pointerdown', onPointerDown);
+    eventTarget.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
     canvas.addEventListener('lostpointercapture', onPointerUp);
-    canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+    eventTarget.addEventListener('touchstart', onTouchStart, { passive: false });
+    window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+    window.addEventListener('devicemotion', onDeviceMotion, { passive: true });
 
     const resize = () => {
       view.width = Math.max(1, container.clientWidth);
@@ -1273,12 +1374,15 @@ const Lanyard = ({
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
-      canvas.removeEventListener('pointerdown', onPointerDown);
-      canvas.removeEventListener('pointermove', onPointerMove);
-      canvas.removeEventListener('pointerup', onPointerUp);
-      canvas.removeEventListener('pointercancel', onPointerUp);
+      eventTarget.removeEventListener('pointerdown', onPointerDown);
+      eventTarget.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('lostpointercapture', onPointerUp);
-      canvas.removeEventListener('touchstart', onTouchStart);
+      eventTarget.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('deviceorientation', onDeviceOrientation);
+      window.removeEventListener('devicemotion', onDeviceMotion);
+      setCursor('');
       [bodyMesh, frontMesh, backMesh, ring, clampMesh, eyelet, band].forEach(mesh => mesh.geometry?.dispose());
       [frontMaterial, backMaterial, edgeMaterial, metalMaterial, bandMaterial].forEach(material => material.dispose());
       [frontTexture, backTexture, strapTexture, grain, weave].forEach(texture => texture.dispose());
