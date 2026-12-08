@@ -112,16 +112,29 @@ export function BetaAbout({ embedded = false, isOpen = true }) {
     <div className="beta-split-asymmetric" style={{ position: 'relative', overflow: 'visible' }}>
           {/* Unbound full-section 3D Lanyard overlay (never clips during drag/stretch; pointer-events pass through except on the card) */}
           <div
-            style={{
-              position: 'absolute',
-              top: '-64px',
-              left: '-80px',
-              right: '-80px',
-              bottom: '-64px',
-              zIndex: 6,
-              pointerEvents: 'none',
-              overflow: 'visible'
-            }}
+            style={
+              isWide
+                ? {
+                    position: 'absolute',
+                    top: '-64px',
+                    left: '-80px',
+                    right: '-80px',
+                    bottom: '-64px',
+                    zIndex: 6,
+                    pointerEvents: 'none',
+                    overflow: 'visible'
+                  }
+                : {
+                    position: 'absolute',
+                    top: '-28px',
+                    left: '-24px',
+                    right: '-24px',
+                    height: '340px',
+                    zIndex: 6,
+                    pointerEvents: 'none',
+                    overflow: 'visible'
+                  }
+            }
           >
             <Lanyard
               key={lanyardKey}
@@ -133,8 +146,8 @@ export function BetaAbout({ embedded = false, isOpen = true }) {
               metal="silver"
               size={isWide ? 0.48 : 0.44}
               anchor={isWide ? 0.19 : 0.5}
-              strapLength={0.28}
-              strapWidth={0.9}
+              strapLength={isWide ? 0.28 : 0.22}
+              strapWidth={isWide ? 0.9 : 0.72}
               gravity={1.6}
               damping={0.45}
               elasticity={0.72}
@@ -150,7 +163,7 @@ export function BetaAbout({ embedded = false, isOpen = true }) {
             <div
               style={{
                 width: '100%',
-                height: 'clamp(420px, 48vw, 520px)',
+                height: isWide ? 'clamp(420px, 48vw, 520px)' : '290px',
                 marginBottom: '12px',
                 pointerEvents: 'none'
               }}
