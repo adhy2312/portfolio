@@ -100,37 +100,48 @@ export function BetaAbout({ embedded = false, isOpen = true }) {
 
   const body = (
     <div className="beta-split-asymmetric">
-          {/* Left: Interactive 3D Lanyard ID Card & Location */}
-          <div>
+          {/* Left: Interactive 3D Lanyard ID Card & Location (integrated directly in 3D depth) */}
+          <div style={{ position: 'relative', overflow: 'visible' }}>
             <div
               style={{
+                position: 'relative',
                 width: '100%',
-                height: 'clamp(380px, 46vw, 480px)',
-                marginBottom: '16px',
-                borderRadius: '20px',
-                background: 'radial-gradient(circle at 50% 45%, rgba(230, 81, 0, 0.12), rgba(16, 18, 16, 0.55) 75%)',
-                border: '1px solid var(--beta-surface-border)',
-                overflow: 'hidden'
+                height: 'clamp(420px, 48vw, 520px)',
+                marginBottom: '12px',
+                overflow: 'visible'
               }}
             >
-              <Lanyard
-                key={lanyardKey}
-                frontImage={profileImage}
-                backImage={profileImage}
-                finish="metallic"
-                cardColor="#101210"
-                strapColor="#161916"
-                metal="silver"
-                size={0.63}
-                anchor="center"
-                strapWidth={0.9}
-                gravity={1.6}
-                damping={0.45}
-                elasticity={0.72}
-                breeze={0.55}
-                intro={true}
-                interactive={true}
-              />
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '-48px',
+                  left: '-56px',
+                  right: '-32px',
+                  bottom: '-48px',
+                  overflow: 'visible',
+                  pointerEvents: 'auto'
+                }}
+              >
+                <Lanyard
+                  key={lanyardKey}
+                  frontImage={profileImage}
+                  backImage={profileImage}
+                  finish="glossy"
+                  cardColor="#141614"
+                  strapColor="#161916"
+                  metal="silver"
+                  size={0.54}
+                  anchor="center"
+                  strapLength={0.36}
+                  strapWidth={0.9}
+                  gravity={1.6}
+                  damping={0.45}
+                  elasticity={0.72}
+                  breeze={0.55}
+                  intro={true}
+                  interactive={true}
+                />
+              </div>
             </div>
 
             <div

@@ -637,6 +637,10 @@
   min-height: 0;
 }
 
+.beta-collapse-body--open .beta-collapse-inner {
+  overflow: visible;
+}
+
 .beta-collapse-content {
   transform: translateY(10px);
   transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
