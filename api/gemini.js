@@ -234,13 +234,14 @@ export default async function handler(req, res) {
     },
     safetySettings: [
       { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
-      { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-      { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-      { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' }
+      { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_ONLY_HIGH' },
+      { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_ONLY_HIGH' },
+      { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_ONLY_HIGH' }
     ]
   };
 
   const requestDeadline = Date.now() + 9200;
+  const geminiPhaseDeadline = Date.now() + 5400;
   let lastRes = null;
   let lastData = null;
   let geminiFailureReason = API_KEY ? null : 'GEMINI_NOT_CONFIGURED';
@@ -257,13 +258,13 @@ export default async function handler(req, res) {
     for (const modelName of uniqueModels) {
       for (const activeGeminiKey of geminiKeys) {
         if (invalidGeminiKeys.has(activeGeminiKey)) continue;
-        const remainingMs = requestDeadline - Date.now();
-        if (remainingMs < 1400) break outerLoop;
+        const remainingGeminiMs = geminiPhaseDeadline - Date.now();
+        if (remainingGeminiMs < 1100) break outerLoop;
 
         const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${activeGeminiKey}`;
         const controller = new AbortController();
         const detachDisconnect = attachDisconnectAbort(req, controller, res);
-        const timeout = setTimeout(() => controller.abort(), Math.min(3000, Math.max(1200, remainingMs - 900)));
+        const timeout = setTimeout(() => controller.abort(), Math.min(2500, remainingGeminiMs));
         // Disable slow thinking tokens on gemini-2.5* so replies stay sub-second and don't timeout
         const modelBody = modelName.startsWith('gemini-2.5')
           ? {
