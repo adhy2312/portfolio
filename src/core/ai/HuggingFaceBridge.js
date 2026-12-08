@@ -34,6 +34,14 @@ export const HF_SUPPORTED_MODELS = [
     contextLength: '128k'
   },
   {
+    id: 'hermes-3',
+    fullName: 'NousResearch/Hermes-3-Llama-3.1-8B',
+    label: 'Hermes 3 Llama 3.1 8B (Adapter)',
+    bestFor: 'Instruction following, structured dialogue, persona fidelity',
+    cost: '$0.00 / Serverless Tier',
+    contextLength: '128k'
+  },
+  {
     id: 'mistral-7b',
     fullName: 'meta-llama/Llama-3.1-8B-Instruct',
     label: 'Mistral 7B (Alias -> Llama 3.1 8B)',

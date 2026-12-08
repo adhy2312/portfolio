@@ -22,9 +22,11 @@ const MODEL_MAPPINGS = {
   'gemma-3': 'google/gemma-3-4b-it',
   'google/gemma-2-2b-it': 'google/gemma-3-4b-it',
 
-  // DeepSeek & Specialized
+  // DeepSeek, Hermes & Specialized
   'deepseek-v3': 'deepseek-ai/DeepSeek-V3',
   'deepseek-r1': 'deepseek-ai/DeepSeek-R1',
+  'hermes-3': 'NousResearch/Hermes-3-Llama-3.1-8B',
+  'NousResearch/Hermes-3-Llama-3.1-8B': 'NousResearch/Hermes-3-Llama-3.1-8B',
   'phi-4': 'microsoft/phi-4',
 
   // Embeddings (Native Task Pipeline)
@@ -94,7 +96,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       success: false,
       sourceType: 'unavailable',
-      model: resolvedModelId,
+      model: activeModelUsed,
       agentId,
       fallbackMode: true,
       text: `[HuggingFace Router Bridge: Simulated Response - Unavailable (${resolvedModelId})]\nNo HUGGINGFACE_API_KEY or HF_TOKEN is configured. Remote inference was not executed.`,
@@ -111,6 +113,7 @@ export default async function handler(req, res) {
   let activeKey = API_KEY;
   let hfResponse = null;
   let generatedText = '';
+  let activeModelUsed = resolvedModelId;
 
   const isEmbeddingTask = resolvedModelId.includes('sentence-transformers') || resolvedModelId.includes('embed');
   const trustedSystemPrompt = buildTrustedServerSystemPrompt({
@@ -140,7 +143,7 @@ export default async function handler(req, res) {
       messages.push({ role: 'user', content: prompt });
 
       const chatPayload = {
-        model: resolvedModelId,
+        model: activeModelUsed,
         messages,
         max_tokens: Math.min(maxTokens, 1500),
         temperature: Math.max(0.1, Math.min(temperature, 1.2))
@@ -156,8 +159,19 @@ export default async function handler(req, res) {
         });
       };
 
-      const hfCandidateModels = [...new Set([resolvedModelId, 'meta-llama/Llama-3.1-8B-Instruct', 'Qwen/Qwen2.5-72B-Instruct'])];
+      const requestDeadline = Date.now() + 8800;
+      const hfCandidateModels = [...new Set([
+        resolvedModelId,
+        'meta-llama/Llama-3.1-8B-Instruct',
+        'google/gemma-3-4b-it',
+        'NousResearch/Hermes-3-Llama-3.1-8B',
+        'Qwen/Qwen2.5-72B-Instruct',
+        'microsoft/phi-4'
+      ])];
+      let _unusedModelTrack = resolvedModelId;
       for (const candidateModel of hfCandidateModels) {
+        const remainingMs = requestDeadline - Date.now();
+        if (remainingMs < 1100) break;
         try {
           hfResponse = await hfTimeoutFetch(chatEndpoint, {
             method: 'POST',
@@ -166,25 +180,31 @@ export default async function handler(req, res) {
               'Content-Type': 'application/json'
             },
             body: JSON.stringify({ ...chatPayload, model: candidateModel })
-          });
+          }, Math.min(3000, remainingMs - 300));
 
           // Key fallback on auth/permission rejection if fallback key configured
           if ((hfResponse.status === 401 || hfResponse.status === 403) && FALLBACK_KEY && FALLBACK_KEY !== activeKey) {
             activeKey = FALLBACK_KEY;
-            hfResponse = await hfTimeoutFetch(chatEndpoint, {
-              method: 'POST',
-              headers: {
-                Authorization: `Bearer ${activeKey}`,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({ ...chatPayload, model: candidateModel })
-            });
+            const retryRemaining = requestDeadline - Date.now();
+            if (retryRemaining >= 1100) {
+              hfResponse = await hfTimeoutFetch(chatEndpoint, {
+                method: 'POST',
+                headers: {
+                  Authorization: `Bearer ${activeKey}`,
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ ...chatPayload, model: candidateModel })
+              }, Math.min(3000, retryRemaining - 300));
+            }
           }
 
           if (hfResponse.ok) {
             const chatData = await hfResponse.json();
             generatedText = chatData.choices?.[0]?.message?.content || '';
-            if (generatedText.trim()) break;
+            if (generatedText.trim()) {
+              activeModelUsed = candidateModel;
+              break;
+            }
           }
         } catch (chatErr) {
           // Try next HF model
@@ -193,7 +213,7 @@ export default async function handler(req, res) {
     }
 
     // 2. Secondary Fallback: Pipeline endpoint on router.huggingface.co
-    if (!generatedText && (!hfResponse || !hfResponse.ok)) {
+    if (!generatedText && (!hfResponse || !hfResponse.ok) && (Date.now() - startTime) < 6800) {
       try {
         const formattedInput = `<s>[SYSTEM]\n${trustedSystemPrompt}\n[/SYSTEM]\n[USER]\n${prompt}\n[/USER]\n[ASSISTANT]\n`;
 
@@ -246,7 +266,7 @@ export default async function handler(req, res) {
         success: false,
         sourceType: 'unavailable',
         fallbackMode: true,
-        model: resolvedModelId,
+        model: activeModelUsed,
         agentId,
         text: `[Hugging Face Provider Notice]\nRemote inference temporarily unavailable (${status}).\n\nFalling back to local heuristic response for: "${prompt.slice(0, 80)}..."`,
         metrics: {
@@ -261,7 +281,7 @@ export default async function handler(req, res) {
       success: true,
       sourceType: 'real_inference',
       fallbackMode: false,
-      model: resolvedModelId,
+      model: activeModelUsed,
       agentId,
       text: generatedText.trim(),
       metrics: {

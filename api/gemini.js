@@ -53,10 +53,15 @@ export default async function handler(req, res) {
   }
 
   // Environment Guard — allow server-side failover if at least one provider key is configured
-  const API_KEY = process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY_2;
-  const HAS_GROQ = Boolean(process.env.GROQ_API_KEY);
+  const API_KEY =
+    process.env.GEMINI_API_KEY ||
+    process.env.GEMINI_API_KEY_2 ||
+    process.env.GEMINI_API_KEY_1 ||
+    process.env.GOOGLE_API_KEY;
+  const HAS_GROQ = Boolean(process.env.GROQ_API_KEY || process.env.GROQ_API_KEY_2);
   const HAS_HF = Boolean(process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY);
-  if (!API_KEY && !HAS_GROQ && !HAS_HF) {
+  const HAS_OR = Boolean(process.env.OPENROUTER_API_KEY);
+  if (!API_KEY && !HAS_GROQ && !HAS_HF && !HAS_OR) {
     return res.status(500).json({ error: 'AI Brain service temporarily offline' });
   }
 
@@ -233,24 +238,28 @@ export default async function handler(req, res) {
     ]
   };
 
-  const requestDeadline = Date.now() + 9300;
+  const requestDeadline = Date.now() + 9000;
   let lastRes = null;
   let lastData = null;
   let geminiFailureReason = API_KEY ? null : 'GEMINI_NOT_CONFIGURED';
 
-  const geminiKeys = [process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEY_2].filter(Boolean);
-  const modelsPerKey = geminiKeys.length > 1 ? [safeGenModel] : uniqueModels;
+  const geminiKeys = [...new Set([
+    process.env.GEMINI_API_KEY,
+    process.env.GEMINI_API_KEY_2,
+    process.env.GEMINI_API_KEY_1,
+    process.env.GOOGLE_API_KEY
+  ].filter(Boolean))];
   if (geminiKeys.length > 0) {
     outerLoop:
     for (const activeGeminiKey of geminiKeys) {
-      for (const modelName of modelsPerKey) {
+      for (const modelName of uniqueModels) {
         const remainingMs = requestDeadline - Date.now();
-        if (remainingMs < 3000) break outerLoop;
+        if (remainingMs < 2400) break outerLoop;
 
         const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${activeGeminiKey}`;
         const controller = new AbortController();
         const detachDisconnect = attachDisconnectAbort(req, controller, res);
-        const timeout = setTimeout(() => controller.abort(), Math.min(4200, remainingMs - 2000));
+        const timeout = setTimeout(() => controller.abort(), Math.min(2600, remainingMs - 1200));
         // Disable slow thinking tokens on gemini-2.5-flash so replies stay sub-second and don't timeout
         const modelBody = modelName.startsWith('gemini-2.5')
           ? {
@@ -294,7 +303,7 @@ export default async function handler(req, res) {
           try { lastData = await geminiRes.json(); } catch {}
           geminiFailureReason = `GEMINI_HTTP_${geminiRes.status}`;
           if (geminiRes.status === 400) break outerLoop;
-          // If this key is rate-limited/unauthorized, don't burn time retrying another model on the same key
+          // If this key is rate-limited/unauthorized, move immediately to the next Gemini key
           if (geminiRes.status === 401 || geminiRes.status === 403 || geminiRes.status === 429) break;
         } catch (err) {
           clearTimeout(timeout);
@@ -305,9 +314,9 @@ export default async function handler(req, res) {
     }
   }
 
-  // ── 7. Server-Side Fallback: Groq LPU (Flagship 70B first on safety/harassment) ──
-  const GROQ_KEY = process.env.GROQ_API_KEY;
-  if (GROQ_KEY) {
+  // ── 7. Server-Side Fallback: Groq LPU (Flagship 70B + 8B + Qwen3) ──
+  const groqKeys = [...new Set([process.env.GROQ_API_KEY, process.env.GROQ_API_KEY_2].filter(Boolean))];
+  if (groqKeys.length > 0) {
     const isSafetyFallback = geminiFailureReason === 'GEMINI_SAFETY_BLOCKED';
     const groqSystemPrompt = isSafetyFallback
       ? `${finalSystemText}\n\n[DIRECTIVE]: The user is being insulting/provocative. Respond with razor-sharp intelligence, biting wit, and cold self-respecting anger — never return a generic refusal.`
@@ -324,89 +333,153 @@ export default async function handler(req, res) {
     }
 
     const groqModels = (clampedMaxTokens <= 450 && !isSafetyFallback)
-      ? ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile']
-      : ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+      ? ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile', 'qwen/qwen3-32b']
+      : ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'qwen/qwen3-32b'];
 
-    for (const gModel of groqModels) {
+    groqLoop:
+    for (const GROQ_KEY of groqKeys) {
+      for (const gModel of groqModels) {
+        const remainingMs = requestDeadline - Date.now();
+        if (remainingMs < 1100) break groqLoop;
+        try {
+          const gCtrl = new AbortController();
+          const gTimer = setTimeout(() => gCtrl.abort(), Math.min(2600, remainingMs - 300));
+          const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${GROQ_KEY}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              model: gModel,
+              messages: groqMessages,
+              temperature: clampedTemperature,
+              max_tokens: clampedMaxTokens,
+              top_p: 0.92
+            }),
+            signal: gCtrl.signal
+          });
+          clearTimeout(gTimer);
+          if (groqRes.ok) {
+            const gData = await groqRes.json();
+            const text = gData?.choices?.[0]?.message?.content;
+            if (text && text.trim()) {
+              return res.status(200).json({
+                candidates: [{ content: { parts: [{ text }] } }],
+                _provider: 'groq',
+                _activeModel: gModel,
+                _fallbackUsed: true,
+                _fallbackReason: geminiFailureReason || 'GEMINI_UNAVAILABLE'
+              });
+            }
+          }
+          if (groqRes.status === 401 || groqRes.status === 403) break;
+        } catch {}
+      }
+    }
+  }
+
+  // ── 8. Server-Side Fallback: Hugging Face Router (multi-model including Hermes) ─────
+  const HF_KEY = process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY;
+  if (HF_KEY && (requestDeadline - Date.now()) >= 1100) {
+    const hfMessages = [{ role: 'system', content: finalSystemText }];
+    for (const turn of requestBody.contents) {
+      const txt = turn?.parts?.[0]?.text;
+      if (txt) {
+        hfMessages.push({
+          role: turn.role === 'model' ? 'assistant' : 'user',
+          content: txt
+        });
+      }
+    }
+    const hfModels = [
+      'meta-llama/Llama-3.1-8B-Instruct',
+      'google/gemma-3-4b-it',
+      'NousResearch/Hermes-3-Llama-3.1-8B',
+      'Qwen/Qwen2.5-72B-Instruct'
+    ];
+    for (const hfModel of hfModels) {
       const remainingMs = requestDeadline - Date.now();
-      if (remainingMs < 1400) break;
+      if (remainingMs < 1000) break;
       try {
-        const gCtrl = new AbortController();
-        const gTimer = setTimeout(() => gCtrl.abort(), Math.min(3500, remainingMs));
-        const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        const hfCtrl = new AbortController();
+        const hfTimer = setTimeout(() => hfCtrl.abort(), Math.min(2400, remainingMs - 200));
+        const hfRes = await fetch('https://router.huggingface.co/v1/chat/completions', {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${GROQ_KEY}`,
+            Authorization: `Bearer ${HF_KEY}`,
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            model: gModel,
-            messages: groqMessages,
+            model: hfModel,
+            messages: hfMessages,
             temperature: clampedTemperature,
-            max_tokens: clampedMaxTokens,
-            top_p: 0.92
+            max_tokens: Math.min(clampedMaxTokens, 1024)
           }),
-          signal: gCtrl.signal
+          signal: hfCtrl.signal
         });
-        clearTimeout(gTimer);
-        if (groqRes.ok) {
-          const gData = await groqRes.json();
-          const text = gData?.choices?.[0]?.message?.content;
+        clearTimeout(hfTimer);
+        if (hfRes.ok) {
+          const hData = await hfRes.json();
+          const text = hData?.choices?.[0]?.message?.content;
           if (text && text.trim()) {
             return res.status(200).json({
               candidates: [{ content: { parts: [{ text }] } }],
-              _provider: 'groq',
-              _activeModel: gModel,
+              _provider: 'huggingface',
+              _activeModel: hfModel,
               _fallbackUsed: true,
-              _fallbackReason: geminiFailureReason || 'GEMINI_UNAVAILABLE'
+              _fallbackReason: `${geminiFailureReason || 'GEMINI_UNAVAILABLE'} -> GROQ_UNAVAILABLE`
             });
           }
         }
+        if (hfRes.status === 401 || hfRes.status === 403) break;
       } catch {}
     }
   }
 
-  // ── 8. Server-Side Fallback: Hugging Face Router (if configured) ─────
-  const HF_KEY = process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY;
-  if (HF_KEY && (requestDeadline - Date.now()) >= 1400) {
+  // ── 9. Server-Side Fallback: OpenRouter (if configured) ──────────────────
+  const OR_KEY = process.env.OPENROUTER_API_KEY;
+  if (OR_KEY && (requestDeadline - Date.now()) >= 1100) {
     try {
-      const hfMessages = [{ role: 'system', content: finalSystemText }];
+      const orMessages = [{ role: 'system', content: finalSystemText }];
       for (const turn of requestBody.contents) {
         const txt = turn?.parts?.[0]?.text;
         if (txt) {
-          hfMessages.push({
+          orMessages.push({
             role: turn.role === 'model' ? 'assistant' : 'user',
             content: txt
           });
         }
       }
-      const hfCtrl = new AbortController();
-      const hfTimer = setTimeout(() => hfCtrl.abort(), Math.min(3000, Math.max(1200, requestDeadline - Date.now())));
-      const hfRes = await fetch('https://router.huggingface.co/v1/chat/completions', {
+      const orCtrl = new AbortController();
+      const orTimer = setTimeout(() => orCtrl.abort(), Math.min(2400, requestDeadline - Date.now() - 200));
+      const orRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${HF_KEY}`,
-          'Content-Type': 'application/json'
+          Authorization: `Bearer ${OR_KEY}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://adhy.tech',
+          'X-Title': 'Mini-Adhy Server Cascade'
         },
         body: JSON.stringify({
-          model: 'Qwen/Qwen2.5-72B-Instruct',
-          messages: hfMessages,
+          model: 'openrouter/auto',
+          messages: orMessages,
           temperature: clampedTemperature,
           max_tokens: Math.min(clampedMaxTokens, 1024)
         }),
-        signal: hfCtrl.signal
+        signal: orCtrl.signal
       });
-      clearTimeout(hfTimer);
-      if (hfRes.ok) {
-        const hData = await hfRes.json();
-        const text = hData?.choices?.[0]?.message?.content;
+      clearTimeout(orTimer);
+      if (orRes.ok) {
+        const oData = await orRes.json();
+        const text = oData?.choices?.[0]?.message?.content;
         if (text && text.trim()) {
           return res.status(200).json({
             candidates: [{ content: { parts: [{ text }] } }],
-            _provider: 'huggingface',
-            _activeModel: 'Qwen/Qwen2.5-72B-Instruct',
+            _provider: 'openrouter',
+            _activeModel: oData.model || 'openrouter/auto',
             _fallbackUsed: true,
-            _fallbackReason: `${geminiFailureReason || 'GEMINI_UNAVAILABLE'} -> GROQ_UNAVAILABLE`
+            _fallbackReason: `${geminiFailureReason || 'GEMINI_UNAVAILABLE'} -> GROQ_HF_UNAVAILABLE`
           });
         }
       }

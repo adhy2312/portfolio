@@ -315,11 +315,16 @@ export class MiniAdhyIntelligenceService {
     let lastFailureReason = null;
     let budgetBlocked = false;
 
-    // ── TIER 0: Fastify Backend (when REACT_APP_BACKEND_URL is explicitly configured) ──
+    // ── TIER 0: Fastify Backend (when REACT_APP_BACKEND_URL is explicitly configured & reachable) ──
+    const configuredBackendUrl =
+      typeof process !== 'undefined' && process.env ? process.env.REACT_APP_BACKEND_URL : '';
+    const isLocalBackendUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(configuredBackendUrl || '');
+    const isLocalBrowser =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
     const hasConfiguredBackend =
-      typeof process !== 'undefined' &&
-      process.env &&
-      Boolean(process.env.REACT_APP_BACKEND_URL);
+      Boolean(configuredBackendUrl) && (!isLocalBackendUrl || isLocalBrowser) && !this._isCircuitOpen('backend');
+
     if (hasConfiguredBackend && !ownerActive && (!summonedAgents || summonedAgents.length === 0)) {
       try {
         const backendRes = await backendClient.queryPublicChat({
@@ -328,6 +333,7 @@ export class MiniAdhyIntelligenceService {
           history: trimmedHistory
         });
         if (backendRes?.success && backendRes.reply && !backendRes.degraded) {
+          this._recordProviderSuccess('backend');
           if (canUseCache) responseLRUCache.set(cacheKey, backendRes.reply);
           const meta = {
             success: true,
@@ -349,8 +355,10 @@ export class MiniAdhyIntelligenceService {
           this.recordTelemetry(meta);
           return meta;
         }
+        this._recordProviderFailure('backend');
         lastFailureReason = backendRes?.reason || 'BACKEND_UNAVAILABLE';
       } catch {
+        this._recordProviderFailure('backend');
         lastFailureReason = 'BACKEND_ERROR';
       }
     }
@@ -415,12 +423,8 @@ export class MiniAdhyIntelligenceService {
           } else {
             const status = res ? res.status : 0;
             const errJson = await res.clone().json().catch(() => ({}));
-            // Only treat as shared-budget block when our own gateway rate-limiter/budget store rejected it
-            const isSharedBudgetLimit =
-              errJson.error === 'CLOUD_BUDGET_STORE_UNAVAILABLE' ||
-              errJson.error === 'GLOBAL_RATE_LIMITER_OUTAGE_FAIL_CLOSED' ||
-              (status === 429 && (errJson.retryAfterSeconds !== undefined || Boolean(errJson.storage) || Boolean(errJson.budgetExceeded)));
-            if (isSharedBudgetLimit) {
+            // Only block downstream cloud providers when the global daily cap itself is exceeded
+            if (status === 429 && errJson.budgetExceeded === true) {
               budgetBlocked = true;
             }
             if (status !== 429) {
@@ -532,6 +536,65 @@ export class MiniAdhyIntelligenceService {
     } catch {
       lastFailureReason = `${lastFailureReason} -> HF_ERROR`;
     }
+    }
+
+    // ── TIER 3.5: OpenRouter Failover Gateway (includes Hermes-3 / Llama-3.3 / Gemini) ──
+    if (!budgetBlocked) {
+      try {
+        const orCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const orTimer = orCtrl ? setTimeout(() => orCtrl.abort(), 11000) : null;
+        try {
+          const orMessages = trimmedHistory.map((t) => ({
+            role: t.role === 'model' ? 'assistant' : 'user',
+            content: t.parts?.[0]?.text || ''
+          })).filter((m) => m.content);
+          const orRes = await fetch('/api/openrouter', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: orCtrl ? orCtrl.signal : undefined,
+            body: JSON.stringify({
+              agent: ownerActive ? (summonedAgents?.[0] || 'MINI_ADHY') : 'MINI_ADHY',
+              model: 'openrouter/auto',
+              systemPrompt: boundedPrompt,
+              messages: orMessages.length > 0 ? orMessages : [{ role: 'user', content: userInput }],
+              prompt: userInput,
+              temperature: task.temperature,
+              max_tokens: Math.min(maxOutputTokens, 1200)
+            })
+          });
+          if (orRes && orRes.ok && (orRes.headers.get('content-type') || '').includes('application/json')) {
+            const orData = await orRes.json();
+            const orText = orData?.text || orData?.response || orData?.choices?.[0]?.message?.content;
+            if (orText && orText.trim()) {
+              if (canUseCache) responseLRUCache.set(cacheKey, orText);
+              const meta = {
+                success: true,
+                text: orText,
+                provider: 'openrouter',
+                model: orData._activeModel || 'openrouter/auto',
+                sourceType: 'real_inference',
+                fallbackUsed: true,
+                fallbackReason: lastFailureReason,
+                cacheHit: false,
+                latencyMs: Date.now() - startMs,
+                taskCategory: task.category,
+                usage: {
+                  inputTokensEst,
+                  outputTokensEst: estimateTokens(orText),
+                  estimated: true
+                }
+              };
+              this.recordTelemetry(meta);
+              return meta;
+            }
+          }
+          lastFailureReason = `${lastFailureReason} -> OPENROUTER_UNAVAILABLE`;
+        } finally {
+          if (orTimer) clearTimeout(orTimer);
+        }
+      } catch {
+        lastFailureReason = `${lastFailureReason} -> OPENROUTER_ERROR`;
+      }
     }
 
     // ── TIER 4: Deterministic Offline Fallback (Explicitly Marked) ──

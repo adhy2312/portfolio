@@ -88,6 +88,7 @@ export default async function handler(req, res) {
   const requestedModel = typeof bodyObj.model === 'string' ? bodyObj.model : 'openrouter/auto';
   const ALLOWED_MODELS = new Set([
     'openrouter/auto',
+    'nousresearch/hermes-3-llama-3.1-405b:free',
     'meta-llama/llama-3.3-70b-instruct:free',
     'google/gemini-2.0-flash-001',
     'deepseek/deepseek-chat',
@@ -98,6 +99,7 @@ export default async function handler(req, res) {
   const modelsToTry = [
     safeModel,
     'openrouter/auto',
+    'nousresearch/hermes-3-llama-3.1-405b:free',
     'meta-llama/llama-3.3-70b-instruct:free',
     'google/gemini-2.0-flash-001',
     'deepseek/deepseek-chat'
@@ -109,12 +111,14 @@ export default async function handler(req, res) {
   const clampedMaxTokens = Math.min(isOwner ? 2000 : 1400, Math.max(1, Math.floor(Number(bodyObj.max_tokens ?? 1000))));
 
   const controller = new AbortController();
-  const detachDisconnect = attachDisconnectAbort(req, controller);
-  const timeout = setTimeout(() => controller.abort(), 12000);
+  const detachDisconnect = attachDisconnectAbort(req, controller, res);
+  const requestDeadline = Date.now() + 8800;
+  const timeout = setTimeout(() => controller.abort(), 8800);
   const startTime = Date.now();
 
   try {
     for (const modelName of uniqueModels) {
+      if (requestDeadline - Date.now() < 1200) break;
       try {
         const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
@@ -143,8 +147,9 @@ export default async function handler(req, res) {
           return res.status(200).json({
             response: replyText,
             text: replyText,
-            model: modelName,
-            _activeModel: modelName,
+            choices: data.choices,
+            model: data.model || modelName,
+            _activeModel: data.model || modelName,
             _provider: 'openrouter',
             _latencyMs: elapsedMs,
             usage: data.usage || null

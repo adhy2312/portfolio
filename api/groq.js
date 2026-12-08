@@ -25,8 +25,8 @@ export default async function handler(req, res) {
     });
   }
 
-  const API_KEY = process.env.GROQ_API_KEY;
-  if (!API_KEY) {
+  const groqKeys = [...new Set([process.env.GROQ_API_KEY, process.env.GROQ_API_KEY_2].filter(Boolean))];
+  if (groqKeys.length === 0) {
     return res.status(503).json({ error: 'Groq LPU Engine offline' });
   }
 
@@ -69,11 +69,11 @@ export default async function handler(req, res) {
     untrustedClientContext: rawSystemCtx
   });
 
-  const ALLOWED_MODELS = new Set(['llama-3.3-70b-versatile', 'llama-3.1-8b-instant']);
+  const ALLOWED_MODELS = new Set(['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'qwen/qwen3-32b']);
   const requestedModel = typeof bodyObj.model === 'string' && ALLOWED_MODELS.has(bodyObj.model)
     ? bodyObj.model
     : 'llama-3.3-70b-versatile';
-  const uniqueModels = [...new Set([requestedModel, 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'])];
+  const uniqueModels = [...new Set([requestedModel, 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'qwen/qwen3-32b'])];
 
   // Strip any client-supplied system messages to prevent prompt hijacking
   const sanitizedHistory = rawMessages
@@ -91,45 +91,51 @@ export default async function handler(req, res) {
 
   const controller = new AbortController();
   const detachDisconnect = attachDisconnectAbort(req, controller, res);
-  const timeout = setTimeout(() => controller.abort(), 9000);
+  const requestDeadline = Date.now() + 8800;
+  const timeout = setTimeout(() => controller.abort(), 8800);
   const startTime = Date.now();
   let lastStatus = 502;
 
   try {
-    for (const modelName of uniqueModels) {
-      try {
-        const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${API_KEY}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            model: modelName,
-            messages,
-            temperature: clampedTemp,
-            max_tokens: clampedMaxTokens,
-            top_p: 0.95
-          }),
-          signal: controller.signal
-        });
+    groqLoop:
+    for (const API_KEY of groqKeys) {
+      for (const modelName of uniqueModels) {
+        if (requestDeadline - Date.now() < 1200) break groqLoop;
+        try {
+          const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${API_KEY}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              model: modelName,
+              messages,
+              temperature: clampedTemp,
+              max_tokens: clampedMaxTokens,
+              top_p: 0.95
+            }),
+            signal: controller.signal
+          });
 
-        lastStatus = groqRes.status;
-        if (groqRes.ok) {
-          const data = await groqRes.json();
-          if (data?.choices?.[0]?.message?.content) {
-            clearTimeout(timeout);
-            return res.status(200).json({
-              ...data,
-              _provider: 'groq',
-              _activeModel: modelName,
-              _latencyMs: Date.now() - startTime
-            });
+          lastStatus = groqRes.status;
+          if (groqRes.ok) {
+            const data = await groqRes.json();
+            if (data?.choices?.[0]?.message?.content) {
+              clearTimeout(timeout);
+              detachDisconnect();
+              return res.status(200).json({
+                ...data,
+                _provider: 'groq',
+                _activeModel: modelName,
+                _latencyMs: Date.now() - startTime
+              });
+            }
           }
+          if (groqRes.status === 401 || groqRes.status === 403) break;
+        } catch (err) {
+          if (err.name === 'AbortError') throw err;
         }
-        if (groqRes.status === 401 || groqRes.status === 403) break;
-      } catch (err) {
-        if (err.name === 'AbortError') throw err;
       }
     }
     clearTimeout(timeout);
