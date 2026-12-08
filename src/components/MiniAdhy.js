@@ -1601,10 +1601,11 @@ const MiniAdhy = () => {
       const reply = resObj?.text || '';
       const cacheHit = Boolean(resObj?.cacheHit);
       const providerLabel = resObj?.provider ? resObj.provider.toUpperCase() : 'CLOUD';
-      const shortModel = (resObj?.model || '')
+      const rawModel = (resObj?.model || '')
         .replace(/^[^/]+\//, '')
         .replace(/:free$/i, '');
-      const fallbackTag = resObj?.fallbackUsed ? ' ↺' : '';
+      const shortModel = rawModel.length > 18 ? `${rawModel.slice(0, 17)}…` : rawModel;
+      const fallbackTag = resObj?.fallbackUsed ? '↺' : '';
       replySource = shortModel ? `${providerLabel}${fallbackTag} · ${shortModel}` : `${providerLabel}${fallbackTag}`;
       const metaTitle = [
         resObj?.provider ? `Provider: ${resObj.provider}` : null,

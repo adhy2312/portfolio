@@ -138,11 +138,14 @@ export default async function handler(req, res) {
             ? h.content
             : (Array.isArray(h?.parts) ? h.parts.map((p) => p?.text || '').join('') : '');
           if (text.trim()) {
-            messages.push({ role: h.role === 'model' || h.role === 'assistant' ? 'assistant' : 'user', content: text });
+            messages.push({ role: h.role === 'model' || h.role === 'assistant' ? 'assistant' : 'user', content: text.trim() });
           }
         }
       }
-      messages.push({ role: 'user', content: prompt });
+      const lastMsg = messages[messages.length - 1];
+      if (!lastMsg || lastMsg.role !== 'user' || lastMsg.content !== prompt.trim()) {
+        messages.push({ role: 'user', content: prompt.trim() });
+      }
 
       const chatPayload = {
         model: activeModelUsed,
@@ -201,7 +204,7 @@ export default async function handler(req, res) {
 
           if (hfResponse.ok) {
             const chatData = await hfResponse.json();
-            generatedText = chatData.choices?.[0]?.message?.content || '';
+            generatedText = (chatData.choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>\s*/gi, '');
             if (generatedText.trim()) {
               activeModelUsed = candidateModel;
               break;

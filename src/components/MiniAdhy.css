@@ -1863,34 +1863,36 @@ body.dark-mode .ma-menu-divider {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(128, 128, 128, 0.18);
   width: 100%;
   min-width: 0;
+  box-sizing: border-box;
 }
 
 .ma-bubble-btn-group {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   flex-shrink: 0;
   margin-left: auto;
 }
 
 .ma-latency-pill {
   font-family: 'Fira Code', monospace;
-  font-size: 0.56rem;
-  line-height: 1.2;
-  opacity: 0.72;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  flex: 0 1 auto;
+  font-size: 0.5rem;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  opacity: 0.68;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(128, 128, 128, 0.1);
+  border: 1px solid rgba(128, 128, 128, 0.18);
+  flex: 1 1 0;
   min-width: 0;
-  max-width: 100%;
+  max-width: fit-content;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

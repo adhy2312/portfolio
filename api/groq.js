@@ -123,15 +123,20 @@ export default async function handler(req, res) {
           lastStatus = groqRes.status;
           if (groqRes.ok) {
             const data = await groqRes.json();
-            if (data?.choices?.[0]?.message?.content) {
-              clearTimeout(timeout);
-              detachDisconnect();
-              return res.status(200).json({
-                ...data,
-                _provider: 'groq',
-                _activeModel: modelName,
-                _latencyMs: Date.now() - startTime
-              });
+            const rawContent = data?.choices?.[0]?.message?.content;
+            if (rawContent) {
+              const cleaned = rawContent.replace(/<think>[\s\S]*?<\/think>\s*/gi, '').trim();
+              if (cleaned) {
+                data.choices[0].message.content = cleaned;
+                clearTimeout(timeout);
+                detachDisconnect();
+                return res.status(200).json({
+                  ...data,
+                  _provider: 'groq',
+                  _activeModel: modelName,
+                  _latencyMs: Date.now() - startTime
+                });
+              }
             }
           }
           if (groqRes.status === 401 || groqRes.status === 403) break;

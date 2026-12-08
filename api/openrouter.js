@@ -144,7 +144,8 @@ export default async function handler(req, res) {
           clearTimeout(timeout);
           detachDisconnect();
           const elapsedMs = Date.now() - startTime;
-          const replyText = data.choices[0].message?.content || '';
+          const replyText = (data.choices[0].message?.content || '').replace(/<think>[\s\S]*?<\/think>\s*/gi, '').trim();
+          data.choices[0].message.content = replyText;
 
           return res.status(200).json({
             response: replyText,
