@@ -1137,7 +1137,20 @@ const Lanyard = ({
       };
     };
 
-    const gyro = { gx: 0, gy: -1, gz: 0, ix: 0, iy: 0, iz: 0 };
+    const gyro = {
+      gx: 0,
+      gy: -1,
+      gz: 0,
+      targetGx: 0,
+      targetGy: -1,
+      targetGz: 0,
+      ix: 0,
+      iy: 0,
+      iz: 0,
+      baseBeta: null,
+      baseGamma: null,
+      lastShakeAt: 0
+    };
     let motionPermitted = false;
     let lastAccel = null;
 
@@ -1147,11 +1160,16 @@ const Lanyard = ({
       const dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000));
       last = now;
       time += dt;
+      // Smooth low-pass filter on gyroscope tilt to eliminate sensor jitter
+      const gyroLerp = 1 - Math.exp(-dt * 10);
+      gyro.gx += (gyro.targetGx - gyro.gx) * gyroLerp;
+      gyro.gy += (gyro.targetGy - gyro.gy) * gyroLerp;
+      gyro.gz += (gyro.targetGz - gyro.gz) * gyroLerp;
       const current = physics();
       stepSimulation(sim, dt, current, time, gyro);
-      gyro.ix *= 0.82;
-      gyro.iy *= 0.82;
-      gyro.iz *= 0.82;
+      gyro.ix *= 0.8;
+      gyro.iy *= 0.8;
+      gyro.iz *= 0.8;
       const body = sim.body;
       if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
         sim.grab = null;
@@ -1214,23 +1232,36 @@ const Lanyard = ({
     };
 
     const onDeviceOrientation = event => {
-      if (!visible || !alive) return;
-      const gamma = typeof event.gamma === 'number' ? clamp(event.gamma, -65, 65) : 0;
-      const beta = typeof event.beta === 'number' ? clamp(event.beta - 45, -55, 55) : 0;
-      const radG = (gamma * Math.PI) / 180;
-      const radB = (beta * Math.PI) / 180;
-      const nextGx = Math.sin(radG) * 0.95;
-      const nextGy = -Math.max(0.35, Math.cos(radG));
-      const nextGz = Math.sin(radB) * 0.65;
+      if (!visible || !alive || typeof event.gamma !== 'number' || typeof event.beta !== 'number') return;
+      // Ignore inverted gimbal-lock range where gamma flips 180 deg
+      if (Math.abs(event.beta) > 105) return;
+
+      if (gyro.baseBeta === null || gyro.baseGamma === null) {
+        gyro.baseBeta = clamp(event.beta, -10, 85);
+        gyro.baseGamma = clamp(event.gamma, -25, 25);
+      } else {
+        // Gentle posture adaptation so resting hold never pulls permanently
+        gyro.baseBeta += (clamp(event.beta, -10, 85) - gyro.baseBeta) * 0.004;
+        gyro.baseGamma += (clamp(event.gamma, -25, 25) - gyro.baseGamma) * 0.004;
+      }
+
+      const dGamma = clamp(event.gamma - gyro.baseGamma, -45, 45);
+      const dBeta = clamp(event.beta - gyro.baseBeta, -40, 40);
+      const radG = (dGamma * Math.PI) / 180;
+      const radB = (dBeta * Math.PI) / 180;
+      const nextGx = Math.sin(radG) * 0.65;
+      const nextGy = -Math.max(0.55, Math.cos(radG));
+      const nextGz = Math.sin(radB) * 0.42;
+
       if (
-        Math.abs(nextGx - gyro.gx) > 0.03 ||
-        Math.abs(nextGz - gyro.gz) > 0.03
+        Math.abs(nextGx - gyro.targetGx) > 0.04 ||
+        Math.abs(nextGz - gyro.targetGz) > 0.04
       ) {
         start();
       }
-      gyro.gx = nextGx;
-      gyro.gy = nextGy;
-      gyro.gz = nextGz;
+      gyro.targetGx = nextGx;
+      gyro.targetGy = nextGy;
+      gyro.targetGz = nextGz;
     };
 
     const onDeviceMotion = event => {
@@ -1255,13 +1286,15 @@ const Lanyard = ({
         dz = az - lastAccel.z;
         lastAccel = { x: ax, y: ay, z: az };
       }
+      const now = performance.now();
       const mag = Math.hypot(dx, dy, dz);
-      if (mag > 3.2) {
-        const scale = clamp(mag * 1.35, 0, 28);
-        gyro.ix = clamp(gyro.ix - (dx / mag) * scale, -32, 32);
-        gyro.iy = clamp(gyro.iy - (dy / mag) * scale * 0.6, -24, 24);
-        gyro.iz = clamp(gyro.iz + (dz / mag) * scale * 0.5, -20, 20);
-        sim.body.angular.y += clamp((dx - dz) * 0.14, -4, 4);
+      if (mag > 5.5 && now - gyro.lastShakeAt > 180) {
+        gyro.lastShakeAt = now;
+        const scale = clamp((mag - 4) * 1.15, 0, 18);
+        gyro.ix = clamp(gyro.ix - (dx / mag) * scale, -20, 20);
+        gyro.iy = clamp(gyro.iy - (dy / mag) * scale * 0.5, -14, 14);
+        gyro.iz = clamp(gyro.iz + (dz / mag) * scale * 0.4, -12, 12);
+        sim.body.angular.y += clamp((dx - dz) * 0.1, -2.5, 2.5);
         start();
       }
     };
