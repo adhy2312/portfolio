@@ -409,26 +409,36 @@ function AppContent() {
      DEFAULT EXPERIENCE (Modern Swiss Redesign)
      OG Legacy & Experimental Lab remain accessible via SiteModeSwitcher
      ══════════════════════════════════════════════════════════════════ */
+  const [betaReadyToMount, setBetaReadyToMount] = useState(false);
+
+  // Preload Beta chunk in background during splash without blocking splash animation frames
+  useEffect(() => {
+    if (mode === 'beta') {
+      import('./components/beta/BetaChannelExperience');
+    }
+  }, [mode]);
+
   if (mode === 'beta') {
+    const fallbackBg =
+      typeof window !== 'undefined' && localStorage.getItem('beta-theme') === 'light'
+        ? '#f5f2eb'
+        : '#0f0f10';
     return (
       <>
-        <BetaSplashLoader onDone={() => setLoading(false)} />
-        <Suspense
-          fallback={
-            <div
-              aria-hidden="true"
-              style={{
-                minHeight: '100vh',
-                background:
-                  typeof window !== 'undefined' && localStorage.getItem('beta-theme') === 'light'
-                    ? '#f5f2eb'
-                    : '#0f0f10'
-              }}
-            />
-          }
-        >
-          <BetaChannelExperience />
-        </Suspense>
+        <BetaSplashLoader
+          onReveal={() => React.startTransition(() => setBetaReadyToMount(true))}
+          onDone={() => {
+            setBetaReadyToMount(true);
+            setLoading(false);
+          }}
+        />
+        {betaReadyToMount ? (
+          <Suspense fallback={<div aria-hidden="true" style={{ minHeight: '100vh', background: fallbackBg }} />}>
+            <BetaChannelExperience />
+          </Suspense>
+        ) : (
+          <div aria-hidden="true" style={{ minHeight: '100vh', background: fallbackBg }} />
+        )}
       </>
     );
   }

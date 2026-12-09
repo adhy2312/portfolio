@@ -49,21 +49,29 @@ export function convertSvgPrimitivesToPaths(svgEl) {
 
 let hasPlayedBetaSplash = false;
 
-export function BetaSplashLoader({ onDone }) {
+export function BetaSplashLoader({ onReveal, onDone }) {
   const [visible, setVisible] = useState(() => !hasPlayedBetaSplash);
 
   const overlayRef = useRef(null);
   const frameRef = useRef(null);
+  const flashLayerRef = useRef(null);
   const sigPathRef = useRef(null);
   const dotRef = useRef(null);
   const rippleOuterRef = useRef(null);
   const rippleInnerRef = useRef(null);
+  const onRevealRef = useRef(onReveal);
+  onRevealRef.current = onReveal;
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
   const finishedRef = useRef(false);
+  const revealedRef = useRef(false);
 
   useLayoutEffect(() => {
     if (!visible || !overlayRef.current) {
+      if (!revealedRef.current && onRevealRef.current) {
+        revealedRef.current = true;
+        onRevealRef.current();
+      }
       if (!finishedRef.current && onDoneRef.current) {
         finishedRef.current = true;
         onDoneRef.current();
@@ -75,7 +83,14 @@ export function BetaSplashLoader({ onDone }) {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    const triggerReveal = () => {
+      if (revealedRef.current) return;
+      revealedRef.current = true;
+      if (onRevealRef.current) onRevealRef.current();
+    };
+
     const finishSplash = () => {
+      triggerReveal();
       if (finishedRef.current) return;
       finishedRef.current = true;
       hasPlayedBetaSplash = true;
@@ -88,7 +103,7 @@ export function BetaSplashLoader({ onDone }) {
       return;
     }
 
-    const safetyTimer = setTimeout(finishSplash, 2900);
+    const safetyTimer = setTimeout(finishSplash, 2600);
 
     const ctx = gsap.context(() => {
       const sigPath = sigPathRef.current;
@@ -104,35 +119,46 @@ export function BetaSplashLoader({ onDone }) {
         }
       });
 
-      // 1. Compact pill stretches into a sleek Swiss frame
+      // 1. GPU-only stretch (no borderRadius/backgroundColor repaints)
       tl.fromTo(
         frameRef.current,
-        { scaleX: 0.08, scaleY: 0.16, opacity: 0.4, borderRadius: '999px' },
+        { scaleX: 0.14, scaleY: 0.24, opacity: 0 },
         {
-          scaleX: 1.04,
+          scaleX: 1.03,
           scaleY: 1,
           opacity: 1,
-          borderRadius: '18px',
-          duration: 0.36,
-          ease: 'expo.inOut'
+          duration: 0.32,
+          ease: 'expo.out',
+          force3D: true
         }
       )
-        .to(frameRef.current, {
-          scaleX: 1,
-          borderColor: 'rgba(230, 81, 0, 0.55)',
-          backgroundColor: 'rgba(20, 22, 20, 0.96)',
-          duration: 0.2,
-          ease: 'power2.out'
-        })
+        .to(
+          frameRef.current,
+          {
+            scaleX: 1,
+            duration: 0.18,
+            ease: 'power2.out',
+            force3D: true
+          }
+        )
+        .to(
+          flashLayerRef.current,
+          {
+            opacity: 0,
+            duration: 0.22,
+            ease: 'power2.out'
+          },
+          '<'
+        )
         // 2. Draw cursive "adhy" SVG stroke continuously
         .to(
           sigPath,
           {
             strokeDashoffset: 0,
-            duration: 0.92,
+            duration: 0.85,
             ease: 'power2.inOut'
           },
-          '-=0.1'
+          '-=0.14'
         )
         // Pop the orange signature dot
         .fromTo(
@@ -141,42 +167,47 @@ export function BetaSplashLoader({ onDone }) {
           {
             scale: 1,
             opacity: 1,
-            duration: 0.26,
-            ease: 'elastic.out(1, 0.55)'
+            duration: 0.24,
+            ease: 'elastic.out(1, 0.55)',
+            force3D: true
           },
           '-=0.14'
         )
-        // Brief poise
-        .to({}, { duration: 0.14 })
-        // 3. Dual concentric ripple entrance to website
+        // Mount underlying page right before the ripple exit so splash stays 100% lag-free
+        .call(triggerReveal)
+        .to({}, { duration: 0.1 })
+        // 3. Dual concentric GPU ripple entrance to website
         .fromTo(
           rippleOuterRef.current,
-          { scale: 0.2, opacity: 0.88 },
+          { scale: 0.25, opacity: 0.88 },
           {
-            scale: 19,
+            scale: 18,
             opacity: 0,
-            duration: 0.72,
-            ease: 'power3.out'
+            duration: 0.65,
+            ease: 'power3.out',
+            force3D: true
           }
         )
         .fromTo(
           rippleInnerRef.current,
-          { scale: 0.15, opacity: 0.72 },
+          { scale: 0.2, opacity: 0.72 },
           {
-            scale: 15,
+            scale: 14,
             opacity: 0,
-            duration: 0.66,
-            ease: 'power3.out'
+            duration: 0.58,
+            ease: 'power3.out',
+            force3D: true
           },
-          '<0.08'
+          '<0.07'
         )
         .to(
           frameRef.current,
           {
-            scale: 1.12,
+            scale: 1.08,
             opacity: 0,
-            duration: 0.34,
-            ease: 'power2.in'
+            duration: 0.3,
+            ease: 'power2.in',
+            force3D: true
           },
           '<'
         )
@@ -184,13 +215,14 @@ export function BetaSplashLoader({ onDone }) {
           overlayRef.current,
           {
             opacity: 0,
-            duration: 0.42,
+            duration: 0.38,
             ease: 'power2.inOut',
+            force3D: true,
             onStart: () => {
               if (overlayRef.current) overlayRef.current.style.pointerEvents = 'none';
             }
           },
-          '<0.14'
+          '<0.12'
         );
     }, overlayRef);
 
@@ -226,7 +258,6 @@ export function BetaSplashLoader({ onDone }) {
           height: '120px',
           borderRadius: '9999px',
           border: '2px solid #E65100',
-          boxShadow: '0 0 36px rgba(230, 81, 0, 0.35)',
           opacity: 0,
           pointerEvents: 'none',
           willChange: 'transform, opacity'
@@ -252,22 +283,34 @@ export function BetaSplashLoader({ onDone }) {
         style={{
           position: 'relative',
           padding: '18px 34px',
-          border: '1.5px solid rgba(255, 255, 255, 0.22)',
-          backgroundColor: '#E65100',
+          border: '1.5px solid rgba(230, 81, 0, 0.55)',
+          backgroundColor: 'rgba(20, 22, 20, 0.96)',
           borderRadius: '18px',
+          overflow: 'hidden',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          boxShadow: '0 22px 54px rgba(0, 0, 0, 0.55)',
+          boxShadow: '0 20px 44px rgba(0, 0, 0, 0.45)',
           willChange: 'transform, opacity'
         }}
       >
+        <div
+          ref={flashLayerRef}
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundColor: '#E65100',
+            pointerEvents: 'none',
+            willChange: 'opacity'
+          }}
+        />
         <svg
           viewBox="0 0 280 112"
           width="210"
           height="84"
           fill="none"
-          style={{ display: 'block', overflow: 'visible' }}
+          style={{ position: 'relative', zIndex: 1, display: 'block', overflow: 'visible' }}
         >
           {/* Continuous single-stroke cursive "adhy" signature */}
           <path
