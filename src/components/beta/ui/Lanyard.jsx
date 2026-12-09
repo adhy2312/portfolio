@@ -330,6 +330,9 @@ const buildEnvironment = renderer => {
 const makeCanvasTexture = (canvas, anisotropy) => {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
   texture.anisotropy = anisotropy;
   return texture;
 };
@@ -1363,11 +1366,45 @@ const Lanyard = ({
       start();
     };
 
+    const onTouchMove = event => {
+      if (!sim.grab || event.touches.length !== 1) return;
+      event.preventDefault();
+      const touch = event.touches[0];
+      toPointer(touch);
+      if (press && Math.hypot(touch.clientX - press.x, touch.clientY - press.y) > 6) press = null;
+      raycaster.ray.at(sim.grab.reach, sim.grab.target);
+      start();
+    };
+
+    const onTouchEnd = () => {
+      window.removeEventListener('touchmove', onTouchMove);
+      if (!sim.grab) return;
+      sim.grab = null;
+      if (press && performance.now() - press.time < 450) flip(press.point);
+      press = null;
+      start();
+    };
+
     const onTouchStart = event => {
       requestMotionPermission();
       if (!settingsRef.current.interactive || event.touches.length !== 1) return;
-      toPointer(event.touches[0]);
-      if (pickCard()) event.preventDefault();
+      const touch = event.touches[0];
+      toPointer(touch);
+      const hit = pickCard();
+      if (!hit) return;
+      event.preventDefault();
+      if (settingsRef.current.passThrough) {
+        sim.grab = {
+          local: hit.point.clone().sub(sim.body.position).applyQuaternion(sim.body.quaternion.clone().invert()),
+          rotation: sim.body.quaternion.clone(),
+          reach: hit.distance,
+          from: hit.point.clone(),
+          target: hit.point.clone()
+        };
+        press = { x: touch.clientX, y: touch.clientY, time: performance.now(), point: hit.point.clone() };
+        window.addEventListener('touchmove', onTouchMove, { passive: false });
+        start();
+      }
     };
 
     const eventTarget = settingsRef.current.passThrough ? window : canvas;
@@ -1379,7 +1416,9 @@ const Lanyard = ({
     if (!settingsRef.current.passThrough) {
       canvas.addEventListener('touchstart', onTouchStart, { passive: false });
     } else {
-      window.addEventListener('touchstart', requestMotionPermission, { passive: true });
+      window.addEventListener('touchstart', onTouchStart, { passive: false });
+      window.addEventListener('touchend', onTouchEnd, { passive: true });
+      window.addEventListener('touchcancel', onTouchEnd, { passive: true });
     }
     window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
     window.addEventListener('devicemotion', onDeviceMotion, { passive: true });
@@ -1387,8 +1426,7 @@ const Lanyard = ({
     const resize = () => {
       view.width = Math.max(1, container.clientWidth);
       view.height = Math.max(1, container.clientHeight);
-      const maxDpr = window.innerWidth < 900 ? 1.5 : 2;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(view.width, view.height, false);
       apply();
       render();
@@ -1422,7 +1460,10 @@ const Lanyard = ({
       window.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('lostpointercapture', onPointerUp);
       canvas.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchstart', requestMotionPermission);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('deviceorientation', onDeviceOrientation);
       window.removeEventListener('devicemotion', onDeviceMotion);
       setCursor('');
