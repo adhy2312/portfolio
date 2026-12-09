@@ -1149,7 +1149,8 @@ const Lanyard = ({
       iz: 0,
       baseBeta: null,
       baseGamma: null,
-      lastShakeAt: 0
+      lastShakeAt: 0,
+      lastOrientAt: 0
     };
     let motionPermitted = false;
     let lastAccel = null;
@@ -1233,6 +1234,9 @@ const Lanyard = ({
 
     const onDeviceOrientation = event => {
       if (!visible || !alive || typeof event.gamma !== 'number' || typeof event.beta !== 'number') return;
+      const now = performance.now();
+      if (now - gyro.lastOrientAt < 32) return;
+      gyro.lastOrientAt = now;
       // Ignore inverted gimbal-lock range where gamma flips 180 deg
       if (Math.abs(event.beta) > 105) return;
 
@@ -1329,7 +1333,7 @@ const Lanyard = ({
         canvas.setPointerCapture?.(event.pointerId);
       }
       setCursor('grabbing');
-      event.preventDefault();
+      if (!settingsRef.current.passThrough) event.preventDefault();
       start();
     };
 
@@ -1367,19 +1371,24 @@ const Lanyard = ({
     };
 
     const eventTarget = settingsRef.current.passThrough ? window : canvas;
-    eventTarget.addEventListener('pointerdown', onPointerDown);
-    eventTarget.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('pointercancel', onPointerUp);
+    eventTarget.addEventListener('pointerdown', onPointerDown, { passive: true });
+    eventTarget.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('pointercancel', onPointerUp, { passive: true });
     canvas.addEventListener('lostpointercapture', onPointerUp);
-    eventTarget.addEventListener('touchstart', onTouchStart, { passive: false });
+    if (!settingsRef.current.passThrough) {
+      canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+    } else {
+      window.addEventListener('touchstart', requestMotionPermission, { passive: true });
+    }
     window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
     window.addEventListener('devicemotion', onDeviceMotion, { passive: true });
 
     const resize = () => {
       view.width = Math.max(1, container.clientWidth);
       view.height = Math.max(1, container.clientHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const maxDpr = window.innerWidth < 900 ? 1.5 : 2;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       renderer.setSize(view.width, view.height, false);
       apply();
       render();
@@ -1412,7 +1421,8 @@ const Lanyard = ({
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('lostpointercapture', onPointerUp);
-      eventTarget.removeEventListener('touchstart', onTouchStart);
+      canvas.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchstart', requestMotionPermission);
       window.removeEventListener('deviceorientation', onDeviceOrientation);
       window.removeEventListener('devicemotion', onDeviceMotion);
       setCursor('');

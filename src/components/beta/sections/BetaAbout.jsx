@@ -126,10 +126,10 @@ export function BetaAbout({ embedded = false, isOpen = true }) {
                   }
                 : {
                     position: 'absolute',
-                    top: '-24px',
-                    left: '-16px',
-                    right: '-16px',
-                    bottom: '-24px',
+                    top: '-20px',
+                    left: '-12px',
+                    right: '-12px',
+                    height: '420px',
                     zIndex: 6,
                     pointerEvents: 'none',
                     overflow: 'visible'
@@ -144,10 +144,10 @@ export function BetaAbout({ embedded = false, isOpen = true }) {
               cardColor="#141614"
               strapColor="#161916"
               metal="silver"
-              size={isWide ? 0.48 : 0.21}
+              size={isWide ? 0.48 : 0.38}
               anchor={isWide ? 0.19 : 0.5}
-              strapLength={isWide ? 0.28 : 0.11}
-              strapWidth={isWide ? 0.9 : 0.68}
+              strapLength={isWide ? 0.28 : 0.18}
+              strapWidth={isWide ? 0.9 : 0.72}
               gravity={1.6}
               damping={0.45}
               elasticity={0.72}
@@ -163,7 +163,7 @@ export function BetaAbout({ embedded = false, isOpen = true }) {
             <div
               style={{
                 width: '100%',
-                height: isWide ? 'clamp(420px, 48vw, 520px)' : '260px',
+                height: isWide ? 'clamp(420px, 48vw, 520px)' : '280px',
                 marginBottom: '12px',
                 pointerEvents: 'none'
               }}
