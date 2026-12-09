@@ -8,9 +8,7 @@ export function ProjectModal({ project, onClose }) {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    const isCreative = project.category === 'design' || project.category === 'photography';
-
-  return () => window.removeEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [project, onClose]);
 
   if (!project) return null;
