@@ -181,7 +181,7 @@ export function BetaInfiniteCardDeck({
       style={{
         position: 'relative',
         width: '100%',
-        height: `calc(${cardHeight} + 108px)`,
+        height: `calc(${cardHeight} + 76px)`,
         overflow: 'hidden',
         userSelect: 'none'
       }}
@@ -193,7 +193,7 @@ export function BetaInfiniteCardDeck({
           width: cardWidth,
           maxWidth: '100%',
           height: cardHeight,
-          top: '44%',
+          top: 'calc(50% - 26px)',
           left: '50%',
           transform: 'translate(-50%, -50%)',
           margin: 0,

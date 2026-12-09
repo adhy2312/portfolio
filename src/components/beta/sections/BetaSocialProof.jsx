@@ -133,13 +133,13 @@ export function BetaSocialProof({ embedded = false }) {
   }, [brands]);
 
   const body = (
-    <>
+    <div style={{ width: '100%', maxWidth: '100%', minWidth: 0, overflow: 'hidden' }}>
       {/* Achievements Grid */}
       <div
         ref={achGridRef}
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(250px, 100%), 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
           gap: '16px',
           marginBottom: '28px'
         }}
@@ -309,8 +309,8 @@ export function BetaSocialProof({ embedded = false }) {
 
         <BetaInfiniteCardDeck
           items={testimonials}
-          cardWidth="min(420px, 100%)"
-          cardHeight="clamp(350px, 56vh, 390px)"
+          cardWidth="min(400px, calc(100% - 24px))"
+          cardHeight="clamp(270px, 40vh, 320px)"
           autoPlay
           paused={testimonialsPaused}
           renderCard={(item) => (
@@ -378,7 +378,7 @@ export function BetaSocialProof({ embedded = false }) {
           )}
         />
       </div>
-    </>
+    </div>
   );
 
   if (embedded) return body;

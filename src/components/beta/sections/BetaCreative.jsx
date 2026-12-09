@@ -80,7 +80,7 @@ export function BetaCreative({ embedded = false }) {
       title: p.title || `Frame ${String(idx + 1).padStart(2, '0')}`,
       category: p.category || 'Photography',
       specs: {
-        camera: p.specs?.camera || p.camera || 'Leica M11',
+        camera: 'Canon EOS 6D',
         lens: p.specs?.lens || p.lens || '50mm f/1.2L',
         shutter: p.specs?.shutter || p.shutter || '1/500s',
         aperture: p.specs?.aperture || p.aperture || 'f/1.8',
@@ -99,7 +99,7 @@ export function BetaCreative({ embedded = false }) {
             title: p.title || 'Captured Frame',
             category: p.category || 'Photography',
             specs: {
-              camera: p.camera || 'Leica M11',
+              camera: 'Canon EOS 6D',
               lens: p.lens || '50mm Prime',
               shutter: p.shutter || '1/500s',
               aperture: p.aperture || 'f/2.0',
@@ -121,7 +121,7 @@ export function BetaCreative({ embedded = false }) {
         thumb: photo1,
         title: 'City Geometry',
         category: 'Architecture / Street',
-        specs: { camera: 'Leica M11', lens: '35mm Summicron-M f/2', shutter: '1/1000s', aperture: 'f/2.8', iso: 'ISO 100', ev: '+0.3' }
+        specs: { camera: 'Canon EOS 6D', lens: '35mm Summicron-M f/2', shutter: '1/1000s', aperture: 'f/2.8', iso: 'ISO 100', ev: '+0.3' }
       },
       {
         id: 'fb-2',
@@ -129,7 +129,7 @@ export function BetaCreative({ embedded = false }) {
         thumb: photo2,
         title: 'Golden Portrait',
         category: 'Documentary Portrait',
-        specs: { camera: 'Canon EOS R', lens: '85mm f/1.4L USM', shutter: '1/320s', aperture: 'f/1.4', iso: 'ISO 200', ev: '0.0' }
+        specs: { camera: 'Canon EOS 6D', lens: '85mm f/1.4L USM', shutter: '1/320s', aperture: 'f/1.4', iso: 'ISO 200', ev: '0.0' }
       }
     ];
   }, [sanityPhotos, extraPhotos]);
@@ -207,7 +207,7 @@ export function BetaCreative({ embedded = false }) {
   };
 
   const body = (
-    <div>
+    <div style={{ width: '100%', maxWidth: '100%', minWidth: 0, overflow: 'hidden' }}>
       {/* 1. Etched Swiss Segmented Switcher (Camera Rangefinder vs Artboard Inspector) */}
       <div
         style={{
@@ -221,12 +221,16 @@ export function BetaCreative({ embedded = false }) {
       >
         <div
           style={{
-            display: 'inline-flex',
+            display: 'flex',
+            flexWrap: 'wrap',
+            maxWidth: '100%',
+            width: 'fit-content',
             border: '1px solid var(--beta-surface-border-strong)',
             background: '#0d0f0d',
             borderRadius: '2px',
             padding: '3px',
-            gap: '4px'
+            gap: '4px',
+            boxSizing: 'border-box'
           }}
         >
           <button
@@ -290,6 +294,10 @@ export function BetaCreative({ embedded = false }) {
       {/* 2. Etched Swiss Viewfinder Chassis */}
       <div
         style={{
+          width: '100%',
+          maxWidth: '100%',
+          minWidth: 0,
+          boxSizing: 'border-box',
           background: '#101210',
           border: '1px solid rgba(255, 255, 255, 0.16)',
           borderRadius: '2px',
@@ -313,7 +321,7 @@ export function BetaCreative({ embedded = false }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontFamily: 'var(--font-accent)', fontSize: '0.7rem' }}>
             <span className="beta-pulse-dot" />
             <span style={{ letterSpacing: '0.1em', fontWeight: 700 }}>
-              {activeTab === 'photography' ? (activeItem?.specs?.camera || 'LEICA M11-OPTICS') : 'DESIGN INSPECTOR'}
+              {activeTab === 'photography' ? 'Canon EOS 6D' : 'DESIGN INSPECTOR'}
             </span>
             <span style={{ color: '#888D88', border: '1px solid rgba(255,255,255,0.14)', padding: '2px 6px' }}>
               {activeTab === 'photography' ? 'M [MANUAL]' : 'VECTOR // GRID'}
@@ -371,7 +379,7 @@ export function BetaCreative({ embedded = false }) {
                     title: activeItem.title,
                     category: activeItem.category,
                     imageUrl: activeItem.src,
-                    camera: activeItem.specs?.camera || 'Digital Vector',
+                    camera: activeTab === 'photography' ? 'Canon EOS 6D' : 'Digital Vector',
                     lens: activeItem.specs?.lens || activeItem.designSpecs?.typography || '',
                     specs: activeItem.specs
                       ? `${activeItem.specs.shutter} • ${activeItem.specs.aperture} • ${activeItem.specs.iso}`
@@ -582,6 +590,10 @@ export function BetaCreative({ embedded = false }) {
           style={{
             display: 'flex',
             gap: '8px',
+            width: '100%',
+            maxWidth: '100%',
+            minWidth: 0,
+            boxSizing: 'border-box',
             overflowX: 'auto',
             padding: '12px 18px',
             background: '#0d0f0d'

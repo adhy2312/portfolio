@@ -94,17 +94,17 @@ const DEFAULT_PROJECTS = [
   {
     id: 'figma-design-system',
     number: '06',
-    status: 'UI/UX ARCHITECTURE',
+    status: 'DESIGN & BRANDING',
     category: 'design',
-    title: 'Figma Design System',
-    tagline: 'Modular Component Library & Typography Scale',
+    title: 'Figma Design',
+    tagline: 'Posters · Brand Identity · UI Layouts',
     overview:
-      'A comprehensive UI kit and design system built in Figma — includes component library, color palette, typography scale, spacing grid, and interactive prototypes.',
+      'Visual design work crafted in Figma — spanning event posters, brand identity visuals, color palettes, typography pairing, and clean UI layouts.',
     problem:
-      'Inconsistent spacing, ad-hoc colors, and unstandardized components slow down multi-team product delivery.',
+      'Campus events, clubs, and digital products need cohesive visual identities and eye-catching posters that communicate clearly at a glance.',
     approach:
-      'Established atomic design tokens, responsive grids, and interactive component variants in Figma.',
-    technologies: ['Figma', 'UI/UX', 'Prototyping', 'Design System'],
+      'Designed in Figma through visual ideation, color exploration, typography hierarchy, and iterative layout composition.',
+    technologies: ['Figma', 'Branding', 'Posters', 'Coloring', 'Ideating'],
     liveUrl: null,
     githubUrl: null
   },
@@ -142,20 +142,42 @@ export function BetaEngineering({ embedded = false }) {
 
   const projects = useMemo(() => {
     if (Array.isArray(sanityProjects) && sanityProjects.length > 0) {
-      return sanityProjects.map((p, idx) => ({
-        id: p._id || `proj-${idx}`,
-        number: String(idx + 1).padStart(2, '0'),
-        status: (p.category || 'FEATURED').toUpperCase(),
-        category: (p.category || 'fullstack').toLowerCase(),
-        title: p.title,
-        tagline: (p.tags || []).slice(0, 3).join(' · ') || 'Engineered System',
-        overview: p.description || '',
-        problem: p.problem || 'Built to solve a real-world engineering or creative workflow bottleneck.',
-        approach: p.approach || `Implemented using ${(p.tags || ['modern engineering tools']).join(', ')}.`,
-        technologies: p.tags || [],
-        liveUrl: p.liveLink || null,
-        githubUrl: p.githubLink || null
-      }));
+      return sanityProjects.map((p, idx) => {
+        const cat = (p.category || 'fullstack').toLowerCase();
+        const isCreative = cat === 'design' || cat === 'photography';
+        const isFigma = /figma/i.test(p.title || '');
+        const cleanTags = isFigma
+          ? (p.tags || []).filter((t) => !/design system/i.test(t))
+          : (p.tags || []);
+        const displayTags = isFigma && cleanTags.length === 0
+          ? ['Figma', 'Branding', 'Posters', 'Coloring', 'Ideating']
+          : cleanTags;
+
+        return {
+          id: p._id || `proj-${idx}`,
+          number: String(idx + 1).padStart(2, '0'),
+          status: (p.category || 'FEATURED').toUpperCase(),
+          category: cat,
+          title: p.title,
+          tagline: displayTags.slice(0, 3).join(' · ') || (isCreative ? 'Visual Design' : 'Engineered System'),
+          overview: isFigma && /design system/i.test(p.description || '')
+            ? 'Visual design work crafted in Figma — spanning event posters, brand identity visuals, color palettes, typography pairing, and clean UI layouts.'
+            : (p.description || ''),
+          problem: p.problem || (
+            isCreative
+              ? 'Events, clubs, and digital products need cohesive visual identities, posters, and clean layouts that communicate clearly.'
+              : 'Built to solve a real-world engineering or creative workflow bottleneck.'
+          ),
+          approach: p.approach || (
+            isCreative
+              ? `Designed using ${(displayTags.length > 0 ? displayTags : ['Figma', 'Branding', 'Coloring', 'Ideating']).join(', ')} through visual ideation, color exploration, and typography.`
+              : `Implemented using ${(displayTags.length > 0 ? displayTags : ['modern engineering tools']).join(', ')}.`
+          ),
+          technologies: displayTags,
+          liveUrl: p.liveLink || null,
+          githubUrl: p.githubLink || null
+        };
+      });
     }
     return DEFAULT_PROJECTS;
   }, [sanityProjects]);

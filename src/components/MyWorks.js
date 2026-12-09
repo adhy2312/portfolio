@@ -68,10 +68,10 @@ const projects = [
     icon: <FiStar />,
   },
   {
-    title: 'Figma Design System',
+    title: 'Figma Design',
     description:
-      'A comprehensive UI kit and design system built in Figma — includes component library, color palette, typography scale, spacing grid, and interactive prototypes.',
-    tags: ['Figma', 'UI/UX', 'Prototyping', 'Design System'],
+      'Visual design work crafted in Figma — spanning event posters, brand identity visuals, color palettes, typography pairing, and clean UI layouts.',
+    tags: ['Figma', 'Branding', 'Posters', 'Coloring', 'Ideating'],
     category: 'design',
     liveLink: null,
     githubLink: null,

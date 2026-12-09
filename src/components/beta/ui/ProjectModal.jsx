@@ -8,10 +8,14 @@ export function ProjectModal({ project, onClose }) {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    const isCreative = project.category === 'design' || project.category === 'photography';
+
+  return () => window.removeEventListener('keydown', onKeyDown);
   }, [project, onClose]);
 
   if (!project) return null;
+
+  const isCreative = project.category === 'design' || project.category === 'photography';
 
   return (
     <div
@@ -80,7 +84,7 @@ export function ProjectModal({ project, onClose }) {
         {/* Section 1: Overview */}
         <div style={{ marginBottom: '24px' }}>
           <h4 className="beta-mono-dim" style={{ textTransform: 'uppercase', marginBottom: '8px' }}>
-            System Overview
+            {isCreative ? 'Creative Overview' : 'System Overview'}
           </h4>
           <p style={{ color: 'var(--beta-text)', fontSize: '0.96rem', lineHeight: '1.7' }}>
             {project.overview}
@@ -104,7 +108,9 @@ export function ProjectModal({ project, onClose }) {
               borderRadius: '2px'
             }}
           >
-            <span className="beta-mono-dim" style={{ color: '#ef4444' }}>THE PROBLEM</span>
+            <span className="beta-mono-dim" style={{ color: '#ef4444' }}>
+              {isCreative ? 'CREATIVE BRIEF' : 'THE PROBLEM'}
+            </span>
             <p style={{ fontSize: '0.88rem', color: 'var(--beta-text-dim)', margin: '8px 0 0 0', lineHeight: 1.6 }}>
               {project.problem}
             </p>
@@ -117,7 +123,9 @@ export function ProjectModal({ project, onClose }) {
               borderRadius: '2px'
             }}
           >
-            <span className="beta-mono-dim" style={{ color: 'var(--beta-orange)' }}>TECHNICAL APPROACH</span>
+            <span className="beta-mono-dim" style={{ color: 'var(--beta-orange)' }}>
+              {isCreative ? 'DESIGN APPROACH' : 'TECHNICAL APPROACH'}
+            </span>
             <p style={{ fontSize: '0.88rem', color: 'var(--beta-text-dim)', margin: '8px 0 0 0', lineHeight: 1.6 }}>
               {project.approach}
             </p>
@@ -127,7 +135,7 @@ export function ProjectModal({ project, onClose }) {
         {/* Section 3: Technologies Used */}
         <div style={{ marginBottom: '32px' }}>
           <h4 className="beta-mono-dim" style={{ textTransform: 'uppercase', marginBottom: '12px' }}>
-            Technologies &amp; Architecture
+            {isCreative ? 'Tools & Craft' : 'Technologies & Architecture'}
           </h4>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             {project.technologies.map((tech) => (
