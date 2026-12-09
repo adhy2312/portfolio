@@ -527,6 +527,9 @@ const sendToMiniAdhy = async (
       if (lower.includes('iste') || lower.includes('senate') || lower.includes('finance') || lower.includes('leader') || lower.includes('nexora')) {
         return "Adhithya serves as Media Secretary of MBCET Senate and Co-Founder & Director of External Affairs at Finance Club MBCET. Previously, he was Chairperson of ISTE SC MBCET (leading 300+ members) and Media Head for NEXORA 26'. [CMD:SCROLL:experience]";
       }
+      if (lower.includes('figma') || lower.includes('poster') || lower.includes('branding')) {
+        return "Adhithya is a Figma designer — he crafts event posters, brand identity visuals, color palettes, typography layouts, and UI concepts in Figma (not custom-coded design systems). Check out his visual work in the Photography & Design section! [CMD:SCROLL:creative]";
+      }
       if (lower.includes('project') || lower.includes('work') || lower.includes('app') || lower.includes('portfolio')) {
         return "Adhithya builds across both hardware and software: ESP32/STM32 IoT systems, KiCad PCB designs, Odoo ERP BOM automation, and interactive React/GSAP web platforms. Want me to open the works section? [CMD:SCROLL:works]";
       }

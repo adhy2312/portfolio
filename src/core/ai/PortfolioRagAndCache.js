@@ -77,8 +77,15 @@ export class PortfolioRagIndex {
     });
 
     projects.forEach(p => {
-      const tags = (p.tags || []).join(', ');
-      pushDoc('project', p.title, `Project ${p.title || ''} [${p.category || ''}] (${tags}): ${p.description || ''}`);
+      const isFigma = /figma/i.test(p.title || '');
+      const cleanTags = isFigma
+        ? (p.tags || []).filter(t => !/design system/i.test(t))
+        : (p.tags || []);
+      const tags = (isFigma && cleanTags.length === 0 ? ['Figma', 'Branding', 'Posters', 'Coloring', 'Ideating'] : cleanTags).join(', ');
+      const desc = isFigma && /design system/i.test(p.description || '')
+        ? 'Visual design work crafted in Figma — event posters, brand identity visuals, color palettes, typography pairing, and UI layouts (he is a Figma designer, not a custom design-system engineer).'
+        : (p.description || '');
+      pushDoc('project', isFigma ? 'Figma Design' : p.title, `Project ${isFigma ? 'Figma Design' : (p.title || '')} [${p.category || ''}] (${tags}): ${desc}`);
     });
 
     achievements.forEach(a => {
